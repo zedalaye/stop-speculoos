@@ -1,0 +1,147 @@
+fr:
+  hello: "Bonjour"
+
+  # Navigation
+  nav:
+    home: "Accueil"
+    map: "Carte"
+    manifesto: "Manifeste"
+    sign_in: "Connexion"
+    sign_up: "Inscription"
+    sign_out: "Déconnexion"
+    profile: "Mon profil"
+
+  # Manifesto
+  manifesto:
+    title: "Stop aux Speculoos"
+    subtitle: "Pour un café accompagné avec attention"
+
+  # Restaurants
+  restaurants:
+    title: "Restaurants"
+    add: "Ajouter un restaurant"
+    name: "Nom"
+    address: "Adresse"
+    search: "Rechercher un restaurant"
+
+  # Visits
+  visits:
+    title: "Visites"
+    add_visit: "Ajouter une visite"
+    has_speculoos: "Servi avec un speculoos industriel"
+    no_speculoos: "Servi avec une alternative"
+    comment: "Commentaire"
+    comment_placeholder: "Décrivez ce qui vous a été servi avec votre café..."
+    submit: "Enregistrer ma visite"
+
+  # Authentication
+  auth:
+    email: "Email"
+    username: "Pseudo"
+    password: "Mot de passe"
+    password_confirmation: "Confirmation du mot de passe"
+    new_password: "Nouveau mot de passe"
+    password_min_length: "Minimum 8 caractères"
+    remember_me: "Se souvenir de moi"
+    forgot_password: "Mot de passe oublié ?"
+    forgot_password_message: "Entrez votre email pour recevoir un lien de réinitialisation"
+    sign_in: "Se connecter"
+    sign_up: "S'inscrire"
+    sign_out: "Se déconnecter"
+    activate_account: "Activer mon compte"
+    set_password_message: "Définissez votre mot de passe pour activer votre compte"
+    reset_password: "Réinitialiser le mot de passe"
+    reset_password_message: "Entrez votre nouveau mot de passe"
+    send_reset_link: "Envoyer le lien de réinitialisation"
+    please_sign_in: "Vous devez vous connecter pour accéder à cette page"
+    already_signed_in: "Vous êtes déjà connecté"
+    signed_in_successfully: "Connexion réussie"
+    signed_out_successfully: "Déconnexion réussie"
+    invalid_credentials: "Email ou mot de passe incorrect"
+    account_not_activated: "Votre compte n'est pas encore activé. Veuillez vérifier votre email"
+    activation_email_sent: "Un email d'activation vous a été envoyé"
+    account_activated_successfully: "Votre compte a été activé avec succès"
+    password_reset_email_sent: "Si un compte existe avec cet email, vous recevrez un lien de réinitialisation"
+    password_reset_successfully: "Votre mot de passe a été modifié avec succès"
+    invalid_or_expired_token: "Le lien est invalide ou a expiré"
+
+  # User mailer
+  user_mailer:
+    activation:
+      subject: "Activez votre compte Stop aux Speculoos"
+      greeting: "Bonjour %{username} !"
+      body: "Merci de vous être inscrit sur Stop aux Speculoos. Pour activer votre compte et définir votre mot de passe, cliquez sur le lien ci-dessous :"
+      button: "Activer mon compte"
+      expiration: "Ce lien expire dans 24 heures."
+    password_reset:
+      subject: "Réinitialisez votre mot de passe"
+      greeting: "Bonjour %{username} !"
+      body: "Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le lien ci-dessous pour en définir un nouveau :"
+      button: "Réinitialiser mon mot de passe"
+      expiration: "Ce lien expire dans 15 minutes."
+      ignore: "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
+
+  # Common
+  common:
+    save: "Enregistrer"
+    cancel: "Annuler"
+    delete: "Supprimer"
+    edit: "Modifier"
+    back: "Retour"
+    confirm: "Êtes-vous sûr ?"
+
+  # Errors
+  errors:
+    messages:
+      not_saved:
+        one: "1 erreur a empêché l'enregistrement de ce %{resource}"
+        other: "%{count} erreurs ont empêché l'enregistrement de ce %{resource}"
+
+  # ActiveRecord
+  activerecord:
+    models:
+      user: "utilisateur"
+      restaurant: "restaurant"
+      visit: "visite"
+      reaction: "réaction"
+    attributes:
+      user:
+        email: "Email"
+        username: "Pseudo"
+        password: "Mot de passe"
+        password_confirmation: "Confirmation du mot de passe"
+      restaurant:
+        name: "Nom"
+        address: "Adresse"
+        latitude: "Latitude"
+        longitude: "Longitude"
+      visit:
+        has_speculoos: "Speculoos servi"
+        comment: "Commentaire"
+        photos: "Photos"
+      reaction:
+        emoji: "Réaction"
+    errors:
+      messages:
+        record_invalid: "La validation a échoué : %{errors}"
+        restrict_dependent_destroy:
+          has_one: "Impossible de supprimer l'enregistrement car un(e) %{record} dépendant(e) existe"
+          has_many: "Impossible de supprimer l'enregistrement parce que plusieurs %{record} dépendants existent"
+      models:
+        user:
+          attributes:
+            email:
+              blank: "doit être renseigné"
+              invalid: "n'est pas valide"
+              taken: "est déjà utilisé"
+            username:
+              blank: "doit être renseigné"
+              taken: "est déjà utilisé"
+              too_short: "est trop court (minimum %{count} caractères)"
+              too_long: "est trop long (maximum %{count} caractères)"
+            password:
+              blank: "doit être renseigné"
+              too_short: "est trop court (minimum %{count} caractères)"
+              confirmation: "ne correspond pas à la confirmation"
+            password_confirmation:
+              confirmation: "ne correspond pas au mot de passe"

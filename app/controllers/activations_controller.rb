@@ -1,0 +1,30 @@
+class ActivationsController < ApplicationController
+  before_action :require_no_authentication
+  before_action :set_user_from_token
+
+  def edit
+  end
+
+  def update
+    if @user.update(activation_params.merge(activated_at: Time.current))
+      sign_in(@user)
+      redirect_to root_path, notice: I18n.t("auth.account_activated_successfully")
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
+  private
+
+  def set_user_from_token
+    @user = User.find_by_token_for(:activation, params[:token])
+
+    unless @user
+      redirect_to root_path, alert: I18n.t("auth.invalid_or_expired_token")
+    end
+  end
+
+  def activation_params
+    params.require(:user).permit(:password, :password_confirmation)
+  end
+end

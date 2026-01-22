@@ -1,0 +1,147 @@
+en:
+  hello: "Hello world"
+
+  # Navigation
+  nav:
+    home: "Home"
+    map: "Map"
+    manifesto: "Manifesto"
+    sign_in: "Sign in"
+    sign_up: "Sign up"
+    sign_out: "Sign out"
+    profile: "My profile"
+
+  # Manifesto
+  manifesto:
+    title: "Stop the Speculoos"
+    subtitle: "For a coffee served with care"
+
+  # Restaurants
+  restaurants:
+    title: "Restaurants"
+    add: "Add a restaurant"
+    name: "Name"
+    address: "Address"
+    search: "Search for a restaurant"
+
+  # Visits
+  visits:
+    title: "Visits"
+    add_visit: "Add a visit"
+    has_speculoos: "Served with industrial speculoos"
+    no_speculoos: "Served with an alternative"
+    comment: "Comment"
+    comment_placeholder: "Describe what was served with your coffee..."
+    submit: "Save my visit"
+
+  # Authentication
+  auth:
+    email: "Email"
+    username: "Username"
+    password: "Password"
+    password_confirmation: "Password confirmation"
+    new_password: "New password"
+    password_min_length: "Minimum 8 characters"
+    remember_me: "Remember me"
+    forgot_password: "Forgot password?"
+    forgot_password_message: "Enter your email to receive a reset link"
+    sign_in: "Sign in"
+    sign_up: "Sign up"
+    sign_out: "Sign out"
+    activate_account: "Activate my account"
+    set_password_message: "Set your password to activate your account"
+    reset_password: "Reset password"
+    reset_password_message: "Enter your new password"
+    send_reset_link: "Send reset link"
+    please_sign_in: "You must sign in to access this page"
+    already_signed_in: "You are already signed in"
+    signed_in_successfully: "Signed in successfully"
+    signed_out_successfully: "Signed out successfully"
+    invalid_credentials: "Invalid email or password"
+    account_not_activated: "Your account is not activated yet. Please check your email"
+    activation_email_sent: "An activation email has been sent to you"
+    account_activated_successfully: "Your account has been activated successfully"
+    password_reset_email_sent: "If an account exists with this email, you will receive a reset link"
+    password_reset_successfully: "Your password has been changed successfully"
+    invalid_or_expired_token: "The link is invalid or has expired"
+
+  # User mailer
+  user_mailer:
+    activation:
+      subject: "Activate your Stop the Speculoos account"
+      greeting: "Hello %{username}!"
+      body: "Thank you for signing up to Stop the Speculoos. To activate your account and set your password, click the link below:"
+      button: "Activate my account"
+      expiration: "This link expires in 24 hours."
+    password_reset:
+      subject: "Reset your password"
+      greeting: "Hello %{username}!"
+      body: "You have requested to reset your password. Click the link below to set a new one:"
+      button: "Reset my password"
+      expiration: "This link expires in 15 minutes."
+      ignore: "If you didn't request this reset, please ignore this email."
+
+  # Common
+  common:
+    save: "Save"
+    cancel: "Cancel"
+    delete: "Delete"
+    edit: "Edit"
+    back: "Back"
+    confirm: "Are you sure?"
+
+  # Errors
+  errors:
+    messages:
+      not_saved:
+        one: "1 error prevented this %{resource} from being saved"
+        other: "%{count} errors prevented this %{resource} from being saved"
+
+  # ActiveRecord
+  activerecord:
+    models:
+      user: "user"
+      restaurant: "restaurant"
+      visit: "visit"
+      reaction: "reaction"
+    attributes:
+      user:
+        email: "Email"
+        username: "Username"
+        password: "Password"
+        password_confirmation: "Password confirmation"
+      restaurant:
+        name: "Name"
+        address: "Address"
+        latitude: "Latitude"
+        longitude: "Longitude"
+      visit:
+        has_speculoos: "Speculoos served"
+        comment: "Comment"
+        photos: "Photos"
+      reaction:
+        emoji: "Reaction"
+    errors:
+      messages:
+        record_invalid: "Validation failed: %{errors}"
+        restrict_dependent_destroy:
+          has_one: "Cannot delete record because a dependent %{record} exists"
+          has_many: "Cannot delete record because dependent %{record} exist"
+      models:
+        user:
+          attributes:
+            email:
+              blank: "can't be blank"
+              invalid: "is invalid"
+              taken: "has already been taken"
+            username:
+              blank: "can't be blank"
+              taken: "has already been taken"
+              too_short: "is too short (minimum is %{count} characters)"
+              too_long: "is too long (maximum is %{count} characters)"
+            password:
+              blank: "can't be blank"
+              too_short: "is too short (minimum is %{count} characters)"
+              confirmation: "doesn't match confirmation"
+            password_confirmation:
+              confirmation: "doesn't match password"

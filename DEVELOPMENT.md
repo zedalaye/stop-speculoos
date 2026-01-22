@@ -1,0 +1,411 @@
+# Stop aux Speculoos - Documentation de Développement
+
+## Vue d'ensemble du projet
+
+"Stop aux Speculoos" est un mouvement ludique contre les speculoos industriels servis avec le café dans les restaurants. Le site permet aux utilisateurs de :
+
+- Noter les restaurants selon ce qu'ils servent avec le café (speculoos vs alternatives)
+- Visualiser une carte interactive des restaurants avec un code couleur basé sur les votes
+- S'engager via un manifeste à ajuster leurs notes sur les sites d'avis
+- Partager des photos et commentaires de leurs visites
+
+**Ton du projet:** Sérieux mais léger, aucun militantisme agressif. Focus sur la qualité de l'expérience café.
+
+## Stack Technique
+
+### Backend
+- **Rails:** 8.1.2
+- **Ruby:** 3.4.8 (via mise)
+- **Base de données:** PostgreSQL (via Docker, port 5432)
+- **Authentification:** Maison avec `has_secure_password` et `generate_token_for`
+- **Emails:** Mailjet via SMTP
+- **Storage:** ActiveStorage (local en dev, prévu pour cloud en prod)
+- **Cache:** SolidCache (Rails 8)
+- **Jobs:** SolidQueue (Rails 8)
+
+### Frontend
+- **CSS:** Tailwind CSS v4
+- **JavaScript:** Importmap + Stimulus + Turbo
+- **Carte interactive:** Leaflet.js (à intégrer)
+- **Autocomplete adresses:** Google Places API (à intégrer)
+
+### i18n
+- **Langues:** Français (défaut) + Anglais
+- **Détection auto:** Via header HTTP `Accept-Language`
+
+## Architecture des Modèles
+
+### User
+```ruby
+- email: string (unique, required)
+- username: string (unique, required, 3-20 chars)
+- password_digest: string (nullable jusqu'à activation)
+- activated_at: datetime
+```
+
+**Relations:**
+- `has_many :visits`
+- `has_many :reactions`
+- `has_many :visited_restaurants` (through visits)
+
+**Tokens:**
+- `:activation` (expire 24h, invalidé après activation)
+- `:password_reset` (expire 15min)
+
+**Workflow d'activation:**
+1. User s'inscrit avec email + username (pas de mot de passe)
+2. Email envoyé avec lien d'activation contenant un token
+3. User clique sur le lien → formulaire pour définir son mot de passe
+4. Soumission → compte activé (`activated_at` set) + connexion auto
+
+### Restaurant
+```ruby
+- name: string (required)
+- address: text (required)
+- latitude: decimal(10,6)
+- longitude: decimal(10,6)
+- moderated: boolean (default: false)
+```
+
+**Relations:**
+- `has_many :visits`
+- `has_many :reactions` (polymorphic)
+
+**Méthodes clés:**
+- `speculoos_free_percentage`: calcule % de visites sans speculoos
+- `marker_color`: retourne 'green' (100% sans), 'orange' (<100%), 'red' (100% avec)
+
+### Visit
+```ruby
+- user_id: references
+- restaurant_id: references
+- has_speculoos: boolean (required)
+- comment: text (max 1000 chars)
+- moderated: boolean (default: false)
+```
+
+**Relations:**
+- `belongs_to :user`
+- `belongs_to :restaurant`
+- `has_many :reactions` (polymorphic)
+- `has_many_attached :photos` (max 5, PNG/JPG/JPEG/WEBP, <5MB)
+
+**Variants photos:**
+- `:thumb` (200x200)
+- `:medium` (800x600)
+
+### Reaction
+```ruby
+- reactable_type: string (polymorphic)
+- reactable_id: bigint (polymorphic)
+- user_id: references
+- emoji: string (👍 ❤️ 😄 😮 😢 😡)
+```
+
+**Contraintes:**
+- Un user ne peut réagir qu'une fois par item (unique index)
+
+## Routes Principales
+
+### Authentification
+- `GET /sign_in` → Sessions#new
+- `POST /sign_in` → Sessions#create
+- `DELETE /sign_out` → Sessions#destroy
+- `GET /sign_up` → Registrations#new
+- `POST /sign_up` → Registrations#create
+- `GET /activate/:token` → Activations#edit
+- `PATCH /activate/:token` → Activations#update
+- `GET /password_resets/new` → PasswordResets#new
+- `POST /password_resets` → PasswordResets#create
+- `GET /password_resets/:token/edit` → PasswordResets#edit
+- `PATCH /password_resets/:token` → PasswordResets#update
+
+### Application (à créer)
+- `GET /` → Restaurants#index (carte + liste)
+- `resources :restaurants` (avec nested visits et reactions)
+- `resources :visits` (avec nested reactions)
+- `GET /manifesto` → Pages#manifesto
+
+## Configuration Requise
+
+### Variables d'environnement (.env)
+```bash
+# Pas nécessaire en développement (letter_opener_web est utilisé)
+# MAILJET_API_KEY=your_mailjet_api_key
+# MAILJET_SECRET_KEY=your_mailjet_secret_key
+
+# Nécessaire quand l'intégration Google Places sera faite
+GOOGLE_MAPS_API_KEY=your_google_maps_api_key
+```
+
+### Emails
+
+**En développement :**
+Le projet utilise **letter_opener_web** pour prévisualiser les emails dans le navigateur :
+- Les emails sont capturés et ne sont PAS envoyés réellement
+- Accès à l'interface : `http://localhost:3000/letter_opener`
+- Chaque email envoyé s'ouvre automatiquement dans un nouvel onglet
+- Pas besoin de credentials Mailjet
+
+**En production :**
+Mailjet est utilisé via SMTP (`in-v3.mailjet.com:587`). Variables d'environnement requises :
+- `MAILJET_API_KEY`: Votre clé API Mailjet
+- `MAILJET_SECRET_KEY`: Votre clé secrète Mailjet
+- `APP_HOST`: Le domaine de production (ex: `stopspeculoos.com`) pour générer les liens dans les emails
+
+Configuration dans `config/environments/production.rb`.
+
+### Base de données PostgreSQL
+Connexion Docker configurée dans `config/database.yml`:
+```yaml
+username: rails
+password: devpassword
+host: localhost
+port: 5432
+```
+
+### Mailjet Configuration
+SMTP configuré dans `config/environments/development.rb`:
+- Server: `in-v3.mailjet.com:587`
+- Auth: plain + STARTTLS
+
+## État d'Avancement
+
+### ✅ Complété
+
+1. **Infrastructure de base**
+   - Application Rails 8.1.2 initialisée
+   - PostgreSQL configuré et connecté
+   - Tailwind CSS v4 installé
+   - Migrations créées et exécutées
+
+2. **i18n**
+   - Configuration FR/EN
+   - Détection auto de la langue navigateur
+   - Traductions complètes pour l'authentification
+
+3. **Modèles**
+   - User, Restaurant, Visit, Reaction créés
+   - Relations définies
+   - Validations en place
+   - ActiveStorage configuré pour les photos
+
+4. **Authentification complète**
+   - Controllers: Sessions, Registrations, Activations, PasswordResets
+   - Concern `Authentication` (current_user, require_authentication, etc.)
+   - Vues Tailwind pour toutes les pages d'auth
+   - Templates d'emails HTML + texte
+   - Workflow d'activation par email fonctionnel
+
+5. **UI de base**
+   - Navigation responsive
+   - Flash messages
+   - Error messages partial
+   - Layout application
+
+### 🚧 À Faire
+
+1. **Restaurants & Carte (priorité haute)**
+   - Controller Restaurants (index, show, new, create, edit, update)
+   - Vues restaurants avec formulaires
+   - Intégration Leaflet.js pour la carte interactive
+   - Markers colorés selon `speculoos_free_percentage`
+   - Intégration Google Places API pour autocomplete adresses
+   - Geocoding automatique des adresses
+
+2. **Système de Visites**
+   - Controller Visits (new, create, show, edit, update, destroy)
+   - Formulaire avec upload de photos
+   - Affichage des visites par restaurant
+   - Liste des visites de l'utilisateur
+
+3. **Réactions Polymorphiques**
+   - Controller Reactions (create, destroy)
+   - Boutons réactions avec emojis
+   - Compteurs de réactions
+   - UI pour afficher qui a réagi
+
+4. **Page Manifeste**
+   - Controller Pages
+   - Vue manifesto avec contenu statique HTML
+   - Mise en page Tailwind
+
+5. **Système de Modération**
+   - Interface admin (future)
+   - Validation manuelle des restaurants/visites/photos
+   - API d'IA pour modération auto (OpenAI/Claude)
+   - Queue de modération
+
+6. **Cache & Performance**
+   - Cache des calculs de `speculoos_free_percentage`
+   - Fragment caching pour la carte
+   - CDN pour ActiveStorage (Cloudinary/S3)
+   - Optimisation des requêtes N+1
+
+7. **Mobile & UX**
+   - Tests responsive sur mobile
+   - Touch-friendly pour la carte
+   - PWA configuration (optionnel)
+
+## Décisions Techniques Importantes
+
+### Pourquoi authentification maison plutôt que Devise?
+- Rails 8 fournit `generate_token_for` qui simplifie énormément
+- Plus léger et adapté aux besoins précis du projet
+- Workflow d'activation custom (email → définir password)
+
+### Pourquoi Leaflet.js plutôt que Google Maps?
+- Open source et gratuit
+- Léger et performant
+- Google Maps API sera utilisé uniquement pour autocomplete/geocoding
+
+### Structure de modération
+- `moderated: false` par défaut sur Restaurant et Visit
+- Seuls les contenus modérés apparaissent publiquement
+- Évite spam et contenu inapproprié
+
+### Calcul de couleur des markers
+- Calculé dynamiquement via `marker_color`
+- Basé uniquement sur les visites modérées
+- Vert = 100% sans speculoos, Rouge = 100% avec, Orange = mixte
+
+## Déploiement en Production
+
+### Variables d'environnement requises
+
+Assurez-vous de configurer ces variables sur votre plateforme de déploiement (Heroku, Render, Kamal, etc.) :
+
+```bash
+# Mailjet
+MAILJET_API_KEY=your_actual_mailjet_api_key
+MAILJET_SECRET_KEY=your_actual_mailjet_secret_key
+
+# Domaine de l'application
+APP_HOST=stopspeculoos.com  # ou votre domaine
+
+# Google Maps (quand implémenté)
+GOOGLE_MAPS_API_KEY=your_actual_google_api_key
+
+# Database (généralement fourni par l'hébergeur)
+DATABASE_URL=postgresql://user:password@host:port/database
+
+# Rails
+RAILS_ENV=production
+RAILS_MASTER_KEY=your_master_key  # voir config/master.key
+```
+
+### SSL/HTTPS
+
+Décommentez dans `config/environments/production.rb` :
+```ruby
+config.force_ssl = true
+```
+
+### ActiveStorage en production
+
+Par défaut, le projet utilise le stockage local. Pour la production, configurez un service cloud dans `config/storage.yml` :
+- Amazon S3
+- Google Cloud Storage
+- Azure Storage
+- Cloudinary
+
+Puis modifiez `config/environments/production.rb` :
+```ruby
+config.active_storage.service = :amazon  # ou :google, :azure, etc.
+```
+
+## Commandes Utiles
+
+```bash
+# Lancer le serveur
+bin/dev
+
+# Créer/migrer la DB
+mise exec -- bin/rails db:create db:migrate
+
+# Console Rails
+mise exec -- bin/rails console
+
+# Vérifier les routes
+mise exec -- bin/rails routes
+
+# Vérifier l'autoloading
+mise exec -- bin/rails zeitwerk:check
+
+# Lancer les tests (quand ils existeront)
+mise exec -- bin/rails test
+```
+
+## Structure des Fichiers Clés
+
+```
+app/
+├── controllers/
+│   ├── concerns/
+│   │   └── authentication.rb
+│   ├── activations_controller.rb
+│   ├── password_resets_controller.rb
+│   ├── registrations_controller.rb
+│   └── sessions_controller.rb
+├── models/
+│   ├── user.rb (activation workflow)
+│   ├── restaurant.rb (marker_color, speculoos_free_percentage)
+│   ├── visit.rb (photos validation)
+│   └── reaction.rb (ALLOWED_EMOJIS)
+├── mailers/
+│   └── user_mailer.rb (activation, password_reset)
+└── views/
+    ├── shared/
+    │   ├── _navigation.html.erb
+    │   ├── _flash.html.erb
+    │   └── _error_messages.html.erb
+    ├── sessions/
+    ├── registrations/
+    ├── activations/
+    ├── password_resets/
+    └── user_mailer/
+
+config/
+├── locales/
+│   ├── fr.yml
+│   └── en.yml
+└── database.yml (PostgreSQL Docker config)
+```
+
+## Prochaines Étapes Recommandées
+
+1. **Controller Restaurants + vue index avec carte Leaflet**
+   - Afficher tous les restaurants modérés
+   - Intégrer Leaflet.js
+   - Ajouter markers avec couleurs dynamiques
+
+2. **Formulaire ajout restaurant**
+   - Intégration Google Places autocomplete
+   - Geocoding automatique
+   - Soumission en modération
+
+3. **Système de visites**
+   - Ajouter une visite à un restaurant
+   - Upload de photos
+   - Commentaire et verdict (speculoos ou non)
+
+4. **Page manifeste**
+   - Contenu statique expliquant le mouvement
+   - Appel à l'action pour s'inscrire
+
+5. **Système de réactions**
+   - Ajouter emojis sur restaurants et visites
+   - Afficher compteurs
+
+## Notes Additionnelles
+
+- Le projet utilise Solid* (SolidCache, SolidQueue, SolidCable) - les nouvelles gems Rails 8
+- Kamal est configuré pour le déploiement (voir `config/deploy.yml`)
+- Le projet est prêt pour Docker via le Dockerfile généré
+- GitHub Actions CI est configuré (`.github/workflows/ci.yml`)
+
+---
+
+**Date de dernière mise à jour:** 2026-01-22
+**Version Rails:** 8.1.2
+**Version Ruby:** 3.4.8

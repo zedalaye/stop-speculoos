@@ -1,0 +1,30 @@
+<div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-md w-full space-y-8">
+    <div>
+      <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+        <%= t('auth.forgot_password') %>
+      </h2>
+      <p class="mt-2 text-center text-sm text-gray-600">
+        <%= t('auth.forgot_password_message') %>
+      </p>
+    </div>
+    <%= form_with url: password_resets_path, method: :post, class: "mt-8 space-y-6" do |f| %>
+      <div class="rounded-md shadow-sm">
+        <div>
+          <%= f.label :email, t('auth.email'), class: "sr-only" %>
+          <%= f.email_field :email, required: true, autofocus: true, class: "appearance-none rounded relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm", placeholder: t('auth.email') %>
+        </div>
+      </div>
+
+      <div>
+        <%= f.submit t('auth.send_reset_link'), class: "group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer" %>
+      </div>
+
+      <div class="text-center">
+        <p class="text-sm text-gray-600">
+          <%= link_to t('common.back'), sign_in_path, class: "font-medium text-indigo-600 hover:text-indigo-500" %>
+        </p>
+      </div>
+    <% end %>
+  </div>
+</div>
