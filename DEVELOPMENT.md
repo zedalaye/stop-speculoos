@@ -26,8 +26,8 @@
 ### Frontend
 - **CSS:** Tailwind CSS v4
 - **JavaScript:** Importmap + Stimulus + Turbo
-- **Carte interactive:** Leaflet.js (à intégrer)
-- **Autocomplete adresses:** Google Places API (à intégrer)
+- **Carte interactive:** Leaflet.js
+- **Autocomplete adresses:** Google Places API (nouvelle API avec web components)
 
 ### i18n
 - **Langues:** Français (défaut) + Anglais
@@ -203,15 +203,24 @@ SMTP configuré dans `config/environments/development.rb`:
    - Error messages partial
    - Layout application
 
+6. **Restaurants & Carte**
+   - Controller Restaurants (index, show, new, create)
+   - Vue index avec carte interactive Leaflet.js
+   - Markers colorés selon `speculoos_free_percentage` (vert/orange/rouge)
+   - API JSON pour chargement dynamique des restaurants
+   - Modal de création de restaurant avec Turbo Frame
+   - Intégration Google Places API (nouvelle API avec `gmp-place-autocomplete`)
+   - Autocomplete d'adresse avec remplissage automatique des coordonnées
+   - Stimulus controllers: `map`, `modal`, `places-autocomplete`, `flash`
+   - Mise à jour en temps réel de la carte et liste via Turbo Streams
+   - Traductions FR/EN pour les formulaires et validations
+
 ### 🚧 À Faire
 
-1. **Restaurants & Carte (priorité haute)**
-   - Controller Restaurants (index, show, new, create, edit, update)
-   - Vues restaurants avec formulaires
-   - Intégration Leaflet.js pour la carte interactive
-   - Markers colorés selon `speculoos_free_percentage`
-   - Intégration Google Places API pour autocomplete adresses
-   - Geocoding automatique des adresses
+1. **Restaurants - Fonctionnalités avancées**
+   - Actions edit et update pour modifier un restaurant
+   - Page show détaillée pour un restaurant
+   - Système de modération des restaurants
 
 2. **Système de Visites**
    - Controller Visits (new, create, show, edit, update, destroy)
@@ -346,7 +355,14 @@ app/
 │   ├── activations_controller.rb
 │   ├── password_resets_controller.rb
 │   ├── registrations_controller.rb
+│   ├── restaurants_controller.rb (index, new, create avec JSON API)
 │   └── sessions_controller.rb
+├── javascript/
+│   └── controllers/
+│       ├── flash_controller.js (auto-dismiss flash messages)
+│       ├── map_controller.js (Leaflet.js, markers, reload on events)
+│       ├── modal_controller.js (gestion modale, ESC, backdrop)
+│       └── places_autocomplete_controller.js (Google Places, gmp-place-autocomplete)
 ├── models/
 │   ├── user.rb (activation workflow)
 │   ├── restaurant.rb (marker_color, speculoos_free_percentage)
@@ -363,39 +379,51 @@ app/
     ├── registrations/
     ├── activations/
     ├── password_resets/
+    ├── restaurants/
+    │   ├── index.html.erb (carte Leaflet + liste)
+    │   ├── new.html.erb (modal Turbo Frame)
+    │   ├── create.turbo_stream.erb (mise à jour temps réel)
+    │   └── _restaurant_card.html.erb
     └── user_mailer/
 
 config/
 ├── locales/
-│   ├── fr.yml
-│   └── en.yml
-└── database.yml (PostgreSQL Docker config)
+│   ├── fr.yml (+ traductions restaurants)
+│   └── en.yml (+ traductions restaurants)
+├── database.yml (PostgreSQL Docker config)
+└── importmap.rb (Leaflet.js pinned)
 ```
 
 ## Prochaines Étapes Recommandées
 
-1. **Controller Restaurants + vue index avec carte Leaflet**
-   - Afficher tous les restaurants modérés
-   - Intégrer Leaflet.js
-   - Ajouter markers avec couleurs dynamiques
+1. **Page show détaillée du restaurant**
+   - Afficher toutes les visites d'un restaurant
+   - Statistiques détaillées (pourcentage, nombre de visites)
+   - Bouton pour ajouter une visite
 
-2. **Formulaire ajout restaurant**
-   - Intégration Google Places autocomplete
-   - Geocoding automatique
-   - Soumission en modération
+2. **Système de visites**
+   - Controller Visits (new, create, show, edit, update, destroy)
+   - Formulaire avec upload de photos (max 5, validations taille/format)
+   - Affichage des visites avec galerie photos
+   - Liste des visites de l'utilisateur (profil)
+   - Intégration avec calcul du `speculoos_free_percentage`
 
-3. **Système de visites**
-   - Ajouter une visite à un restaurant
-   - Upload de photos
-   - Commentaire et verdict (speculoos ou non)
+3. **Système de réactions**
+   - Controller Reactions (create, destroy)
+   - Boutons réactions avec emojis (👍 ❤️ 😄 😮 😢 😡)
+   - Afficher compteurs sur restaurants et visites
+   - UI pour voir qui a réagi
 
 4. **Page manifeste**
-   - Contenu statique expliquant le mouvement
+   - Controller Pages
+   - Vue manifesto avec contenu statique HTML
+   - Mise en page Tailwind
    - Appel à l'action pour s'inscrire
 
-5. **Système de réactions**
-   - Ajouter emojis sur restaurants et visites
-   - Afficher compteurs
+5. **Système de modération**
+   - Interface admin pour valider restaurants/visites
+   - Queue de modération
+   - Filtres pour afficher uniquement le contenu modéré
 
 ## Notes Additionnelles
 
@@ -406,6 +434,6 @@ config/
 
 ---
 
-**Date de dernière mise à jour:** 2026-01-22
+**Date de dernière mise à jour:** 2026-01-23
 **Version Rails:** 8.1.2
 **Version Ruby:** 3.4.8
