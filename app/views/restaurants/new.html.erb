@@ -1,0 +1,83 @@
+<%= turbo_frame_tag "modal" do %>
+  <div
+    data-controller="modal"
+    data-action="keydown@window->modal#closeWithKeyboard"
+    class="fixed inset-0 z-50 overflow-y-auto"
+    aria-labelledby="modal-title"
+    role="dialog"
+    aria-modal="true">
+
+    <!-- Background backdrop -->
+  <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+    <div
+      data-modal-target="container"
+      data-action="click->modal#close"
+      class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity z-0"
+      aria-hidden="true">
+    </div>
+
+    <!-- Center modal -->
+    <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
+
+    <div
+      data-action="click->modal#stopPropagation"
+      class="relative inline-block transform overflow-hidden rounded-lg bg-white text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:align-middle z-10">
+
+      <!-- Modal header -->
+      <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-medium leading-6 text-gray-900" id="modal-title">
+            <%= t('restaurants.add') %>
+          </h3>
+          <button
+            type="button"
+            data-action="click->modal#close"
+            class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+            <span class="sr-only">Close</span>
+            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Modal body with form -->
+        <%= form_with model: @restaurant, data: { controller: "places-autocomplete", turbo_frame: "_top", action: "turbo:submit-end->places-autocomplete#handleSubmitEnd" }, class: "space-y-4" do |f| %>
+          <%= render "shared/error_messages", resource: @restaurant %>
+
+          <div>
+            <%= f.label :address, t('restaurants.search'), class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= f.text_field :address,
+                data: { places_autocomplete_target: "address" },
+                placeholder: t('restaurants.search_placeholder'),
+                class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" %>
+            <p class="mt-1 text-xs text-gray-500">
+              <%= t('restaurants.search_help') %>
+            </p>
+          </div>
+
+          <div>
+            <%= f.label :name, t('restaurants.name'), class: "block text-sm font-medium text-gray-700 mb-1" %>
+            <%= f.text_field :name,
+                data: { places_autocomplete_target: "name" },
+                class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" %>
+          </div>
+
+          <%= f.hidden_field :latitude, data: { places_autocomplete_target: "latitude" } %>
+          <%= f.hidden_field :longitude, data: { places_autocomplete_target: "longitude" } %>
+
+          <!-- Modal footer -->
+          <div class="flex justify-end gap-3 pt-4 border-t border-gray-200">
+            <button
+              type="button"
+              data-action="click->modal#close"
+              class="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+              <%= t('common.cancel') %>
+            </button>
+            <%= f.submit t('restaurants.submit'), class: "rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+  </div>
+<% end %>

@@ -23,6 +23,10 @@ fr:
     name: "Nom"
     address: "Adresse"
     search: "Rechercher un restaurant"
+    search_placeholder: "Commencez à taper le nom ou l'adresse..."
+    search_help: "Utilisez l'autocomplete pour trouver votre restaurant"
+    submit: "Ajouter le restaurant"
+    created_successfully: "Restaurant ajouté avec succès (en attente de modération)"
 
   # Visits
   visits:
@@ -145,3 +149,17 @@ fr:
               confirmation: "ne correspond pas à la confirmation"
             password_confirmation:
               confirmation: "ne correspond pas au mot de passe"
+        restaurant:
+          attributes:
+            name:
+              blank: "doit être renseigné"
+              too_short: "est trop court (minimum %{count} caractères)"
+              too_long: "est trop long (maximum %{count} caractères)"
+            address:
+              blank: "doit être renseignée"
+            latitude:
+              blank: "doit être renseignée"
+              not_a_number: "doit être un nombre"
+            longitude:
+              blank: "doit être renseignée"
+              not_a_number: "doit être un nombre"

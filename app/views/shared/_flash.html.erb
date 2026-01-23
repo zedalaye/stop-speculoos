@@ -1,5 +1,5 @@
-<% if flash.any? %>
-  <div class="container mx-auto px-4 pt-4">
+<div id="flash-messages" class="container mx-auto px-4 pt-4">
+  <% if flash.any? %>
     <% flash.each do |type, message| %>
       <% css_class = case type.to_sym
                      when :notice then "bg-green-50 border-green-400 text-green-800"
@@ -10,5 +10,5 @@
         <p><%= message %></p>
       </div>
     <% end %>
-  </div>
-<% end %>
+  <% end %>
+</div>

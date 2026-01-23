@@ -23,6 +23,10 @@ en:
     name: "Name"
     address: "Address"
     search: "Search for a restaurant"
+    search_placeholder: "Start typing the name or address..."
+    search_help: "Use autocomplete to find your restaurant"
+    submit: "Add restaurant"
+    created_successfully: "Restaurant added successfully (pending moderation)"
 
   # Visits
   visits:

@@ -20,6 +20,15 @@
 
     <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+
+    <%# Leaflet CSS for maps %>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <%# Google Maps API for Places autocomplete (new API) %>
+    <% if ENV['GOOGLE_MAPS_API_KEY'].present? %>
+      <script src="https://maps.googleapis.com/maps/api/js?key=<%= ENV['GOOGLE_MAPS_API_KEY'] %>&libraries=places&loading=async" async defer></script>
+    <% end %>
+
     <%= javascript_importmap_tags %>
   </head>
 
@@ -30,5 +39,7 @@
     <main class="container mx-auto px-4 py-8">
       <%= yield %>
     </main>
+
+    <%= turbo_frame_tag "modal" %>
   </body>
 </html>
