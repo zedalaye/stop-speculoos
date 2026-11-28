@@ -1,0 +1,20 @@
+# Comptes fictifs. Les comptes activés ont tous le mot de passe FIXTURE_PASSWORD
+# (test/test_helper.rb), haché avec le coût bcrypt minimal pour aller vite.
+<% digest = BCrypt::Password.create(FIXTURE_PASSWORD, cost: BCrypt::Engine::MIN_COST) %>
+
+alice:
+  email: alice@example.com
+  username: alice
+  password_digest: <%= digest %>
+  activated_at: <%= 3.days.ago.to_fs(:db) %>
+
+bob:
+  email: bob@example.com
+  username: bob
+  password_digest: <%= digest %>
+  activated_at: <%= 1.day.ago.to_fs(:db) %>
+
+# Inscrit, mais n'a pas encore cliqué sur le lien d'activation (pas de mot de passe).
+carole:
+  email: carole@example.com
+  username: carole

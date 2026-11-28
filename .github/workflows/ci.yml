@@ -1,10 +1,10 @@
-# CI de StopSpeculoos : sécurité, style et démarrage de l'application.
+# CI de StopSpeculoos : sécurité, style, démarrage de l'application et tests.
 #
 # - Versions lues depuis mise.toml : Ruby (ruby/setup-ruby), gitleaks,
 #   actionlint et shellcheck (jdx/mise-action). Pas de `curl | bash`.
 # - Actions épinglées par SHA de commit, images Docker à version fixe.
-# - Pas de tests : le projet est généré sans framework de test. Le job `boot`
-#   vérifie au moins le schéma (PostgreSQL 19) et le chargement du code.
+# - Le job `boot` vérifie le schéma (PostgreSQL 19) et le chargement du code,
+#   le job `test` lance la suite minitest (test/) sur PostgreSQL 19.
 name: CI
 
 on:
@@ -111,6 +111,36 @@ jobs:
           git diff --exit-code db/schema.rb
       - name: Chargement de tout le code (zeitwerk)
         run: bin/rails zeitwerk:check
+
+  test:
+    name: Tests (minitest, PostgreSQL 19)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:19.0-alpine3.24
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/stop_speculoos_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: mise.toml
+          bundler-cache: true
+      - name: Tests (modèles, écrans, e-mails)
+        # db:test:prepare charge le schéma ; test:prepare compile Tailwind.
+        run: bin/rails db:test:prepare test
 
   secrets:
     name: Secrets (gitleaks)
