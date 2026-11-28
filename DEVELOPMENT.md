@@ -341,8 +341,8 @@ mise exec -- bin/rails routes
 # Vérifier l'autoloading
 mise exec -- bin/rails zeitwerk:check
 
-# Lancer les tests (quand ils existeront)
-mise exec -- bin/rails test
+# Lancer les tests (minitest, fixtures dans test/fixtures)
+mise exec -- bin/rails db:test:prepare test
 ```
 
 ## Structure des Fichiers Clés
