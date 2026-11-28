@@ -42,7 +42,8 @@ gem "thruster", require: false
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 2.2"
 # Depuis image_processing 2.0, le moteur est à déclarer soi-même : libvips (processeur par défaut de
-# Rails), chargé à la demande par Active Storage ; libvips doit être installée sur le serveur.
+# Rails). require: false : Active Storage la charge lui-même au démarrage et se contente d'un
+# avertissement si libvips manque, alors que Bundler planterait. À installer sur le serveur.
 gem "ruby-vips", require: false
 
 group :development, :test do
