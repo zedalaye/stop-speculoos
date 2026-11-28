@@ -373,13 +373,27 @@ APP_HOST=votre-domaine
 # Google Maps (quand implémenté)
 GOOGLE_MAPS_API_KEY=your_actual_google_api_key
 
-# Database (généralement fourni par l'hébergeur)
+# Base de données, fournie par Hatchbox quand on lui en associe une
 DATABASE_URL=postgresql://user:password@host:port/database
+
+# Jobs (e-mails d'inscription et de mot de passe) : lancer Solid Queue dans Puma
+SOLID_QUEUE_IN_PUMA=1
 
 # Rails
 RAILS_ENV=production
 RAILS_MASTER_KEY=your_master_key  # voir config/master.key
 ```
+
+### Base de données
+
+Une seule base, celle de `DATABASE_URL` : Solid Queue, Solid Cache et Solid Cable y ont
+leurs tables, créées par les migrations ordinaires (`db:prepare` ou `db:migrate`). C'est
+la configuration la plus simple avec Hatchbox, qui fournit une seule URL, et une seule
+base est à sauvegarder. Pour monter une de ces gems, reporter ses nouvelles migrations
+dans `db/migrate` (il n'y a plus de `db/*_schema.rb` séparé).
+
+Sans processus Solid Queue, aucun e-mail ne part : définir `SOLID_QUEUE_IN_PUMA=1`, ou
+lancer `bin/jobs` dans un processus à part.
 
 ### SSL/HTTPS
 

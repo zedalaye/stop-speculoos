@@ -46,12 +46,11 @@ Rails.application.configure do
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Replace the default in-process memory cache store with a durable alternative.
+  # Cache en base, partagé entre processus : les limitations de débit en dépendent.
   config.cache_store = :solid_cache_store
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :solid_queue
-  config.solid_queue.connects_to = { database: { writing: :queue } }
 
   # E-mails envoyés par le SMTP de Resend (https://resend.com/docs/send-with-rails-smtp).
   # Variables à définir dans Hatchbox : RESEND_API_KEY, MAILER_FROM et APP_HOST.
