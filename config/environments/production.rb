@@ -53,24 +53,25 @@ Rails.application.configure do
   config.active_job.queue_adapter = :solid_queue
   config.solid_queue.connects_to = { database: { writing: :queue } }
 
-  # Configure Action Mailer for Mailjet in production
+  # E-mails envoyés par le SMTP de Resend (https://resend.com/docs/send-with-rails-smtp).
+  # Variables à définir dans Hatchbox : RESEND_API_KEY, MAILER_FROM et APP_HOST.
+  # Lues ici sans ENV.fetch pour ne pas bloquer assets:precompile ; s'il en
+  # manque une, ApplicationMailer refuse d'envoyer avec un message explicite.
   config.action_mailer.raise_delivery_errors = true
   config.action_mailer.perform_deliveries = true
   config.action_mailer.delivery_method = :smtp
 
-  # Set host to be used by links generated in mailer templates.
-  # TODO: Replace with your production domain
-  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "stopspeculoos.com"), protocol: "https" }
+  # Hôte des liens dans les e-mails (activation, mot de passe oublié).
+  config.action_mailer.default_url_options = { host: ENV["APP_HOST"], protocol: "https" }
 
-  # Mailjet SMTP configuration
   config.action_mailer.smtp_settings = {
-    address:              "in-v3.mailjet.com",
-    port:                 587,
-    domain:               ENV.fetch("APP_HOST", "stopspeculoos.com"),
-    user_name:            ENV["MAILJET_API_KEY"],
-    password:             ENV["MAILJET_SECRET_KEY"],
-    authentication:       "plain",
-    enable_starttls_auto: true
+    address:        "smtp.resend.com",
+    port:           465,
+    tls:            true,
+    domain:         ENV["APP_HOST"],
+    user_name:      "resend",
+    password:       ENV["RESEND_API_KEY"],
+    authentication: :plain
   }
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
