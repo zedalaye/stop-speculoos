@@ -18,7 +18,7 @@
 - **Ruby:** 4.0.10 (via mise)
 - **Base de données:** PostgreSQL (via Docker, port 5432)
 - **Authentification:** Maison avec `has_secure_password` et `generate_token_for`
-- **Emails:** Mailjet via SMTP
+- **Emails:** Resend via SMTP (production), letter_opener_web (développement)
 - **Storage:** ActiveStorage (local en dev, prévu pour cloud en prod)
 - **Cache:** SolidCache (Rails 8)
 - **Jobs:** SolidQueue (Rails 8)
@@ -130,9 +130,8 @@
 
 ### Variables d'environnement (.env)
 ```bash
-# Pas nécessaire en développement (letter_opener_web est utilisé)
-# MAILJET_API_KEY=your_mailjet_api_key
-# MAILJET_SECRET_KEY=your_mailjet_secret_key
+# Pas nécessaire en développement (letter_opener_web capture les e-mails) :
+# RESEND_API_KEY, MAILER_FROM et APP_HOST ne servent qu'en production.
 
 # Nécessaire quand l'intégration Google Places sera faite
 GOOGLE_MAPS_API_KEY=your_google_maps_api_key
@@ -145,15 +144,40 @@ Le projet utilise **letter_opener_web** pour prévisualiser les emails dans le n
 - Les emails sont capturés et ne sont PAS envoyés réellement
 - Accès à l'interface : `http://localhost:3000/letter_opener`
 - Chaque email envoyé s'ouvre automatiquement dans un nouvel onglet
-- Pas besoin de credentials Mailjet
+- Pas besoin de clé Resend
+
+**En test :** livraison `:test` (les e-mails restent dans `ActionMailer::Base.deliveries`).
 
 **En production :**
-Mailjet est utilisé via SMTP (`in-v3.mailjet.com:587`). Variables d'environnement requises :
-- `MAILJET_API_KEY`: Votre clé API Mailjet
-- `MAILJET_SECRET_KEY`: Votre clé secrète Mailjet
-- `APP_HOST`: Le domaine de production (ex: `stopspeculoos.com`) pour générer les liens dans les emails
+[Resend](https://resend.com/docs/send-with-rails-smtp) est utilisé via SMTP
+(`smtp.resend.com:465`, TLS, utilisateur `resend`, mot de passe = clé API).
+Le SMTP a été préféré à la gem `resend` : aucune dépendance de plus, et la
+configuration reste celle d'Action Mailer.
 
-Configuration dans `config/environments/production.rb`.
+Variables à définir dans Hatchbox :
+- `RESEND_API_KEY` : clé API Resend (accès « Sending access » limité au domaine d'envoi)
+- `MAILER_FROM` : expéditeur, sur le domaine vérifié dans Resend (ex. `Stop aux Speculoos <bonjour@mail.exemple.fr>`)
+- `APP_HOST` : domaine de l'application, pour les liens dans les e-mails
+
+S'il en manque une, l'application démarre quand même (et `assets:precompile`
+passe), un avertissement est écrit dans les logs, et chaque envoi échoue avec
+`ApplicationMailer::DeliveryNotConfigured`, qui nomme les variables
+manquantes (jamais leur valeur).
+
+Configuration dans `config/environments/production.rb` et
+`app/mailers/application_mailer.rb`.
+
+**À faire une fois dans Resend :**
+1. Ajouter le domaine d'envoi (Domains → Add domain), de préférence un
+   sous-domaine dédié (ex. `mail.exemple.fr`). La région et le return-path ne
+   se changent plus ensuite.
+2. Créer chez l'hébergeur DNS les enregistrements que Resend affiche : SPF
+   (TXT et MX du sous-domaine de retour) et DKIM (TXT `resend._domainkey`).
+3. Ajouter un enregistrement DMARC s'il n'y en a pas (TXT `_dmarc`, par
+   exemple `v=DMARC1; p=none;` pour commencer, puis durcir).
+4. Attendre que Resend affiche le domaine « Verified ».
+5. Créer une clé API « Sending access » limitée à ce domaine et la mettre dans
+   `RESEND_API_KEY` sur Hatchbox, jamais dans le dépôt.
 
 ### Base de données PostgreSQL
 Connexion Docker configurée dans `config/database.yml`:
@@ -163,11 +187,6 @@ password: devpassword
 host: localhost
 port: 5432
 ```
-
-### Mailjet Configuration
-SMTP configuré dans `config/environments/development.rb`:
-- Server: `in-v3.mailjet.com:587`
-- Auth: plain + STARTTLS
 
 ## État d'Avancement
 
@@ -285,12 +304,12 @@ SMTP configuré dans `config/environments/development.rb`:
 Assurez-vous de configurer ces variables sur votre plateforme de déploiement (Hatchbox) :
 
 ```bash
-# Mailjet
-MAILJET_API_KEY=your_actual_mailjet_api_key
-MAILJET_SECRET_KEY=your_actual_mailjet_secret_key
+# E-mails (Resend, voir la section Emails)
+RESEND_API_KEY=...
+MAILER_FROM="Stop aux Speculoos <bonjour@mail.votre-domaine>"
 
 # Domaine de l'application
-APP_HOST=stopspeculoos.com  # ou votre domaine
+APP_HOST=votre-domaine
 
 # Google Maps (quand implémenté)
 GOOGLE_MAPS_API_KEY=your_actual_google_api_key
