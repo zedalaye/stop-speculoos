@@ -108,7 +108,14 @@ Pour les développeurs, consultez [DEVELOPMENT.md](DEVELOPMENT.md) qui contient 
 
 ## Licence
 
-[À définir]
+Copyright © 2026 Pierre Yager. Tous droits réservés : le code est publié pour
+consultation et contribution uniquement, sans licence libre. Voir
+[LICENSE](LICENSE).
+
+- Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md) (issues et pull requests
+  GitHub uniquement, avec cession de droits sur les contributions).
+- Signaler une faille : [SECURITY.md](SECURITY.md) (en privé, via les GitHub
+  Security Advisories).
 
 ## Contact
 
