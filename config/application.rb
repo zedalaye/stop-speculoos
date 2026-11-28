@@ -8,8 +8,9 @@ require "active_record/railtie"
 require "active_storage/engine"
 require "action_controller/railtie"
 require "action_mailer/railtie"
-require "action_mailbox/engine"
-require "action_text/engine"
+# Sans usage ici, et leurs engines ajoutent des routes publiques :
+# require "action_mailbox/engine"
+# require "action_text/engine"
 require "action_view/railtie"
 require "action_cable/engine"
 require "rails/test_unit/railtie"
@@ -35,6 +36,11 @@ module StopSpeculoos
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # Aucune route Active Storage (envoi direct, disque, redirections, proxy,
+    # variantes) : elles ne vérifient ni la connexion ni la modération. Les photos
+    # passeront par un contrôleur de l'application qui vérifie Visit.visible_to.
+    config.active_storage.draw_routes = false
 
     # i18n configuration
     config.i18n.available_locales = [ :en, :fr ]

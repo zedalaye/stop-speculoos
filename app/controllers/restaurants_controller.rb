@@ -1,6 +1,8 @@
 class RestaurantsController < ApplicationController
   before_action :require_authentication, only: [ :new, :create ]
 
+  rate_limit to: 10, within: 1.hour, only: :create, by: -> { current_user.id }, with: :too_many_requests
+
   def index
     # Pour l'instant, afficher tous les restaurants (même non modérés) pour le dev
     # En production, on affichera uniquement les modérés

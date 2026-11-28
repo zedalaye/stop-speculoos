@@ -26,7 +26,7 @@
 
     <%# Google Maps API for Places autocomplete (new API) %>
     <% if ENV['GOOGLE_MAPS_API_KEY'].present? %>
-      <script src="https://maps.googleapis.com/maps/api/js?key=<%= ENV['GOOGLE_MAPS_API_KEY'] %>&libraries=places&loading=async" async defer></script>
+      <%= javascript_include_tag "https://maps.googleapis.com/maps/api/js?#{{ key: ENV['GOOGLE_MAPS_API_KEY'], libraries: 'places', loading: 'async' }.to_query}", async: true, defer: true, nonce: true %>
     <% end %>
 
     <%= javascript_importmap_tags %>

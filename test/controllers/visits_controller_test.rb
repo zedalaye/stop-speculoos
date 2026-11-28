@@ -328,14 +328,4 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
       photos: [ fixture_file_upload("cafe.png", "image/png") ]
     }
   end
-
-  # L'environnement de test n'a pas de cache : on compte dans un cache en mémoire.
-  def with_rate_limit_store
-    memory = ActiveSupport::Cache::MemoryStore.new
-    store = VisitsController.cache_store
-    store.define_singleton_method(:increment) { |*args, **options| memory.increment(*args, **options) }
-    yield
-  ensure
-    store.singleton_class.remove_method(:increment)
-  end
 end

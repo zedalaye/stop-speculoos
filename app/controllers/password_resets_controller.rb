@@ -1,18 +1,20 @@
 class PasswordResetsController < ApplicationController
   before_action :require_no_authentication, only: [ :new, :create, :edit, :update ]
+
+  rate_limit name: "network", to: 10, within: 1.hour, only: :create, by: :client_network, with: :too_many_requests
+  rate_limit name: "email", to: 3, within: 1.hour, only: :create, by: -> { email_fingerprint(params[:email]) }, with: :too_many_requests
+  rate_limit name: "token", to: 20, within: 10.minutes, only: [ :edit, :update ], by: :client_network, with: :too_many_requests
+
   before_action :set_user_from_token, only: [ :edit, :update ]
 
   def new
   end
 
   def create
-    user = User.find_by(email: params[:email])
+    # La requête ne consulte pas les comptes : même réponse dans tous les cas.
+    email = text_param(params[:email])
+    PasswordResetJob.perform_later(email) if User.well_formed_email?(email)
 
-    if user&.activated?
-      UserMailer.password_reset(user).deliver_later
-    end
-
-    # Always show success message to avoid email enumeration
     redirect_to root_path, notice: I18n.t("auth.password_reset_email_sent")
   end
 

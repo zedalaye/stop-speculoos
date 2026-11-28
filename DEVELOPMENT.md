@@ -38,7 +38,7 @@
 ### User
 ```ruby
 - email: string (unique, required)
-- username: string (unique, required, 3-20 chars)
+- username: string (unique, 3-20 chars, choisi à l'activation)
 - password_digest: string (nullable jusqu'à activation)
 - activated_at: datetime
 - admin: boolean (default: false, jamais attribuable par un formulaire)
@@ -54,10 +54,37 @@
 - `:password_reset` (expire 15min)
 
 **Workflow d'activation:**
-1. User s'inscrit avec email + username (pas de mot de passe)
+1. User s'inscrit avec son email (ni pseudo, ni mot de passe)
 2. Email envoyé avec lien d'activation contenant un token
-3. User clique sur le lien → formulaire pour définir son mot de passe
+3. User clique sur le lien → formulaire pour choisir son pseudo et son mot de passe
 4. Soumission → compte activé (`activated_at` set) + connexion auto
+
+**Confidentialité des comptes :** connexion, inscription et mot de passe oublié répondent
+pareil que le compte existe ou non. L'inscription et le mot de passe oublié ne consultent
+pas les comptes pendant la requête : `SignUpJob` et `PasswordResetJob` s'en chargent
+(Solid Queue doit donc tourner). S'inscrire avec l'adresse d'un compte activé lui envoie
+un e-mail `already_registered` ; avec celle d'un compte en attente, un nouveau lien.
+
+**Limitation de débit** (`rate_limit`, réponse 429) :
+
+| Action | Par réseau | Par adresse e-mail |
+|---|---|---|
+| Connexion | 10 en 3 min | 20 par heure |
+| Inscription | 10 par heure | 3 par heure |
+| Mot de passe oublié | 10 par heure | 3 par heure |
+| Activation, nouveau mot de passe | 20 en 10 min | – |
+
+Ajout d'un restaurant ou d'une visite : 10 par heure et par compte.
+
+Un réseau est une adresse IPv4 ou un /64 IPv6. Les compteurs sont dans `Rails.cache` :
+Solid Cache en production, en base et donc partagé entre processus. L'adresse du client
+vient de `X-Forwarded-For` : un proxy public devant l'application (CDN, répartiteur de
+charge) doit être déclaré dans `config.action_dispatch.trusted_proxies`, sinon tout le
+monde partage la même limite.
+
+**Sessions :** renouvelées à la connexion et à la déconnexion. Un changement de mot de
+passe invalide les sessions ouvertes (`User#session_key`). Après connexion, retour à la
+page demandée si c'est une adresse locale.
 
 ### Restaurant
 ```ruby
@@ -94,13 +121,19 @@
 - `belongs_to :user`
 - `belongs_to :restaurant`
 - `has_many :reactions` (polymorphic)
-- `has_many_attached :photos` (max 5, PNG/JPG/JPEG/WEBP, <5MB) : ni saisie ni affichage pour l'instant
+- `has_many_attached :photos` (max 5, JPEG/PNG/WebP, 5 Mo et 25 mégapixels chacune) : ni saisie ni affichage pour l'instant
+
+**Photos :** `Visit::PhotoCheck` décode chaque photo avec libvips, sans se fier au type
+annoncé. Sans libvips (paquet `libvips42t64`, ou `libvips42` avant Ubuntu 24.04), toute
+photo est refusée et le reste de l'application fonctionne ; en local, les tests concernés
+sont passés (`skip`), en CI ils échouent.
 
 **Méthodes clés:**
 - `visible_to(user)`: visites validées, plus les siennes ; tout pour un admin
 - `revise(attributes)`: modification par l'auteur, renvoie la visite en modération si elle change
 
-**Variants photos:**
+**Variants photos** (WebP, orientation appliquée, sans métadonnées ; l'original garde les
+siennes, ne pas le publier) **:**
 - `:thumb` (200x200)
 - `:medium` (800x600)
 
@@ -336,28 +369,50 @@ Assurez-vous de configurer ces variables sur votre plateforme de déploiement (H
 RESEND_API_KEY=...
 MAILER_FROM="Stop aux Speculoos <bonjour@mail.votre-domaine>"
 
-# Domaine de l'application
+# Domaine de l'application (seul domaine servi)
 APP_HOST=votre-domaine
 
 # Google Maps (quand implémenté)
 GOOGLE_MAPS_API_KEY=your_actual_google_api_key
 
-# Database (généralement fourni par l'hébergeur)
+# Base de données, fournie par Hatchbox quand on lui en associe une
 DATABASE_URL=postgresql://user:password@host:port/database
+
+# Jobs (e-mails d'inscription et de mot de passe) : lancer Solid Queue dans Puma
+SOLID_QUEUE_IN_PUMA=1
 
 # Rails
 RAILS_ENV=production
 RAILS_MASTER_KEY=your_master_key  # voir config/master.key
 ```
 
-### SSL/HTTPS
+### Base de données
 
-Décommentez dans `config/environments/production.rb` :
-```ruby
-config.force_ssl = true
-```
+Une seule base, celle de `DATABASE_URL` : Solid Queue, Solid Cache et Solid Cable y ont
+leurs tables, créées par les migrations ordinaires (`db:prepare` ou `db:migrate`). C'est
+la configuration la plus simple avec Hatchbox, qui fournit une seule URL, et une seule
+base est à sauvegarder. Pour monter une de ces gems, reporter ses nouvelles migrations
+dans `db/migrate` (il n'y a plus de `db/*_schema.rb` séparé).
+
+Sans processus Solid Queue, aucun e-mail ne part : définir `SOLID_QUEUE_IN_PUMA=1`, ou
+lancer `bin/jobs` dans un processus à part.
+
+### SSL/HTTPS, domaine et CSP
+
+- `force_ssl` et `assume_ssl` sont actifs (cookies « secure », HSTS sans sous-domaines) :
+  l'application doit toujours être derrière le proxy TLS de Hatchbox.
+- Seul le domaine `APP_HOST` (sans `https://` ni port) est servi ; sans lui, tout répond
+  403 sauf `/up`.
+- La CSP (`config/initializers/content_security_policy.rb`) autorise Leaflet, les tuiles
+  OpenStreetMap et, si `GOOGLE_MAPS_API_KEY` est définie, Google Places. En cas de page
+  cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la console du navigateur.
+  Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
 
 ### ActiveStorage en production
+
+Les routes d'Active Storage ne sont pas dessinées (`config.active_storage.draw_routes = false`) :
+elles ne connaissent ni la connexion ni la modération. Quand les photos arriveront dans
+l'interface, les servir par un contrôleur qui passe par `Visit.visible_to(current_user)`.
 
 Par défaut, le projet utilise le stockage local. Pour la production, configurez un service cloud dans `config/storage.yml` :
 - Amazon S3

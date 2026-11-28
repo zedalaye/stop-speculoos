@@ -13,8 +13,13 @@
 
       <div class="rounded-md shadow-sm space-y-3">
         <div>
+          <%= f.label :username, t('auth.username'), class: "block text-sm font-medium text-gray-700" %>
+          <%= f.text_field :username, required: true, autofocus: true, minlength: 3, maxlength: 20, class: "appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm", placeholder: t('auth.username') %>
+        </div>
+
+        <div>
           <%= f.label :password, t('auth.password'), class: "block text-sm font-medium text-gray-700" %>
-          <%= f.password_field :password, required: true, autofocus: true, class: "appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm", placeholder: t('auth.password') %>
+          <%= f.password_field :password, required: true, class: "appearance-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm", placeholder: t('auth.password') %>
           <p class="mt-1 text-xs text-gray-500"><%= t('auth.password_min_length') %></p>
         </div>
 

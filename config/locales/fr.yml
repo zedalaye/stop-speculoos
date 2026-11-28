@@ -96,7 +96,7 @@ fr:
     sign_up: "S'inscrire"
     sign_out: "Se déconnecter"
     activate_account: "Activer mon compte"
-    set_password_message: "Définissez votre mot de passe pour activer votre compte"
+    set_password_message: "Choisissez votre pseudo et votre mot de passe pour activer votre compte"
     reset_password: "Réinitialiser le mot de passe"
     reset_password_message: "Entrez votre nouveau mot de passe"
     send_reset_link: "Envoyer le lien de réinitialisation"
@@ -104,9 +104,8 @@ fr:
     already_signed_in: "Vous êtes déjà connecté"
     signed_in_successfully: "Connexion réussie"
     signed_out_successfully: "Déconnexion réussie"
-    invalid_credentials: "Email ou mot de passe incorrect"
-    account_not_activated: "Votre compte n'est pas encore activé. Veuillez vérifier votre email"
-    activation_email_sent: "Un email d'activation vous a été envoyé"
+    invalid_credentials: "Email ou mot de passe incorrect, ou compte pas encore activé"
+    sign_up_email_sent: "Un email vient d'être envoyé à cette adresse pour terminer l'inscription"
     account_activated_successfully: "Votre compte a été activé avec succès"
     password_reset_email_sent: "Si un compte existe avec cet email, vous recevrez un lien de réinitialisation"
     password_reset_successfully: "Votre mot de passe a été modifié avec succès"
@@ -116,10 +115,16 @@ fr:
   user_mailer:
     activation:
       subject: "Activez votre compte Stop aux Speculoos"
-      greeting: "Bonjour %{username} !"
-      body: "Merci de vous être inscrit sur Stop aux Speculoos. Pour activer votre compte et définir votre mot de passe, cliquez sur le lien ci-dessous :"
+      greeting: "Bonjour !"
+      body: "Merci de vous être inscrit sur Stop aux Speculoos. Pour activer votre compte et choisir votre pseudo et votre mot de passe, cliquez sur le lien ci-dessous :"
       button: "Activer mon compte"
       expiration: "Ce lien expire dans 24 heures."
+    already_registered:
+      subject: "Vous avez déjà un compte Stop aux Speculoos"
+      greeting: "Bonjour %{username} !"
+      body: "Une inscription vient d'être demandée avec votre adresse, mais vous avez déjà un compte. Si vous avez oublié votre mot de passe, cliquez sur le lien ci-dessous :"
+      button: "Mot de passe oublié"
+      ignore: "Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre compte n'a pas changé."
     password_reset:
       subject: "Réinitialisez votre mot de passe"
       greeting: "Bonjour %{username} !"
@@ -144,6 +149,9 @@ fr:
 
   # Errors
   errors:
+    too_many_requests:
+      title: "Trop de tentatives"
+      message: "Vous avez fait trop de tentatives en peu de temps. Réessayez plus tard."
     messages:
       not_saved:
         one: "1 erreur a empêché l'enregistrement (%{resource})"
@@ -203,6 +211,13 @@ fr:
               inclusion: "doit être renseigné"
             comment:
               too_long: "est trop long (maximum %{count} caractères)"
+            photos:
+              too_many: "sont limitées à %{count}"
+              too_large: "doivent faire moins de 5 Mo chacune"
+              too_many_pixels: "doivent faire moins de 25 mégapixels chacune"
+              unsupported_format: "doivent être au format JPEG, PNG ou WebP, sans animation"
+              invalid_image: "contiennent un fichier illisible ou endommagé"
+              unverifiable: "ne peuvent pas être vérifiées pour le moment"
         restaurant:
           attributes:
             name:
@@ -211,9 +226,12 @@ fr:
               too_long: "est trop long (maximum %{count} caractères)"
             address:
               blank: "doit être renseignée"
+              too_long: "est trop longue (maximum %{count} caractères)"
             latitude:
               blank: "doit être renseignée"
               not_a_number: "doit être un nombre"
+              in: "est hors limites (%{count})"
             longitude:
               blank: "doit être renseignée"
               not_a_number: "doit être un nombre"
+              in: "est hors limites (%{count})"

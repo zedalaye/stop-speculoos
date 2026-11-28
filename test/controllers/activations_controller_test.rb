@@ -13,11 +13,32 @@ class ActivationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "définir son mot de passe active le compte et connecte" do
-    patch activate_path(@token), params: { user: { password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
+    patch activate_path(@token), params: { user: { username: "carole", password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
     assert_redirected_to root_path
     assert @carole.reload.activated?
     assert @carole.authenticate("nouveau-mdp")
     assert_equal @carole.id, session[:user_id]
+  end
+
+  test "le pseudo se choisit à l'activation, et doit être libre" do
+    [ "", "ab", "Alice" ].each do |username|
+      patch activate_path(@token), params: { user: { username: username, password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
+      assert_response :unprocessable_entity
+      assert_not @carole.reload.activated?
+      assert_nil session[:user_id]
+    end
+
+    patch activate_path(@token), params: { user: { username: " Caro ", password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
+    assert_redirected_to root_path
+    assert_equal "caro", @carole.reload.username
+  end
+
+  test "l'activation renouvelle la session et ramène à la page demandée" do
+    get visits_path
+    before = session.id.to_s
+    patch activate_path(@token), params: { user: { username: "carole", password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
+    assert_redirected_to visits_path
+    assert_not_equal before, session.id.to_s
   end
 
   test "mot de passe trop court : pas d'activation" do
@@ -44,7 +65,7 @@ class ActivationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "le lien ne sert qu'une fois" do
-    patch activate_path(@token), params: { user: { password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
+    patch activate_path(@token), params: { user: { username: "carole", password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
     delete sign_out_path
 
     get activate_path(@token)

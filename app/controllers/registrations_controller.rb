@@ -1,18 +1,25 @@
 class RegistrationsController < ApplicationController
   before_action :require_no_authentication
 
+  # La limite par adresse évite de se servir de l'inscription pour inonder quelqu'un d'e-mails.
+  rate_limit name: "network", to: 10, within: 1.hour, only: :create, by: :client_network, with: :too_many_requests
+  rate_limit name: "email", to: 3, within: 1.hour, only: :create, by: -> { email_fingerprint(registration_params[:email]) }, with: :too_many_requests
+
   def new
     @user = User.new
   end
 
+  # La requête ne consulte pas les comptes : le compte est créé, ou retrouvé, par
+  # SignUpJob. La réponse est donc la même dans tous les cas.
   def create
-    @user = User.new(registration_params)
+    email = text_param(registration_params[:email])
 
-    if @user.save
-      # Send activation email
-      UserMailer.activation(@user).deliver_later
-      redirect_to root_path, notice: I18n.t("auth.activation_email_sent")
+    if User.well_formed_email?(email)
+      SignUpJob.perform_later(email)
+      redirect_to root_path, notice: I18n.t("auth.sign_up_email_sent")
     else
+      @user = User.new(email: email)
+      @user.errors.add(:email, :invalid)
       render :new, status: :unprocessable_entity
     end
   end
@@ -20,6 +27,6 @@ class RegistrationsController < ApplicationController
   private
 
   def registration_params
-    params.require(:user).permit(:email, :username)
+    params.expect(user: [ :email ])
   end
 end

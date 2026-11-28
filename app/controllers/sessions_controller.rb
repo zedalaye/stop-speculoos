@@ -2,17 +2,19 @@ class SessionsController < ApplicationController
   before_action :require_no_authentication, only: [ :new, :create ]
   before_action :require_authentication, only: [ :destroy ]
 
+  rate_limit name: "network", to: 10, within: 3.minutes, only: :create, by: :client_network, with: :too_many_requests
+  rate_limit name: "email", to: 20, within: 1.hour, only: :create, by: -> { email_fingerprint(params[:email]) }, with: :too_many_requests
+
   def new
   end
 
+  # Même refus pour un compte inconnu, non activé ou un mauvais mot de passe.
   def create
-    user = User.find_by(email: params[:email])
+    user = User.authenticate_activated(email: text_param(params[:email]), password: text_param(params[:password]))
 
-    if user&.activated? && user.authenticate(params[:password])
+    if user
       sign_in(user)
-      redirect_to root_path, notice: I18n.t("auth.signed_in_successfully")
-    elsif user && !user.activated?
-      redirect_to sign_in_path, alert: I18n.t("auth.account_not_activated")
+      redirect_to after_sign_in_path, status: :see_other, notice: I18n.t("auth.signed_in_successfully")
     else
       flash.now[:alert] = I18n.t("auth.invalid_credentials")
       render :new, status: :unprocessable_entity

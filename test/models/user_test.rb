@@ -18,8 +18,10 @@ class UserTest < ActiveSupport::TestCase
     assert user.errors.added?(:email, :taken, value: "alice@example.com")
   end
 
-  test "le pseudo est obligatoire, fait 3 à 20 caractères et est unique" do
-    assert_not valid_user(username: "").valid?
+  test "le pseudo est obligatoire une fois le compte activé, fait 3 à 20 caractères et est unique" do
+    assert valid_user(username: nil).valid?
+    assert_not valid_user(username: nil, activated_at: Time.current).valid?
+    assert_not valid_user(username: "", activated_at: Time.current).valid?
     assert_not valid_user(username: "ab").valid?
     assert_not valid_user(username: "a" * 21).valid?
     assert valid_user(username: "a" * 20).valid?
@@ -55,17 +57,12 @@ class UserTest < ActiveSupport::TestCase
     assert_not_includes User.activated, users(:carole)
   end
 
-  test "activate! renseigne activated_at" do
-    users(:carole).activate!
-    assert users(:carole).reload.activated?
-  end
-
   test "le jeton d'activation retrouve l'utilisateur, puis ne sert plus après activation" do
     carole = users(:carole)
     token = carole.generate_token_for(:activation)
     assert_equal carole, User.find_by_token_for(:activation, token)
 
-    carole.activate!
+    carole.update!(username: "carole", activated_at: Time.current)
     assert_nil User.find_by_token_for(:activation, token)
   end
 
@@ -89,6 +86,12 @@ class UserTest < ActiveSupport::TestCase
     token = alice.generate_token_for(:password_reset)
     alice.update!(password: "tout-nouveau")
     assert_nil User.find_by_token_for(:password_reset, token)
+  end
+
+  test "session_key change avec le mot de passe" do
+    alice = users(:alice)
+    assert_changes(-> { alice.session_key }) { alice.update!(password: "tout-nouveau") }
+    assert_nil users(:carole).session_key
   end
 
   test "un compte n'est pas admin par défaut" do

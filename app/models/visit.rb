@@ -3,9 +3,14 @@ class Visit < ApplicationRecord
   belongs_to :restaurant
   has_many :reactions, as: :reactable, dependent: :destroy
 
+  MAX_PHOTOS = 5
+
+  # libvips applique l'orientation EXIF puis la variante est réencodée sans aucune
+  # métadonnée (EXIF, position GPS, XMP). Ne jamais publier l'original.
   has_many_attached :photos do |attachable|
-    attachable.variant :thumb, resize_to_limit: [ 200, 200 ]
-    attachable.variant :medium, resize_to_limit: [ 800, 600 ]
+    variant_options = { format: :webp, saver: { strip: true, quality: 80 } }
+    attachable.variant :thumb, resize_to_limit: [ 200, 200 ], **variant_options
+    attachable.variant :medium, resize_to_limit: [ 800, 600 ], **variant_options
   end
 
   # Les formulaires envoient des fins de ligne CRLF, que la limite compterait double.
@@ -14,7 +19,6 @@ class Visit < ApplicationRecord
   validates :has_speculoos, inclusion: { in: [ true, false ] }
   validates :comment, length: { maximum: 1000 }, allow_blank: true
 
-  # Custom validation for photos (ActiveStorage validators need to be custom in Rails 8)
   validate :acceptable_photos
 
   scope :moderated, -> { where(moderated: true) }
@@ -59,7 +63,7 @@ class Visit < ApplicationRecord
   def revise(attributes)
     with_lock do
       assign_attributes(attributes)
-      assign_attributes(moderated: false, rejected_at: nil) if changed?
+      assign_attributes(moderated: false, rejected_at: nil) if changed? || attachment_changes.any?
       save
     end
   end
@@ -71,21 +75,23 @@ class Visit < ApplicationRecord
 
   private
 
+  # Ne relit que les photos ajoutées : les autres l'ont été à leur ajout.
   def acceptable_photos
-    return unless photos.attached?
+    change = attachment_changes["photos"]
+    return unless change.is_a?(ActiveStorage::Attached::Changes::CreateMany)
 
-    if photos.count > 5
-      errors.add(:photos, "maximum 5 photos allowed")
+    if change.attachments.size > MAX_PHOTOS
+      errors.add(:photos, :too_many, count: MAX_PHOTOS)
+      return
     end
 
-    photos.each do |photo|
-      unless photo.content_type.in?(%w[image/png image/jpg image/jpeg image/webp])
-        errors.add(:photos, "must be a PNG, JPG, JPEG or WEBP")
-      end
+    change.attachments.reject(&:persisted?).each do |attachment|
+      blob = attachment.blob
+      upload = change.pending_uploads.find { |pending| pending.blob.equal?(blob) }
+      source = upload && !upload.attachable.is_a?(String) ? upload.attachable : blob
 
-      if photo.byte_size > 5.megabytes
-        errors.add(:photos, "must be less than 5MB")
-      end
+      error = PhotoCheck.new(source, content_type: blob.content_type).error
+      errors.add(:photos, error) if error
     end
   end
 end

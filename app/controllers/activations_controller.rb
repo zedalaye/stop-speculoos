@@ -1,5 +1,8 @@
 class ActivationsController < ApplicationController
   before_action :require_no_authentication
+
+  rate_limit to: 20, within: 10.minutes, by: :client_network, with: :too_many_requests
+
   before_action :set_user_from_token
 
   def edit
@@ -10,7 +13,7 @@ class ActivationsController < ApplicationController
 
     if @user.save(context: :password_change)
       sign_in(@user)
-      redirect_to root_path, notice: I18n.t("auth.account_activated_successfully")
+      redirect_to after_sign_in_path, status: :see_other, notice: I18n.t("auth.account_activated_successfully")
     else
       render :edit, status: :unprocessable_entity
     end
@@ -27,6 +30,6 @@ class ActivationsController < ApplicationController
   end
 
   def activation_params
-    params.require(:user).permit(:password, :password_confirmation)
+    params.require(:user).permit(:username, :password, :password_confirmation)
   end
 end
