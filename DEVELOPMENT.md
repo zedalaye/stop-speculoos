@@ -282,7 +282,7 @@ SMTP configuré dans `config/environments/development.rb`:
 
 ### Variables d'environnement requises
 
-Assurez-vous de configurer ces variables sur votre plateforme de déploiement (Heroku, Render, Kamal, etc.) :
+Assurez-vous de configurer ces variables sur votre plateforme de déploiement (Hatchbox) :
 
 ```bash
 # Mailjet
@@ -428,8 +428,8 @@ config/
 ## Notes Additionnelles
 
 - Le projet utilise Solid* (SolidCache, SolidQueue, SolidCable) - les nouvelles gems Rails 8
-- Kamal est configuré pour le déploiement (voir `config/deploy.yml`)
-- Le projet est prêt pour Docker via le Dockerfile généré
+- La production est déployée avec Hatchbox, qui lit la version de Ruby dans le `Gemfile` (`ruby "4.0.10"`), pas dans `mise.toml`
+- Le Dockerfile sert uniquement à construire et lancer une image en local, pas à la prod
 - GitHub Actions CI est configuré (`.github/workflows/ci.yml`)
 
 ---

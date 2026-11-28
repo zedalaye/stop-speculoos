@@ -1,7 +1,8 @@
 # Versions exactes des outils du projet (`mise install`).
 # La CI (.github/workflows/ci.yml) lit ce fichier : Ruby via ruby/setup-ruby,
-# gitleaks, actionlint et shellcheck via jdx/mise-action. L'ARG RUBY_VERSION
-# du Dockerfile doit rester égal à la version de Ruby ci-dessous (vérifié en CI).
+# gitleaks, actionlint et shellcheck via jdx/mise-action. Le `ruby` du Gemfile
+# (lu par Hatchbox) et l'ARG RUBY_VERSION du Dockerfile doivent rester égaux à
+# la version de Ruby ci-dessous (vérifié en CI).
 [tools]
 ruby = "4.0.10"
 

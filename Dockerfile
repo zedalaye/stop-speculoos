@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 
-# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
+# La production passe par Hatchbox, pas par ce Dockerfile. Il ne sert qu'à
+# construire et lancer le projet en local (image de type production) :
 # docker build -t stop_speculoos .
 # docker run -d -p 80:80 -e RAILS_MASTER_KEY=<value from config/master.key> --name stop_speculoos stop_speculoos
 

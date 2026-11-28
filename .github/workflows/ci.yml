@@ -128,7 +128,7 @@ jobs:
         run: gitleaks git --redact --verbose .
 
   lint_files:
-    name: Workflows et versions (actionlint, mise.toml)
+    name: Workflows et versions (actionlint, Ruby de mise.toml)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -139,10 +139,20 @@ jobs:
           install_args: actionlint shellcheck
       - name: actionlint
         run: actionlint
-      - name: Ruby du Dockerfile aligné sur mise.toml
+      - name: Ruby du Gemfile (Hatchbox) et du Dockerfile aligné sur mise.toml
         run: |
           ruby_version=$(sed -n 's/^ruby = "\(.*\)"$/\1/p' mise.toml)
+          status=0
+          if ! grep -qx "ruby \"${ruby_version}\"" Gemfile; then
+            echo "::error file=Gemfile::ruby doit valoir \"${ruby_version}\" (mise.toml), Hatchbox lit cette version"
+            status=1
+          fi
+          if ! grep -qx "  ruby ${ruby_version}" Gemfile.lock; then
+            echo "::error file=Gemfile.lock::RUBY VERSION doit valoir ${ruby_version} (lancer bundle install)"
+            status=1
+          fi
           if ! grep -qx "ARG RUBY_VERSION=${ruby_version}" Dockerfile; then
             echo "::error file=Dockerfile::ARG RUBY_VERSION doit valoir ${ruby_version} (mise.toml)"
-            exit 1
+            status=1
           fi
+          exit "$status"
