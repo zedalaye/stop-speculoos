@@ -6,13 +6,10 @@ class PasswordResetsController < ApplicationController
   end
 
   def create
-    user = User.find_by(email: params[:email])
+    # La requête ne consulte pas les comptes : même réponse dans tous les cas.
+    email = text_param(params[:email])
+    PasswordResetJob.perform_later(email) if User.well_formed_email?(email)
 
-    if user&.activated?
-      UserMailer.password_reset(user).deliver_later
-    end
-
-    # Always show success message to avoid email enumeration
     redirect_to root_path, notice: I18n.t("auth.password_reset_email_sent")
   end
 

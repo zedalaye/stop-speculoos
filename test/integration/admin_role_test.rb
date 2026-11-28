@@ -2,15 +2,19 @@ require "test_helper"
 
 # Le rôle admin ne s'obtient que par la tâche admin:grant, jamais par un formulaire.
 class AdminRoleTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   test "l'inscription ignore admin" do
-    post sign_up_path, params: { user: { email: "dora@example.com", username: "dora", admin: true } }
+    perform_enqueued_jobs do
+      post sign_up_path, params: { user: { email: "dora@example.com", admin: true } }
+    end
     assert_not User.find_by!(email: "dora@example.com").admin?
   end
 
   test "l'activation ignore admin" do
     carole = users(:carole)
     patch activate_path(carole.generate_token_for(:activation)),
-      params: { user: { password: "assez-long", password_confirmation: "assez-long", admin: true } }
+      params: { user: { username: "carole", password: "assez-long", password_confirmation: "assez-long", admin: true } }
     assert carole.reload.activated?
     assert_not carole.admin?
   end

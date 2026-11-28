@@ -38,7 +38,7 @@
 ### User
 ```ruby
 - email: string (unique, required)
-- username: string (unique, required, 3-20 chars)
+- username: string (unique, 3-20 chars, choisi à l'activation)
 - password_digest: string (nullable jusqu'à activation)
 - activated_at: datetime
 - admin: boolean (default: false, jamais attribuable par un formulaire)
@@ -54,10 +54,20 @@
 - `:password_reset` (expire 15min)
 
 **Workflow d'activation:**
-1. User s'inscrit avec email + username (pas de mot de passe)
+1. User s'inscrit avec son email (ni pseudo, ni mot de passe)
 2. Email envoyé avec lien d'activation contenant un token
-3. User clique sur le lien → formulaire pour définir son mot de passe
+3. User clique sur le lien → formulaire pour choisir son pseudo et son mot de passe
 4. Soumission → compte activé (`activated_at` set) + connexion auto
+
+**Confidentialité des comptes :** connexion, inscription et mot de passe oublié répondent
+pareil que le compte existe ou non. L'inscription et le mot de passe oublié ne consultent
+pas les comptes pendant la requête : `SignUpJob` et `PasswordResetJob` s'en chargent
+(Solid Queue doit donc tourner). S'inscrire avec l'adresse d'un compte activé lui envoie
+un e-mail `already_registered` ; avec celle d'un compte en attente, un nouveau lien.
+
+**Sessions :** renouvelées à la connexion et à la déconnexion. Un changement de mot de
+passe invalide les sessions ouvertes (`User#session_key`). Après connexion, retour à la
+page demandée si c'est une adresse locale.
 
 ### Restaurant
 ```ruby
