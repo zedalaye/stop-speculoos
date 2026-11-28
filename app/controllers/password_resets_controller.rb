@@ -13,7 +13,7 @@ class PasswordResetsController < ApplicationController
   def create
     # La requête ne consulte pas les comptes : même réponse dans tous les cas.
     email = text_param(params[:email])
-    PasswordResetJob.perform_later(email) if User.well_formed_email?(email)
+    PasswordResetJob.request(email) if User.well_formed_email?(email)
 
     redirect_to root_path, notice: I18n.t("auth.password_reset_email_sent")
   end

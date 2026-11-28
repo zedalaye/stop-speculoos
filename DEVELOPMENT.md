@@ -62,7 +62,7 @@
 **Confidentialité des comptes :** connexion, inscription et mot de passe oublié répondent
 pareil que le compte existe ou non. L'inscription et le mot de passe oublié ne consultent
 pas les comptes pendant la requête : `SignUpJob` et `PasswordResetJob` s'en chargent
-(Solid Queue doit donc tourner). S'inscrire avec l'adresse d'un compte activé lui envoie
+(Solid Queue doit donc tourner). Leur argument est l'adresse chiffrée (`SealedEmail`). S'inscrire avec l'adresse d'un compte activé lui envoie
 un e-mail `already_registered` ; avec celle d'un compte en attente, un nouveau lien.
 
 **Limitation de débit** (`rate_limit`, réponse 429) :

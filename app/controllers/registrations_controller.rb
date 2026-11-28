@@ -15,7 +15,7 @@ class RegistrationsController < ApplicationController
     email = text_param(registration_params[:email])
 
     if User.well_formed_email?(email)
-      SignUpJob.perform_later(email)
+      SignUpJob.request(email)
       redirect_to root_path, notice: I18n.t("auth.sign_up_email_sent")
     else
       @user = User.new(email: email)

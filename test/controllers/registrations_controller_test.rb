@@ -64,11 +64,6 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_nil user.username
   end
 
-  test "l'adresse n'apparaît pas dans les logs des jobs" do
-    assert_not SignUpJob.log_arguments
-    assert_not PasswordResetJob.log_arguments
-  end
-
   private
 
   def sign_up(email)

@@ -48,7 +48,7 @@ class ProductionDatabaseTest < ActiveSupport::TestCase
 
   test "Solid Queue enregistre un job dans la base principale" do
     assert_difference -> { SolidQueue::ReadyExecution.count } do
-      SolidQueue::Job.enqueue(SignUpJob.new("dora@example.com"))
+      SolidQueue::Job.enqueue(SignUpJob.new(SealedEmail.seal("dora@example.com")))
     end
   end
 

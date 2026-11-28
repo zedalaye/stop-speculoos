@@ -1,9 +1,8 @@
-# Suite d'une inscription, hors de la requête pour que la réponse ne dépende pas de
-# l'existence du compte : crée le compte au besoin et écrit à son adresse.
-class SignUpJob < ApplicationJob
-  self.log_arguments = false # adresse e-mail
+# Suite d'une inscription : crée le compte au besoin et écrit à son adresse.
+class SignUpJob < AccountEmailJob
+  private
 
-  def perform(email)
+  def process(email)
     user = User.find_or_create_by!(email: email)
 
     if user.activated?
