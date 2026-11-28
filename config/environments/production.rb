@@ -24,14 +24,16 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  # config.assume_ssl = true
-
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  # config.force_ssl = true
-
-  # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  # Hatchbox (Caddy) termine le TLS et redirige déjà HTTP vers HTTPS : tout ce qui arrive
+  # ici est traité comme du HTTPS, avec HSTS et des cookies « secure ». HSTS sans les
+  # sous-domaines : ceux du domaine n'appartiennent pas forcément à l'application.
+  config.assume_ssl = true
+  config.force_ssl = true
+  config.ssl_options = {
+    redirect: { exclude: ->(request) { request.path == "/up" } },
+    hsts: { subdomains: false }
+  }
+  config.session_store :cookie_store, key: "_stop_speculoos_session", secure: true
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
@@ -83,12 +85,8 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Seul APP_HOST est servi (protection contre les en-têtes Host falsifiés). Sans lui,
+  # tout est refusé sauf /up, la sonde, appelée sans nom de domaine.
+  config.hosts = [ ENV["APP_HOST"].to_s.strip.presence || "app-host-manquant.invalid" ]
+  config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

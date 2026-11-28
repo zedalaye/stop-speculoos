@@ -367,7 +367,7 @@ Assurez-vous de configurer ces variables sur votre plateforme de déploiement (H
 RESEND_API_KEY=...
 MAILER_FROM="Stop aux Speculoos <bonjour@mail.votre-domaine>"
 
-# Domaine de l'application
+# Domaine de l'application (seul domaine servi)
 APP_HOST=votre-domaine
 
 # Google Maps (quand implémenté)
@@ -395,12 +395,16 @@ dans `db/migrate` (il n'y a plus de `db/*_schema.rb` séparé).
 Sans processus Solid Queue, aucun e-mail ne part : définir `SOLID_QUEUE_IN_PUMA=1`, ou
 lancer `bin/jobs` dans un processus à part.
 
-### SSL/HTTPS
+### SSL/HTTPS, domaine et CSP
 
-Décommentez dans `config/environments/production.rb` :
-```ruby
-config.force_ssl = true
-```
+- `force_ssl` et `assume_ssl` sont actifs (cookies « secure », HSTS sans sous-domaines) :
+  l'application doit toujours être derrière le proxy TLS de Hatchbox.
+- Seul le domaine `APP_HOST` (sans `https://` ni port) est servi ; sans lui, tout répond
+  403 sauf `/up`.
+- La CSP (`config/initializers/content_security_policy.rb`) autorise Leaflet, les tuiles
+  OpenStreetMap et, si `GOOGLE_MAPS_API_KEY` est définie, Google Places. En cas de page
+  cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la console du navigateur.
+  Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
 
 ### ActiveStorage en production
 

@@ -31,7 +31,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     responses = %w[inconnu@example.com carole@example.com alice@example.com].map do |email|
       post sign_in_path, params: { email: email, password: "peu importe" }
       assert_nil session[:user_id]
-      [ response.status, flash[:alert], response.body.gsub(/name="csrf-token" content="[^"]*"/, "") ]
+      [ response.status, flash[:alert], response.body.gsub(/name="csrf-token" content="[^"]*"/, "").gsub(/(nonce|csp-nonce" content)="[^"]*"/, "") ]
     end
     assert_equal 422, responses.first.first
     assert_equal 1, responses.uniq.size
