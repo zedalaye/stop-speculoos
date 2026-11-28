@@ -15,7 +15,7 @@
 
 ### Backend
 - **Rails:** 8.1.2
-- **Ruby:** 3.4.8 (via mise)
+- **Ruby:** 4.0.10 (via mise)
 - **Base de données:** PostgreSQL (via Docker, port 5432)
 - **Authentification:** Maison avec `has_secure_password` et `generate_token_for`
 - **Emails:** Mailjet via SMTP
@@ -436,4 +436,4 @@ config/
 
 **Date de dernière mise à jour:** 2026-01-23
 **Version Rails:** 8.1.2
-**Version Ruby:** 3.4.8
+**Version Ruby:** 4.0.10
