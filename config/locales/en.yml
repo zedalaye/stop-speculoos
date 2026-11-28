@@ -10,6 +10,7 @@ en:
     sign_up: "Sign up"
     sign_out: "Sign out"
     profile: "My profile"
+    moderation: "Moderation"
 
   # Manifesto
   manifesto:
@@ -27,6 +28,19 @@ en:
     search_help: "Use autocomplete to find your restaurant"
     submit: "Add restaurant"
     created_successfully: "Restaurant added successfully (pending moderation)"
+    statistics: "Statistics"
+    speculoos_free: "%{percentage}% speculoos-free"
+    visits_count:
+      one: "1 approved visit"
+      other: "%{count} approved visits"
+    with_speculoos_count:
+      one: "1 with speculoos"
+      other: "%{count} with speculoos"
+    without_speculoos_count:
+      one: "1 without speculoos"
+      other: "%{count} without speculoos"
+    no_visit: "No approved visit yet."
+    sign_in_to_add_visit: "Sign in to add a visit"
 
   # Visits
   visits:
@@ -37,6 +51,35 @@ en:
     comment: "Comment"
     comment_placeholder: "Describe what was served with your coffee..."
     submit: "Save my visit"
+    by_on: "By %{username} on %{date}"
+    my_visits: "My visits"
+    edit_visit: "Edit my visit"
+    no_visit: "You have not added any visit yet."
+    moderation_notice: "Your visit will be published, with your username, once approved by the team."
+    created_successfully: "Visit saved, pending moderation"
+    updated_successfully: "Visit updated"
+    deleted_successfully: "Visit deleted"
+    too_many: "You have added too many visits in a short time. Please try again later."
+    status:
+      pending: "Pending moderation"
+      approved: "Approved"
+      rejected: "Rejected"
+
+  # Moderation
+  admin:
+    visits:
+      title: "Visits to review"
+      pending_count:
+        zero: "No pending visit."
+        one: "1 pending visit"
+        other: "%{count} pending visits"
+      changed: "This visit has changed since the page was displayed: review it again before deciding."
+      approve:
+        button: "Approve"
+        done: "Visit approved."
+      reject:
+        button: "Reject"
+        done: "Visit rejected."
 
   # Authentication
   auth:
@@ -84,6 +127,11 @@ en:
       button: "Reset my password"
       expiration: "This link expires in 15 minutes."
       ignore: "If you didn't request this reset, please ignore this email."
+
+  # Dates
+  date:
+    formats:
+      visit: "%Y-%m-%d"
 
   # Common
   common:
@@ -149,3 +197,9 @@ en:
               confirmation: "doesn't match confirmation"
             password_confirmation:
               confirmation: "doesn't match password"
+        visit:
+          attributes:
+            has_speculoos:
+              inclusion: "must be specified"
+            comment:
+              too_long: "is too long (maximum is %{count} characters)"

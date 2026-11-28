@@ -101,6 +101,82 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#modal form"
   end
 
+  test "la fiche affiche les statistiques et les seules visites validées" do
+    get restaurant_path(restaurants(:bistrot))
+    assert_response :success
+    assert_select "h1", "Bistrot Mixte"
+    assert_select "#statistics", text: /67 % sans speculoos.*3 visites validées.*2 sans speculoos.*1 avec speculoos/m
+    assert_select "#visits-list [id^=visit_]", count: 3
+
+    get restaurant_path(restaurants(:petit_cafe))
+    assert_select "#visits-list [id^=visit_]", count: 2
+    assert_select "#visit_#{visits(:petit_cafe_alice).id}", text: /Un carré de chocolat noir, parfait\./
+    assert_select "#visit_#{visits(:petit_cafe_en_attente).id}", count: 0
+  end
+
+  test "la fiche n'affiche pas les visites en attente, même à leur auteur" do
+    sign_in_as users(:bob)
+    get restaurant_path(restaurants(:petit_cafe))
+    assert_select "#visit_#{visits(:petit_cafe_en_attente).id}", count: 0
+  end
+
+  test "la fiche échappe le commentaire des visites" do
+    visits(:petit_cafe_alice).update!(comment: "<script>alert(1)</script>")
+    get restaurant_path(restaurants(:petit_cafe))
+    assert_select "#visits-list script", count: 0
+    assert_includes response.body, "&lt;script&gt;alert(1)&lt;/script&gt;"
+  end
+
+  test "la fiche d'un restaurant non modéré, sans visite, s'affiche sans pourcentage" do
+    get restaurant_path(restaurants(:nouveau))
+    assert_response :success
+    assert_select "#statistics", text: /Aucune visite validée/
+    assert_select "#statistics", text: /%/, count: 0
+    assert_select "#visits-list", count: 0
+  end
+
+  test "le bouton d'ajout de visite est réservé aux personnes connectées" do
+    path = new_restaurant_visit_path(restaurants(:bistrot))
+    get restaurant_path(restaurants(:bistrot))
+    assert_select "a[href=?]", path, count: 0
+    assert_select "main a[href=?]", sign_in_path
+
+    sign_in_as users(:alice)
+    get restaurant_path(restaurants(:bistrot))
+    assert_select "a[href=?]", path, text: "Ajouter une visite"
+  end
+
+  test "la fiche est traduite en anglais" do
+    get restaurant_path(restaurants(:bistrot)), headers: { "Accept-Language" => "en" }
+    assert_select "#statistics", text: /67% speculoos-free.*3 approved visits/m
+    assert_no_match(/translation[ _]missing/i, response.body)
+  end
+
+  test "un restaurant inconnu donne une 404" do
+    get restaurant_path(id: 0)
+    assert_response :not_found
+  end
+
+  test "la liste mène à la fiche" do
+    get root_path
+    assert_select "#restaurants-list a[href=?]", restaurant_path(restaurants(:bistrot))
+  end
+
+  test "un restaurant ne peut être ni modifié ni supprimé par le web" do
+    sign_in_as users(:alice)
+    get "/restaurants/#{restaurants(:bistrot).id}/edit"
+    assert_response :not_found
+
+    patch "/restaurants/#{restaurants(:bistrot).id}", params: { restaurant: { name: "Piraté" } }
+    assert_response :not_found
+
+    assert_no_difference -> { Restaurant.count } do
+      delete "/restaurants/#{restaurants(:bistrot).id}"
+    end
+    assert_response :not_found
+    assert_equal "Bistrot Mixte", restaurants(:bistrot).reload.name
+  end
+
   private
 
   def restaurant_params

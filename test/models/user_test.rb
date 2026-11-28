@@ -91,6 +91,12 @@ class UserTest < ActiveSupport::TestCase
     assert_nil User.find_by_token_for(:password_reset, token)
   end
 
+  test "un compte n'est pas admin par défaut" do
+    user = valid_user
+    user.save!
+    assert_not user.reload.admin?
+  end
+
   test "restaurants visités" do
     assert_includes users(:alice).visited_restaurants, restaurants(:brasserie)
   end

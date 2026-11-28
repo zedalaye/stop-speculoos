@@ -1,0 +1,12 @@
+<%# Contenu d'une visite, sans photo. Le commentaire est échappé. %>
+<div id="<%= dom_id(visit) %>" class="border border-gray-200 rounded-lg p-6">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <%= visit_speculoos_badge(visit) %>
+    <span class="text-sm text-gray-500">
+      <%= link_to t("visits.by_on", username: visit.user.username, date: l(visit.created_at.to_date, format: :visit)), visit, class: "hover:text-indigo-600" %>
+    </span>
+  </div>
+  <% if visit.comment.present? %>
+    <p class="mt-4 text-gray-700 whitespace-pre-line break-words"><%= visit.comment %></p>
+  <% end %>
+</div>

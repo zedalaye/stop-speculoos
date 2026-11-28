@@ -1,6 +1,6 @@
 <div id="<%= dom_id(restaurant) %>" class="border border-gray-200 rounded-lg p-6 hover:shadow-lg transition-shadow">
   <h3 class="text-lg font-semibold text-gray-900 mb-2">
-    <%= restaurant.name %>
+    <%= link_to restaurant.name, restaurant, class: "hover:text-indigo-600" %>
   </h3>
   <p class="text-sm text-gray-600 mb-4">
     <%= restaurant.address %>

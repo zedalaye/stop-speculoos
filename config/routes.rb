@@ -16,13 +16,23 @@ Rails.application.routes.draw do
   resources :password_resets, only: [ :new, :create, :edit, :update ], param: :token
 
   # Main application routes
-  resources :restaurants do
+  resources :restaurants, only: [ :index, :show, :new, :create ] do
     resources :visits, only: [ :new, :create ]
     resources :reactions, only: [ :create, :destroy ]
   end
 
   resources :visits, only: [ :show, :index, :edit, :update, :destroy ] do
     resources :reactions, only: [ :create, :destroy ]
+  end
+
+  # Modération, réservée aux admins
+  namespace :admin do
+    resources :visits, only: :index do
+      member do
+        patch :approve
+        patch :reject
+      end
+    end
   end
 
   # Static pages

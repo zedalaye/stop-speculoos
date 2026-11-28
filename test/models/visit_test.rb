@@ -38,6 +38,91 @@ class VisitTest < ActiveSupport::TestCase
     assert_equal newest, Visit.recent.first
   end
 
+  test "approve! publie la visite, reject! la retire de la file et de la fiche" do
+    visit = visits(:petit_cafe_en_attente)
+
+    visit.reject!
+    assert visit.rejected?
+    assert_not visit.moderated?
+    assert_not_includes Visit.pending_moderation, visit
+    assert_not_includes Visit.moderated, visit
+
+    visit.approve!
+    assert visit.moderated?
+    assert_not visit.rejected?
+    assert_includes Visit.moderated, visit
+  end
+
+  test "review_version change avec le contenu" do
+    visit = visits(:petit_cafe_en_attente)
+    assert_changes -> { visit.reload.review_version } do
+      visit.update!(comment: "Autre chose")
+    end
+  end
+
+  test "le commentaire est normalisé, une fin de ligne compte pour un caractère" do
+    assert_equal "Un\ndeux", new_visit(comment: " Un\r\ndeux \r\n").comment
+    assert_nil new_visit(comment: "  ").comment
+    assert new_visit(comment: "a\r\n" * 499 + "b").valid?
+  end
+
+  test "une personne peut faire plusieurs visites dans un restaurant" do
+    assert_difference -> { users(:alice).visits.where(restaurant: restaurants(:bistrot)).count }, 2 do
+      2.times { new_visit(restaurant: restaurants(:bistrot)).save! }
+    end
+  end
+
+  test "visible_to : visites validées pour tous, les siennes pour l'auteur, tout pour un admin" do
+    pending = visits(:petit_cafe_en_attente)
+    assert_not_includes Visit.visible_to(nil), pending
+    assert_not_includes Visit.visible_to(users(:alice)), pending
+    assert_includes Visit.visible_to(users(:bob)), pending
+    assert_includes Visit.visible_to(users(:diane)), pending
+
+    assert_includes Visit.visible_to(nil), visits(:petit_cafe_bob)
+    assert_includes Visit.visible_to(users(:alice)), visits(:petit_cafe_bob)
+
+    pending.reject!
+    assert_not_includes Visit.visible_to(users(:alice)), pending
+    assert_includes Visit.visible_to(users(:bob)), pending
+  end
+
+  test "status" do
+    visit = visits(:petit_cafe_en_attente)
+    assert_equal :pending, visit.status
+    visit.reject!
+    assert_equal :rejected, visit.status
+    visit.approve!
+    assert_equal :approved, visit.status
+  end
+
+  test "revise renvoie en modération une visite validée ou refusée, si elle change" do
+    visit = visits(:petit_cafe_alice)
+    assert visit.revise(comment: visit.comment)
+    assert_equal :approved, visit.reload.status
+
+    assert visit.revise(comment: "Finalement, rien")
+    assert_equal :pending, visit.reload.status
+
+    visit.reject!
+    assert visit.revise(has_speculoos: true)
+    assert_equal :pending, visit.reload.status
+  end
+
+  test "revise invalide ne change rien" do
+    visit = visits(:petit_cafe_alice)
+    assert_not visit.revise(comment: "a" * 1001)
+    assert_equal :approved, visit.reload.status
+  end
+
+  test "revise tient compte d'une validation survenue après le chargement" do
+    loaded_by_author = visits(:petit_cafe_en_attente)
+    Visit.find(loaded_by_author.id).approve!
+
+    assert loaded_by_author.revise(comment: "Contenu jamais relu")
+    assert_equal :pending, loaded_by_author.reload.status
+  end
+
   test "accepte une photo PNG" do
     visit = new_visit
     visit.photos.attach(photo)

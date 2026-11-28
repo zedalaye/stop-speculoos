@@ -19,6 +19,15 @@ class Restaurant < ApplicationRecord
     (speculoos_free.to_f / total * 100).round
   end
 
+  # Décompte des visites validées, pour la fiche du restaurant.
+  def visit_statistics
+    counts = visits.moderated.group(:has_speculoos).count
+    with_speculoos = counts.fetch(true, 0)
+    without_speculoos = counts.fetch(false, 0)
+
+    { total: with_speculoos + without_speculoos, with_speculoos:, without_speculoos: }
+  end
+
   # Determine marker color for map (green = 100% speculoos-free, red = 100% with speculoos)
   def marker_color
     percentage = speculoos_free_percentage
