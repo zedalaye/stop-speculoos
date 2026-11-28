@@ -1,5 +1,5 @@
 class RestaurantsController < ApplicationController
-  before_action :require_authentication, only: [:new, :create]
+  before_action :require_authentication, only: [ :new, :create ]
 
   def index
     # Pour l'instant, afficher tous les restaurants (même non modérés) pour le dev
@@ -33,7 +33,7 @@ class RestaurantsController < ApplicationController
 
     if @restaurant.save
       respond_to do |format|
-        format.html { redirect_to restaurants_path, notice: t('restaurants.created_successfully') }
+        format.html { redirect_to restaurants_path, notice: t("restaurants.created_successfully") }
         format.turbo_stream
       end
     else

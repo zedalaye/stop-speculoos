@@ -8,6 +8,6 @@ class CreateReactions < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :reactions, [:reactable_type, :reactable_id, :user_id], unique: true, name: 'index_reactions_on_reactable_and_user'
+    add_index :reactions, [ :reactable_type, :reactable_id, :user_id ], unique: true, name: 'index_reactions_on_reactable_and_user'
   end
 end

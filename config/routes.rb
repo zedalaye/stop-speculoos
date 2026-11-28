@@ -13,16 +13,16 @@ Rails.application.routes.draw do
   get   "activate/:token", to: "activations#edit",   as: :activate
   patch "activate/:token", to: "activations#update"
 
-  resources :password_resets, only: [:new, :create, :edit, :update], param: :token
+  resources :password_resets, only: [ :new, :create, :edit, :update ], param: :token
 
   # Main application routes
   resources :restaurants do
-    resources :visits, only: [:new, :create]
-    resources :reactions, only: [:create, :destroy]
+    resources :visits, only: [ :new, :create ]
+    resources :reactions, only: [ :create, :destroy ]
   end
 
-  resources :visits, only: [:show, :index, :edit, :update, :destroy] do
-    resources :reactions, only: [:create, :destroy]
+  resources :visits, only: [ :show, :index, :edit, :update, :destroy ] do
+    resources :reactions, only: [ :create, :destroy ]
   end
 
   # Static pages

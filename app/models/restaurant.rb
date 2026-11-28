@@ -24,11 +24,11 @@ class Restaurant < ApplicationRecord
     percentage = speculoos_free_percentage
 
     if percentage == 100
-      'green'
+      "green"
     elsif percentage == 0
-      'red'
+      "red"
     else
-      'orange'
+      "orange"
     end
   end
 end

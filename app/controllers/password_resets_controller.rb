@@ -1,6 +1,6 @@
 class PasswordResetsController < ApplicationController
-  before_action :require_no_authentication, only: [:new, :create, :edit, :update]
-  before_action :set_user_from_token, only: [:edit, :update]
+  before_action :require_no_authentication, only: [ :new, :create, :edit, :update ]
+  before_action :set_user_from_token, only: [ :edit, :update ]
 
   def new
   end

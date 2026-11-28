@@ -1,59 +1,72 @@
+# CI de StopSpeculoos : sécurité, style et démarrage de l'application.
+#
+# - Versions lues depuis mise.toml : Ruby (ruby/setup-ruby), gitleaks,
+#   actionlint et shellcheck (jdx/mise-action). Pas de `curl | bash`.
+# - Actions épinglées par SHA de commit, images Docker à version fixe.
+# - Pas de tests : le projet est généré sans framework de test. Le job `boot`
+#   vérifie au moins le schéma (PostgreSQL 19) et le chargement du code.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  MISE_VERSION: 2026.11.14
 
 jobs:
   scan_ruby:
-    runs-on: ubuntu-latest
-
+    name: Sécurité Ruby (brakeman, bundler-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
+          ruby-version: mise.toml
           bundler-cache: true
-
-      - name: Scan for common Rails security vulnerabilities using static analysis
+      - name: Brakeman (analyse statique)
+        # bin/brakeman ajoute --ensure-latest : le job échoue dès qu'une
+        # nouvelle version de Brakeman sort, il faut alors la monter.
         run: bin/brakeman --no-pager
-      
-      - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
-      
+      - name: bundler-audit (failles connues des gems)
+        run: bin/bundler-audit check --update
+
   scan_js:
-    runs-on: ubuntu-latest
-
+    name: Sécurité JS (importmap audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
+          ruby-version: mise.toml
           bundler-cache: true
-
-      - name: Scan for security vulnerabilities in JavaScript dependencies
+      - name: importmap audit
         run: bin/importmap audit
 
   lint:
-    runs-on: ubuntu-latest
+    name: Style (rubocop)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       RUBOCOP_CACHE_ROOT: tmp/rubocop
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
+          ruby-version: mise.toml
           bundler-cache: true
-
-      - name: Prepare RuboCop cache
-        uses: actions/cache@v4
+      - name: Cache RuboCop
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         env:
           DEPENDENCIES_HASH: ${{ hashFiles('mise.toml', '**/.rubocop.yml', '**/.rubocop_todo.yml', 'Gemfile.lock') }}
         with:
@@ -61,7 +74,75 @@ jobs:
           key: rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-${{ github.ref_name == github.event.repository.default_branch && github.run_id || 'default' }}
           restore-keys: |
             rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
-
-      - name: Lint code for consistent style
+      - name: RuboCop
         run: bin/rubocop -f github
 
+  boot:
+    name: Démarrage (PostgreSQL 19, schéma, zeitwerk)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:19.0-alpine3.24
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/stop_speculoos_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: mise.toml
+          bundler-cache: true
+      - name: Création de la base et chargement du schéma
+        run: bin/rails db:prepare
+      - name: Le schéma commité correspond aux migrations
+        run: |
+          bin/rails db:drop db:create db:migrate
+          git diff --exit-code db/schema.rb
+      - name: Chargement de tout le code (zeitwerk)
+        run: bin/rails zeitwerk:check
+
+  secrets:
+    name: Secrets (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install_args: gitleaks
+      - name: gitleaks (tout l'historique)
+        run: gitleaks git --redact --verbose .
+
+  lint_files:
+    name: Workflows et versions (actionlint, mise.toml)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          version: ${{ env.MISE_VERSION }}
+          install_args: actionlint shellcheck
+      - name: actionlint
+        run: actionlint
+      - name: Ruby du Dockerfile aligné sur mise.toml
+        run: |
+          ruby_version=$(sed -n 's/^ruby = "\(.*\)"$/\1/p' mise.toml)
+          if ! grep -qx "ARG RUBY_VERSION=${ruby_version}" Dockerfile; then
+            echo "::error file=Dockerfile::ARG RUBY_VERSION doit valoir ${ruby_version} (mise.toml)"
+            exit 1
+          fi

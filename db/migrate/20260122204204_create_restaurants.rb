@@ -10,6 +10,6 @@ class CreateRestaurants < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :restaurants, [:latitude, :longitude]
+    add_index :restaurants, [ :latitude, :longitude ]
   end
 end

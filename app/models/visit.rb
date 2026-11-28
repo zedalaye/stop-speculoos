@@ -4,11 +4,11 @@ class Visit < ApplicationRecord
   has_many :reactions, as: :reactable, dependent: :destroy
 
   has_many_attached :photos do |attachable|
-    attachable.variant :thumb, resize_to_limit: [200, 200]
-    attachable.variant :medium, resize_to_limit: [800, 600]
+    attachable.variant :thumb, resize_to_limit: [ 200, 200 ]
+    attachable.variant :medium, resize_to_limit: [ 800, 600 ]
   end
 
-  validates :has_speculoos, inclusion: { in: [true, false] }
+  validates :has_speculoos, inclusion: { in: [ true, false ] }
   validates :comment, length: { maximum: 1000 }, allow_blank: true
 
   # Custom validation for photos (ActiveStorage validators need to be custom in Rails 8)
@@ -24,16 +24,16 @@ class Visit < ApplicationRecord
     return unless photos.attached?
 
     if photos.count > 5
-      errors.add(:photos, 'maximum 5 photos allowed')
+      errors.add(:photos, "maximum 5 photos allowed")
     end
 
     photos.each do |photo|
       unless photo.content_type.in?(%w[image/png image/jpg image/jpeg image/webp])
-        errors.add(:photos, 'must be a PNG, JPG, JPEG or WEBP')
+        errors.add(:photos, "must be a PNG, JPG, JPEG or WEBP")
       end
 
       if photo.byte_size > 5.megabytes
-        errors.add(:photos, 'must be less than 5MB')
+        errors.add(:photos, "must be less than 5MB")
       end
     end
   end

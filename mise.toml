@@ -1,2 +1,11 @@
+# Versions exactes des outils du projet (`mise install`).
+# La CI (.github/workflows/ci.yml) lit ce fichier : Ruby via ruby/setup-ruby,
+# gitleaks, actionlint et shellcheck via jdx/mise-action. L'ARG RUBY_VERSION
+# du Dockerfile doit rester égal à la version de Ruby ci-dessous (vérifié en CI).
 [tools]
 ruby = "4.0.10"
+
+# Contrôles de la CI (mêmes versions en local et en CI).
+gitleaks = "8.30.1"
+actionlint = "1.7.12"
+shellcheck = "0.11.0"  # utilisé par actionlint pour les blocs run:

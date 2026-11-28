@@ -5,5 +5,5 @@ class Reaction < ApplicationRecord
   ALLOWED_EMOJIS = %w[👍 ❤️ 😄 😮 😢 😡].freeze
 
   validates :emoji, presence: true, inclusion: { in: ALLOWED_EMOJIS }
-  validates :user_id, uniqueness: { scope: [:reactable_type, :reactable_id], message: 'can only react once per item' }
+  validates :user_id, uniqueness: { scope: [ :reactable_type, :reactable_id ], message: "can only react once per item" }
 end

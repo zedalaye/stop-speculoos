@@ -37,7 +37,7 @@ module StopSpeculoos
     # config.eager_load_paths << Rails.root.join("extras")
 
     # i18n configuration
-    config.i18n.available_locales = [:en, :fr]
+    config.i18n.available_locales = [ :en, :fr ]
     config.i18n.default_locale = :fr
 
     # Don't generate system test files.
