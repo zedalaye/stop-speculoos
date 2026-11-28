@@ -14,7 +14,7 @@
 ## Stack Technique
 
 ### Backend
-- **Rails:** 8.1.2
+- **Rails:** 8.1.4.1
 - **Ruby:** 4.0.10 (via mise)
 - **Base de données:** PostgreSQL (via Docker, port 5432)
 - **Authentification:** Maison avec `has_secure_password` et `generate_token_for`
@@ -435,5 +435,5 @@ config/
 ---
 
 **Date de dernière mise à jour:** 2026-01-23
-**Version Rails:** 8.1.2
+**Version Rails:** 8.1.4.1
 **Version Ruby:** 4.0.10

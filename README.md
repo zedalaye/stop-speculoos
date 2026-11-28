@@ -14,7 +14,7 @@ Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent
 
 ## Technologies
 
-- **Backend:** Ruby on Rails 8.1.2
+- **Backend:** Ruby on Rails 8.1.4.1
 - **Frontend:** Tailwind CSS v4, Stimulus, Turbo
 - **Base de données:** PostgreSQL
 - **Carte:** Leaflet.js (à venir)
