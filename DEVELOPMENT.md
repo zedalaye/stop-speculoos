@@ -94,13 +94,19 @@
 - `belongs_to :user`
 - `belongs_to :restaurant`
 - `has_many :reactions` (polymorphic)
-- `has_many_attached :photos` (max 5, PNG/JPG/JPEG/WEBP, <5MB) : ni saisie ni affichage pour l'instant
+- `has_many_attached :photos` (max 5, JPEG/PNG/WebP, 5 Mo et 25 mégapixels chacune) : ni saisie ni affichage pour l'instant
+
+**Photos :** `Visit::PhotoCheck` décode chaque photo avec libvips, sans se fier au type
+annoncé. Sans libvips (paquet `libvips42t64`, ou `libvips42` avant Ubuntu 24.04), toute
+photo est refusée et le reste de l'application fonctionne ; en local, les tests concernés
+sont passés (`skip`), en CI ils échouent.
 
 **Méthodes clés:**
 - `visible_to(user)`: visites validées, plus les siennes ; tout pour un admin
 - `revise(attributes)`: modification par l'auteur, renvoie la visite en modération si elle change
 
-**Variants photos:**
+**Variants photos** (WebP, orientation appliquée, sans métadonnées ; l'original garde les
+siennes, ne pas le publier) **:**
 - `:thumb` (200x200)
 - `:medium` (800x600)
 

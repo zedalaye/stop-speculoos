@@ -203,6 +203,13 @@ fr:
               inclusion: "doit être renseigné"
             comment:
               too_long: "est trop long (maximum %{count} caractères)"
+            photos:
+              too_many: "sont limitées à %{count}"
+              too_large: "doivent faire moins de 5 Mo chacune"
+              too_many_pixels: "doivent faire moins de 25 mégapixels chacune"
+              unsupported_format: "doivent être au format JPEG, PNG ou WebP, sans animation"
+              invalid_image: "contiennent un fichier illisible ou endommagé"
+              unverifiable: "ne peuvent pas être vérifiées pour le moment"
         restaurant:
           attributes:
             name:

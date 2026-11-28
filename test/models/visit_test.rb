@@ -5,10 +5,6 @@ class VisitTest < ActiveSupport::TestCase
     Visit.new({ user: users(:alice), restaurant: restaurants(:nouveau), has_speculoos: false }.merge(attributes))
   end
 
-  def photo(name = "cafe.png", content_type: "image/png")
-    { io: file_fixture(name).open, filename: name, content_type: content_type }
-  end
-
   test "une visite simple est valide" do
     assert new_visit.valid?
   end
@@ -123,31 +119,17 @@ class VisitTest < ActiveSupport::TestCase
     assert_equal :pending, loaded_by_author.reload.status
   end
 
-  test "accepte une photo PNG" do
-    visit = new_visit
-    visit.photos.attach(photo)
-    assert visit.valid?, visit.errors.full_messages.to_sentence
-  end
+  # Les autres contrôles des photos sont dans visit_photos_test.rb (libvips nécessaire).
+  test "sans libvips, une photo est refusée avec un message clair" do
+    check = Visit::PhotoCheck.singleton_class
+    original = Visit::PhotoCheck.method(:vips_available?)
+    check.define_method(:vips_available?) { false }
 
-  test "refuse un fichier qui n'est pas une image" do
     visit = new_visit
-    visit.photos.attach(photo("notes.txt", content_type: "text/plain"))
-    assert_not visit.valid?
-    assert_includes visit.errors[:photos], "must be a PNG, JPG, JPEG or WEBP"
-  end
-
-  test "refuse plus de 5 photos, y compris à la création" do
-    visit = new_visit
-    visit.photos.attach(Array.new(6) { photo })
-    assert_not visit.valid?
-    assert_includes visit.errors[:photos], "maximum 5 photos allowed"
-  end
-
-  test "refuse une photo de plus de 5 Mo" do
-    visit = new_visit
-    visit.photos.attach(photo)
-    visit.photos.first.blob.byte_size = 5.megabytes + 1
-    assert_not visit.valid?
-    assert_includes visit.errors[:photos], "must be less than 5MB"
+    visit.photos.attach(io: file_fixture("cafe.png").open, filename: "cafe.png", content_type: "image/png")
+    assert_not visit.save
+    assert_equal [ "Photos ne peuvent pas être vérifiées pour le moment" ], visit.errors.full_messages
+  ensure
+    check.define_method(:vips_available?, original)
   end
 end
