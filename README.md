@@ -23,7 +23,7 @@ Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent
 
 ## Prérequis
 
-- Ruby 3.4.8 (géré via [mise](https://mise.jdx.dev/))
+- Ruby 4.0.10 (géré via [mise](https://mise.jdx.dev/))
 - PostgreSQL (accessible via Docker sur localhost:5432)
 - Node.js (pour Tailwind)
 
