@@ -359,6 +359,10 @@ config.force_ssl = true
 
 ### ActiveStorage en production
 
+Les routes d'Active Storage ne sont pas dessinées (`config.active_storage.draw_routes = false`) :
+elles ne connaissent ni la connexion ni la modération. Quand les photos arriveront dans
+l'interface, les servir par un contrôleur qui passe par `Visit.visible_to(current_user)`.
+
 Par défaut, le projet utilise le stockage local. Pour la production, configurez un service cloud dans `config/storage.yml` :
 - Amazon S3
 - Google Cloud Storage
