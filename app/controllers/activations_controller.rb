@@ -1,5 +1,8 @@
 class ActivationsController < ApplicationController
   before_action :require_no_authentication
+
+  rate_limit to: 20, within: 10.minutes, by: :client_network, with: :too_many_requests
+
   before_action :set_user_from_token
 
   def edit

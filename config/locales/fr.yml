@@ -149,6 +149,9 @@ fr:
 
   # Errors
   errors:
+    too_many_requests:
+      title: "Trop de tentatives"
+      message: "Vous avez fait trop de tentatives en peu de temps. Réessayez plus tard."
     messages:
       not_saved:
         one: "1 erreur a empêché l'enregistrement (%{resource})"

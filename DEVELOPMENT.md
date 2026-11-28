@@ -65,6 +65,21 @@ pas les comptes pendant la requête : `SignUpJob` et `PasswordResetJob` s'en cha
 (Solid Queue doit donc tourner). S'inscrire avec l'adresse d'un compte activé lui envoie
 un e-mail `already_registered` ; avec celle d'un compte en attente, un nouveau lien.
 
+**Limitation de débit** (`rate_limit`, réponse 429) :
+
+| Action | Par réseau | Par adresse e-mail |
+|---|---|---|
+| Connexion | 10 en 3 min | 20 par heure |
+| Inscription | 10 par heure | 3 par heure |
+| Mot de passe oublié | 10 par heure | 3 par heure |
+| Activation, nouveau mot de passe | 20 en 10 min | – |
+
+Un réseau est une adresse IPv4 ou un /64 IPv6. Les compteurs sont dans `Rails.cache` :
+Solid Cache en production, en base et donc partagé entre processus. L'adresse du client
+vient de `X-Forwarded-For` : un proxy public devant l'application (CDN, répartiteur de
+charge) doit être déclaré dans `config.action_dispatch.trusted_proxies`, sinon tout le
+monde partage la même limite.
+
 **Sessions :** renouvelées à la connexion et à la déconnexion. Un changement de mot de
 passe invalide les sessions ouvertes (`User#session_key`). Après connexion, retour à la
 page demandée si c'est une adresse locale.

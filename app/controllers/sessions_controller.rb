@@ -2,6 +2,9 @@ class SessionsController < ApplicationController
   before_action :require_no_authentication, only: [ :new, :create ]
   before_action :require_authentication, only: [ :destroy ]
 
+  rate_limit name: "network", to: 10, within: 3.minutes, only: :create, by: :client_network, with: :too_many_requests
+  rate_limit name: "email", to: 20, within: 1.hour, only: :create, by: -> { email_fingerprint(params[:email]) }, with: :too_many_requests
+
   def new
   end
 
