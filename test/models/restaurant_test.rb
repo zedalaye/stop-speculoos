@@ -35,6 +35,12 @@ class RestaurantTest < ActiveSupport::TestCase
     assert_equal 67, restaurants(:bistrot).speculoos_free_percentage
   end
 
+  test "décompte des seules visites validées" do
+    assert_equal({ total: 2, with_speculoos: 0, without_speculoos: 2 }, restaurants(:petit_cafe).visit_statistics)
+    assert_equal({ total: 3, with_speculoos: 1, without_speculoos: 2 }, restaurants(:bistrot).visit_statistics)
+    assert_equal({ total: 0, with_speculoos: 0, without_speculoos: 0 }, restaurants(:nouveau).visit_statistics)
+  end
+
   test "couleur du marqueur : vert, rouge ou orange" do
     assert_equal "green", restaurants(:petit_cafe).marker_color
     assert_equal "red", restaurants(:brasserie).marker_color

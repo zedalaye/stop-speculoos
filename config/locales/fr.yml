@@ -27,6 +27,19 @@ fr:
     search_help: "Utilisez l'autocomplete pour trouver votre restaurant"
     submit: "Ajouter le restaurant"
     created_successfully: "Restaurant ajouté avec succès (en attente de modération)"
+    statistics: "Statistiques"
+    speculoos_free: "%{percentage} % sans speculoos"
+    visits_count:
+      one: "1 visite validée"
+      other: "%{count} visites validées"
+    with_speculoos_count:
+      one: "1 avec speculoos"
+      other: "%{count} avec speculoos"
+    without_speculoos_count:
+      one: "1 sans speculoos"
+      other: "%{count} sans speculoos"
+    no_visit: "Aucune visite validée pour l'instant."
+    sign_in_to_add_visit: "Connectez-vous pour ajouter une visite"
 
   # Visits
   visits:
@@ -37,6 +50,7 @@ fr:
     comment: "Commentaire"
     comment_placeholder: "Décrivez ce qui vous a été servi avec votre café..."
     submit: "Enregistrer ma visite"
+    by_on: "Par %{username}, le %{date}"
 
   # Authentication
   auth:
@@ -84,6 +98,11 @@ fr:
       button: "Réinitialiser mon mot de passe"
       expiration: "Ce lien expire dans 15 minutes."
       ignore: "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
+
+  # Dates
+  date:
+    formats:
+      visit: "%d/%m/%Y"
 
   # Common
   common:

@@ -24,6 +24,13 @@ class RestaurantsController < ApplicationController
     end
   end
 
+  def show
+    # Comme l'index, la fiche s'affiche même si le restaurant n'est pas modéré.
+    @restaurant = Restaurant.find(params[:id])
+    @statistics = @restaurant.visit_statistics
+    @visits = @restaurant.visits.moderated.recent.includes(:user)
+  end
+
   def new
     @restaurant = Restaurant.new
   end

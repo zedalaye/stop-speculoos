@@ -27,6 +27,19 @@ en:
     search_help: "Use autocomplete to find your restaurant"
     submit: "Add restaurant"
     created_successfully: "Restaurant added successfully (pending moderation)"
+    statistics: "Statistics"
+    speculoos_free: "%{percentage}% speculoos-free"
+    visits_count:
+      one: "1 approved visit"
+      other: "%{count} approved visits"
+    with_speculoos_count:
+      one: "1 with speculoos"
+      other: "%{count} with speculoos"
+    without_speculoos_count:
+      one: "1 without speculoos"
+      other: "%{count} without speculoos"
+    no_visit: "No approved visit yet."
+    sign_in_to_add_visit: "Sign in to add a visit"
 
   # Visits
   visits:
@@ -37,6 +50,7 @@ en:
     comment: "Comment"
     comment_placeholder: "Describe what was served with your coffee..."
     submit: "Save my visit"
+    by_on: "By %{username} on %{date}"
 
   # Authentication
   auth:
@@ -84,6 +98,11 @@ en:
       button: "Reset my password"
       expiration: "This link expires in 15 minutes."
       ignore: "If you didn't request this reset, please ignore this email."
+
+  # Dates
+  date:
+    formats:
+      visit: "%Y-%m-%d"
 
   # Common
   common:

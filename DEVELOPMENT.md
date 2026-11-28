@@ -73,6 +73,7 @@
 
 **Méthodes clés:**
 - `speculoos_free_percentage`: calcule % de visites sans speculoos
+- `visit_statistics`: décompte des visites validées (total, avec, sans speculoos)
 - `marker_color`: retourne 'green' (100% sans), 'orange' (<100%), 'red' (100% avec)
 
 ### Visit
@@ -122,7 +123,8 @@
 
 ### Application (à créer)
 - `GET /` → Restaurants#index (carte + liste)
-- `resources :restaurants` (avec nested visits et reactions)
+- `GET /restaurants/:id` → Restaurants#show (statistiques et visites validées)
+- `resources :restaurants` : index, show, new, create (ni modification ni suppression par le web), avec nested visits et reactions
 - `resources :visits` (avec nested reactions)
 - `GET /manifesto` → Pages#manifesto
 
@@ -224,6 +226,7 @@ port: 5432
 
 6. **Restaurants & Carte**
    - Controller Restaurants (index, show, new, create)
+   - Fiche d'un restaurant : statistiques et visites validées
    - Vue index avec carte interactive Leaflet.js
    - Markers colorés selon `speculoos_free_percentage` (vert/orange/rouge)
    - API JSON pour chargement dynamique des restaurants
@@ -238,7 +241,6 @@ port: 5432
 
 1. **Restaurants - Fonctionnalités avancées**
    - Actions edit et update pour modifier un restaurant
-   - Page show détaillée pour un restaurant
    - Système de modération des restaurants
 
 2. **Système de Visites**
@@ -374,7 +376,7 @@ app/
 │   ├── activations_controller.rb
 │   ├── password_resets_controller.rb
 │   ├── registrations_controller.rb
-│   ├── restaurants_controller.rb (index, new, create avec JSON API)
+│   ├── restaurants_controller.rb (index avec JSON API, show, new, create)
 │   └── sessions_controller.rb
 ├── javascript/
 │   └── controllers/
@@ -414,11 +416,6 @@ config/
 ```
 
 ## Prochaines Étapes Recommandées
-
-1. **Page show détaillée du restaurant**
-   - Afficher toutes les visites d'un restaurant
-   - Statistiques détaillées (pourcentage, nombre de visites)
-   - Bouton pour ajouter une visite
 
 2. **Système de visites**
    - Controller Visits (new, create, show, edit, update, destroy)
