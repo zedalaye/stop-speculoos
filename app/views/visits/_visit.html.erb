@@ -3,7 +3,7 @@
   <div class="flex flex-wrap items-center justify-between gap-2">
     <%= visit_speculoos_badge(visit) %>
     <span class="text-sm text-gray-500">
-      <%= t("visits.by_on", username: visit.user.username, date: l(visit.created_at.to_date, format: :visit)) %>
+      <%= link_to t("visits.by_on", username: visit.user.username, date: l(visit.created_at.to_date, format: :visit)), visit, class: "hover:text-indigo-600" %>
     </span>
   </div>
   <% if visit.comment.present? %>

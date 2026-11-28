@@ -1,0 +1,29 @@
+<%= form_with model: visit, url: url, class: "space-y-6" do |f| %>
+  <%= render "shared/error_messages", resource: visit %>
+
+  <fieldset>
+    <legend class="block text-sm font-medium text-gray-700 mb-2"><%= Visit.human_attribute_name(:has_speculoos) %></legend>
+    <div class="space-y-2">
+      <div class="flex items-center gap-2">
+        <%= f.radio_button :has_speculoos, false, required: true %>
+        <%= f.label :has_speculoos, t("visits.no_speculoos"), value: false %>
+      </div>
+      <div class="flex items-center gap-2">
+        <%= f.radio_button :has_speculoos, true, required: true %>
+        <%= f.label :has_speculoos, t("visits.has_speculoos"), value: true %>
+      </div>
+    </div>
+  </fieldset>
+
+  <div>
+    <%= f.label :comment, t("visits.comment"), class: "block text-sm font-medium text-gray-700 mb-1" %>
+    <%= f.text_area :comment, rows: 5, maxlength: 1000, placeholder: t("visits.comment_placeholder"), class: "block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" %>
+  </div>
+
+  <p class="text-sm text-gray-500"><%= t("visits.moderation_notice") %></p>
+
+  <div class="flex items-center gap-4">
+    <%= f.submit t("visits.submit"), class: "bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700 cursor-pointer" %>
+    <%= link_to t("common.cancel"), cancel_path, class: "text-gray-700 hover:text-indigo-600" %>
+  </div>
+<% end %>

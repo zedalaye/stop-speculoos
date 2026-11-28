@@ -1,0 +1,6 @@
+<% content_for :title, t("visits.add_visit") %>
+<div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-8">
+  <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= t("visits.add_visit") %></h1>
+  <p class="text-gray-600 mb-6"><%= @restaurant.name %></p>
+  <%= render "form", visit: @visit, url: restaurant_visits_path(@restaurant), cancel_path: restaurant_path(@restaurant) %>
+</div>

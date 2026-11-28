@@ -8,6 +8,9 @@ class Visit < ApplicationRecord
     attachable.variant :medium, resize_to_limit: [ 800, 600 ]
   end
 
+  # Les formulaires envoient des fins de ligne CRLF, que la limite compterait double.
+  normalizes :comment, with: ->(comment) { comment.gsub("\r\n", "\n").strip.presence }
+
   validates :has_speculoos, inclusion: { in: [ true, false ] }
   validates :comment, length: { maximum: 1000 }, allow_blank: true
 
@@ -17,6 +20,27 @@ class Visit < ApplicationRecord
   scope :moderated, -> { where(moderated: true) }
   scope :pending_moderation, -> { where(moderated: false, rejected_at: nil) }
   scope :recent, -> { order(created_at: :desc) }
+
+  # Une visite non validée n'est visible que de son auteur et des admins.
+  scope :visible_to, ->(user) {
+    if user.nil?
+      moderated
+    elsif user.admin?
+      all
+    else
+      moderated.or(where(user: user))
+    end
+  }
+
+  def status
+    if moderated?
+      :approved
+    elsif rejected?
+      :rejected
+    else
+      :pending
+    end
+  end
 
   def rejected?
     rejected_at.present?
@@ -28,6 +52,16 @@ class Visit < ApplicationRecord
 
   def reject!
     update!(moderated: false, rejected_at: Time.current)
+  end
+
+  # Modification par l'auteur : tout changement renvoie la visite en modération.
+  # Le verrou évite qu'une validation simultanée publie un contenu jamais relu.
+  def revise(attributes)
+    with_lock do
+      assign_attributes(attributes)
+      assign_attributes(moderated: false, rejected_at: nil) if changed?
+      save
+    end
   end
 
   # Identifie le contenu relu par un admin (change à chaque modification).

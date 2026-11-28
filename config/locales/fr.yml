@@ -52,6 +52,18 @@ fr:
     comment_placeholder: "Décrivez ce qui vous a été servi avec votre café..."
     submit: "Enregistrer ma visite"
     by_on: "Par %{username}, le %{date}"
+    my_visits: "Mes visites"
+    edit_visit: "Modifier ma visite"
+    no_visit: "Vous n'avez pas encore ajouté de visite."
+    moderation_notice: "Votre visite sera publiée, avec votre pseudo, après validation par l'équipe."
+    created_successfully: "Visite enregistrée, en attente de modération"
+    updated_successfully: "Visite mise à jour"
+    deleted_successfully: "Visite supprimée"
+    too_many: "Vous avez ajouté trop de visites en peu de temps. Réessayez plus tard."
+    status:
+      pending: "En attente de modération"
+      approved: "Validée"
+      rejected: "Refusée"
 
   # Moderation
   admin:
@@ -134,8 +146,8 @@ fr:
   errors:
     messages:
       not_saved:
-        one: "1 erreur a empêché l'enregistrement de ce %{resource}"
-        other: "%{count} erreurs ont empêché l'enregistrement de ce %{resource}"
+        one: "1 erreur a empêché l'enregistrement (%{resource})"
+        other: "%{count} erreurs ont empêché l'enregistrement (%{resource})"
 
   # ActiveRecord
   activerecord:
@@ -185,6 +197,12 @@ fr:
               confirmation: "ne correspond pas à la confirmation"
             password_confirmation:
               confirmation: "ne correspond pas au mot de passe"
+        visit:
+          attributes:
+            has_speculoos:
+              inclusion: "doit être renseigné"
+            comment:
+              too_long: "est trop long (maximum %{count} caractères)"
         restaurant:
           attributes:
             name:

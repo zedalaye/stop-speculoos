@@ -94,7 +94,11 @@
 - `belongs_to :user`
 - `belongs_to :restaurant`
 - `has_many :reactions` (polymorphic)
-- `has_many_attached :photos` (max 5, PNG/JPG/JPEG/WEBP, <5MB)
+- `has_many_attached :photos` (max 5, PNG/JPG/JPEG/WEBP, <5MB) : ni saisie ni affichage pour l'instant
+
+**Méthodes clés:**
+- `visible_to(user)`: visites validées, plus les siennes ; tout pour un admin
+- `revise(attributes)`: modification par l'auteur, renvoie la visite en modération si elle change
 
 **Variants photos:**
 - `:thumb` (200x200)
@@ -130,7 +134,10 @@
 - `GET /` → Restaurants#index (carte + liste)
 - `GET /restaurants/:id` → Restaurants#show (statistiques et visites validées)
 - `resources :restaurants` : index, show, new, create (ni modification ni suppression par le web), avec nested visits et reactions
-- `resources :visits` (avec nested reactions)
+- `GET|POST /restaurants/:id/visits…` → Visits#new, create (comptes connectés, 10 créations par heure et par personne)
+- `GET /visits` → Visits#index (« mes visites »)
+- `GET /visits/:id` → Visits#show (visite validée, ou la sienne, ou admin)
+- `/visits/:id` → Visits#edit, update, destroy (auteur seulement, sinon 404)
 - `GET /admin/visits` → Admin::Visits#index (file de modération, admins seulement)
 - `PATCH /admin/visits/:id/approve` et `/reject` → décision de l'admin
 - `GET /manifesto` → Pages#manifesto
@@ -244,6 +251,11 @@ port: 5432
    - Mise à jour en temps réel de la carte et liste via Turbo Streams
    - Traductions FR/EN pour les formulaires et validations
 
+7. **Visites (sans photo) et modération**
+   - Controller Visits : plusieurs visites par personne et par restaurant
+   - Publication après validation par un admin (`/admin/visits`)
+   - Liste « mes visites », avec l'état de chacune
+
 ### 🚧 À Faire
 
 1. **Restaurants - Fonctionnalités avancées**
@@ -251,10 +263,8 @@ port: 5432
    - Système de modération des restaurants
 
 2. **Système de Visites**
-   - Controller Visits (new, create, show, edit, update, destroy)
-   - Formulaire avec upload de photos
-   - Affichage des visites par restaurant
-   - Liste des visites de l'utilisateur
+   - Photos (upload, affichage, stockage S3 en région UE)
+   - Pagination des listes de visites
 
 3. **Réactions Polymorphiques**
    - Controller Reactions (create, destroy)
@@ -395,7 +405,8 @@ app/
 │   ├── password_resets_controller.rb
 │   ├── registrations_controller.rb
 │   ├── restaurants_controller.rb (index avec JSON API, show, new, create)
-│   └── sessions_controller.rb
+│   ├── sessions_controller.rb
+│   └── visits_controller.rb (visites de l'utilisateur, sans photo)
 ├── javascript/
 │   └── controllers/
 │       ├── flash_controller.js (auto-dismiss flash messages)
@@ -435,26 +446,23 @@ config/
 
 ## Prochaines Étapes Recommandées
 
-2. **Système de visites**
-   - Controller Visits (new, create, show, edit, update, destroy)
-   - Formulaire avec upload de photos (max 5, validations taille/format)
-   - Affichage des visites avec galerie photos
-   - Liste des visites de l'utilisateur (profil)
-   - Intégration avec calcul du `speculoos_free_percentage`
+1. **Système de visites**
+   - Upload de photos (max 5, validations taille/format)
+   - Galerie photos
 
-3. **Système de réactions**
+2. **Système de réactions**
    - Controller Reactions (create, destroy)
    - Boutons réactions avec emojis (👍 ❤️ 😄 😮 😢 😡)
    - Afficher compteurs sur restaurants et visites
    - UI pour voir qui a réagi
 
-4. **Page manifeste**
+3. **Page manifeste**
    - Controller Pages
    - Vue manifesto avec contenu statique HTML
    - Mise en page Tailwind
    - Appel à l'action pour s'inscrire
 
-5. **Système de modération**
+4. **Système de modération**
    - Interface admin pour valider les restaurants
    - Filtres pour afficher uniquement le contenu modéré
 

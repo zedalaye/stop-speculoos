@@ -52,6 +52,18 @@ en:
     comment_placeholder: "Describe what was served with your coffee..."
     submit: "Save my visit"
     by_on: "By %{username} on %{date}"
+    my_visits: "My visits"
+    edit_visit: "Edit my visit"
+    no_visit: "You have not added any visit yet."
+    moderation_notice: "Your visit will be published, with your username, once approved by the team."
+    created_successfully: "Visit saved, pending moderation"
+    updated_successfully: "Visit updated"
+    deleted_successfully: "Visit deleted"
+    too_many: "You have added too many visits in a short time. Please try again later."
+    status:
+      pending: "Pending moderation"
+      approved: "Approved"
+      rejected: "Rejected"
 
   # Moderation
   admin:
@@ -185,3 +197,9 @@ en:
               confirmation: "doesn't match confirmation"
             password_confirmation:
               confirmation: "doesn't match password"
+        visit:
+          attributes:
+            has_speculoos:
+              inclusion: "must be specified"
+            comment:
+              too_long: "is too long (maximum is %{count} characters)"

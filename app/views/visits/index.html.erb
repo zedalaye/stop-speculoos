@@ -1,0 +1,20 @@
+<% content_for :title, t("visits.my_visits") %>
+<div class="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-8">
+  <h1 class="text-3xl font-bold text-gray-900 mb-6"><%= t("visits.my_visits") %></h1>
+
+  <% if @visits.any? %>
+    <div id="my-visits" class="space-y-6">
+      <% @visits.each do |visit| %>
+        <article class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-semibold text-gray-900"><%= link_to visit.restaurant.name, visit, class: "hover:text-indigo-600" %></h2>
+            <%= visit_status_badge(visit) %>
+          </div>
+          <%= render "visit", visit: visit %>
+        </article>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="text-gray-500"><%= t("visits.no_visit") %></p>
+  <% end %>
+</div>
