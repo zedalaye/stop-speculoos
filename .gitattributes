@@ -5,5 +5,8 @@ db/schema.rb linguist-generated
 
 # Mark any vendored files as having been vendored.
 vendor/* linguist-vendored
+# Fichiers publiés tels quels : leurs empreintes sont vérifiées par les tests.
+vendor/javascript/leaflet.js -text
+vendor/assets/leaflet/** -text
 config/credentials/*.yml.enc diff=rails_credentials
 config/credentials.yml.enc diff=rails_credentials

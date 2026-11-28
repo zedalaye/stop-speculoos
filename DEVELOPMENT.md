@@ -337,6 +337,13 @@ port: 5432
 - Plus léger et adapté aux besoins précis du projet
 - Workflow d'activation custom (email → définir password)
 
+### Leaflet hébergé ici
+`vendor/javascript/leaflet.js` et `vendor/assets/leaflet/` (licence BSD-2-Clause jointe)
+viennent du paquet npm `leaflet` 1.9.4 (`dist/leaflet-src.esm.js`, `leaflet.css`,
+`images/`), dont l'empreinte a été vérifiée. Pour changer de version : remplacer les
+fichiers, le numéro dans `config/importmap.rb` et les empreintes de
+`test/integration/content_security_policy_test.rb`.
+
 ### Pourquoi Leaflet.js plutôt que Google Maps?
 - Open source et gratuit
 - Léger et performant
@@ -410,7 +417,7 @@ lancer `bin/jobs` dans un processus à part.
   l'application doit toujours être derrière le proxy TLS de Hatchbox.
 - Seul le domaine `APP_HOST` (sans `https://` ni port) est servi ; sans lui, tout répond
   403 sauf `/up`.
-- La CSP (`config/initializers/content_security_policy.rb`) autorise Leaflet, les tuiles
+- La CSP (`config/initializers/content_security_policy.rb`) autorise les tuiles
   OpenStreetMap et, si `GOOGLE_MAPS_API_KEY` est définie, Google Places. En cas de page
   cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la console du navigateur.
   Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
