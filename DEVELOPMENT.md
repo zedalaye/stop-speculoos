@@ -158,12 +158,12 @@ siennes, ne pas le publier) **:**
 - `DELETE /sign_out` → Sessions#destroy
 - `GET /sign_up` → Registrations#new
 - `POST /sign_up` → Registrations#create
-- `GET /activate/:token` → Activations#edit
-- `PATCH /activate/:token` → Activations#update
+- `GET /activate` → Activations#edit (jeton dans le fragment de l'adresse, jamais envoyé au serveur)
+- `PATCH /activate` → Activations#update
 - `GET /password_resets/new` → PasswordResets#new
 - `POST /password_resets` → PasswordResets#create
-- `GET /password_resets/:token/edit` → PasswordResets#edit
-- `PATCH /password_resets/:token` → PasswordResets#update
+- `GET /new_password` → PasswordResets#edit
+- `PATCH /new_password` → PasswordResets#update
 
 ### Application (à créer)
 - `GET /` → Restaurants#index (carte + liste)

@@ -138,6 +138,7 @@ en:
     password_reset_email_sent: "If an account exists with this email, you will receive a reset link"
     password_reset_successfully: "Your password has been changed successfully"
     invalid_or_expired_token: "The link is invalid or has expired"
+    javascript_required: "This page needs JavaScript to read the link you received by email."
 
   # User mailer
   user_mailer:

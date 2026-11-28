@@ -92,7 +92,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     token = users(:carole).generate_token_for(:activation)
     with_rate_limit_store do
       assert_limited_to(20) do |n|
-        n.even? ? get(activate_path("faux"), headers: from(@ip)) : patch(activate_path(token), params: { user: { password: "x" } }, headers: from(@ip))
+        n.even? ? get(activate_path, headers: from(@ip)) : patch(activate_path, params: { token: token, user: { password: "x" } }, headers: from(@ip))
       end
     end
     assert_not users(:carole).reload.activated?
@@ -102,7 +102,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     token = users(:alice).generate_token_for(:password_reset)
     with_rate_limit_store do
       assert_limited_to(20) do |n|
-        n.even? ? get(edit_password_reset_path("faux"), headers: from(@ip)) : patch(password_reset_path(token), params: { user: { password: "x" } }, headers: from(@ip))
+        n.even? ? get(new_password_path, headers: from(@ip)) : patch(new_password_path, params: { token: token, user: { password: "x" } }, headers: from(@ip))
       end
     end
     assert users(:alice).reload.authenticate(FIXTURE_PASSWORD)

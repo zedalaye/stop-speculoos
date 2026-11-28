@@ -20,6 +20,7 @@ class MailerEnvironmentsTest < ActiveSupport::TestCase
       tls: settings[:tls],
       user_name: settings[:user_name],
       password_from_env: settings[:password].present? && settings[:password] == ENV["RESEND_API_KEY"],
+      mailer_log_level: ActionMailer::Base.logger.level,
       missing: ApplicationMailer.missing_delivery_env
     }.to_json)
   RUBY
@@ -36,6 +37,11 @@ class MailerEnvironmentsTest < ActiveSupport::TestCase
     assert_equal "resend", config["user_name"]
     assert config["password_from_env"], "le mot de passe SMTP doit venir de RESEND_API_KEY"
     assert_empty config["missing"]
+  end
+
+  test "production : jamais le contenu des e-mails dans les logs, même en debug" do
+    config = boot("production", "RAILS_LOG_LEVEL" => "debug")
+    assert_equal Logger::INFO, config["mailer_log_level"]
   end
 
   test "production sans variables : l'application démarre et signale ce qui manque" do

@@ -3,9 +3,10 @@ class ActivationsController < ApplicationController
 
   rate_limit to: 20, within: 10.minutes, by: :client_network, with: :too_many_requests
 
-  before_action :set_user_from_token
+  before_action :set_user_from_token, only: :update
 
   def edit
+    @user = User.new
   end
 
   def update
@@ -22,7 +23,7 @@ class ActivationsController < ApplicationController
   private
 
   def set_user_from_token
-    @user = User.find_by_token_for(:activation, params[:token])
+    @user = User.find_by_token_for(:activation, text_param(params[:token]))
 
     unless @user
       redirect_to root_path, alert: I18n.t("auth.invalid_or_expired_token")

@@ -60,6 +60,8 @@ Rails.application.configure do
   # manque une, ApplicationMailer refuse d'envoyer avec un message explicite.
   config.action_mailer.raise_delivery_errors = true
   config.action_mailer.perform_deliveries = true
+  # En debug, Action Mailer écrit tout l'e-mail dans les logs, lien d'activation compris.
+  config.action_mailer.logger = ActiveSupport::TaggedLogging.logger(STDOUT, level: :info)
   config.action_mailer.delivery_method = :smtp
 
   # Hôte des liens dans les e-mails (activation, mot de passe oublié).

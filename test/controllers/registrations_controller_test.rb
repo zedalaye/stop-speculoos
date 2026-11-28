@@ -36,7 +36,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
       end
     end
     assert_equal I18n.t("user_mailer.already_registered.subject"), last_mail.subject
-    assert_no_match %r{/activate/}, last_mail.to_s
+    assert_no_match %r{/activate}, last_mail.to_s
   end
 
   test "même réponse et mêmes requêtes SQL que l'adresse soit inconnue, en attente ou activée" do

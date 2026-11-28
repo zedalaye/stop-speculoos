@@ -40,10 +40,11 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
 
   test "changement de mot de passe avec un jeton valide" do
     token = users(:alice).generate_token_for(:password_reset)
-    get edit_password_reset_path(token)
+    get new_password_path
     assert_response :success
+    assert_select "form[action=?] input[type=hidden][name=token]", new_password_path
 
-    patch password_reset_path(token), params: { user: { password: "tout-nouveau", password_confirmation: "tout-nouveau" } }
+    patch new_password_path, params: { token: token, user: { password: "tout-nouveau", password_confirmation: "tout-nouveau" } }
     assert_redirected_to sign_in_path
     assert users(:alice).reload.authenticate("tout-nouveau")
   end
@@ -51,7 +52,7 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
   test "confirmation différente ou mot de passe vide : refus" do
     token = users(:alice).generate_token_for(:password_reset)
     [ %w[tout-nouveau autre-chose], [ "", "" ] ].each do |password, confirmation|
-      patch password_reset_path(token), params: { user: { password: password, password_confirmation: confirmation } }
+      patch new_password_path, params: { token: token, user: { password: password, password_confirmation: confirmation } }
       assert_response :unprocessable_entity
     end
     assert users(:alice).reload.authenticate(FIXTURE_PASSWORD)
@@ -59,16 +60,17 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
 
   test "le jeton ne sert plus une fois le mot de passe changé" do
     token = users(:alice).generate_token_for(:password_reset)
-    patch password_reset_path(token), params: { user: { password: "tout-nouveau", password_confirmation: "tout-nouveau" } }
+    patch new_password_path, params: { token: token, user: { password: "tout-nouveau", password_confirmation: "tout-nouveau" } }
 
-    get edit_password_reset_path(token)
+    patch new_password_path, params: { token: token, user: { password: "encore-un-autre", password_confirmation: "encore-un-autre" } }
     assert_redirected_to root_path
+    assert users(:alice).reload.authenticate("tout-nouveau")
   end
 
   test "jeton expiré : renvoi vers l'accueil" do
     token = users(:alice).generate_token_for(:password_reset)
     travel 16.minutes do
-      get edit_password_reset_path(token)
+      patch new_password_path, params: { token: token, user: { password: "tout-nouveau", password_confirmation: "tout-nouveau" } }
       assert_redirected_to root_path
     end
   end

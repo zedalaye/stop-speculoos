@@ -138,6 +138,7 @@ fr:
     password_reset_email_sent: "Si un compte existe avec cet email, vous recevrez un lien de réinitialisation"
     password_reset_successfully: "Votre mot de passe a été modifié avec succès"
     invalid_or_expired_token: "Le lien est invalide ou a expiré"
+    javascript_required: "Cette page a besoin de JavaScript pour lire le lien reçu par email."
 
   # User mailer
   user_mailer:
