@@ -21,6 +21,17 @@ class RestaurantTest < ActiveSupport::TestCase
     assert_not valid_restaurant(longitude: "nord").valid?
   end
 
+  test "l'adresse et les coordonnées sont bornées" do
+    assert_not valid_restaurant(address: "a" * 256).valid?
+    [ 90.1, -90.1, 1e9, "NaN", "Infinity" ].each { |value| assert_not valid_restaurant(latitude: value).valid?, "latitude #{value}" }
+    [ 180.1, -180.1, 1e9 ].each { |value| assert_not valid_restaurant(longitude: value).valid?, "longitude #{value}" }
+    assert valid_restaurant(latitude: -90, longitude: 180).save
+
+    restaurant = valid_restaurant(address: "a" * 256, latitude: 91)
+    restaurant.valid?
+    assert_equal [ "Adresse est trop longue (maximum 255 caractères)", "Latitude est hors limites (-90..90)" ], restaurant.errors.full_messages
+  end
+
   test "un nouveau restaurant attend la modération" do
     restaurant = valid_restaurant
     restaurant.save!

@@ -226,9 +226,12 @@ fr:
               too_long: "est trop long (maximum %{count} caractères)"
             address:
               blank: "doit être renseignée"
+              too_long: "est trop longue (maximum %{count} caractères)"
             latitude:
               blank: "doit être renseignée"
               not_a_number: "doit être un nombre"
+              in: "est hors limites (%{count})"
             longitude:
               blank: "doit être renseignée"
               not_a_number: "doit être un nombre"
+              in: "est hors limites (%{count})"

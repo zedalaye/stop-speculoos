@@ -74,6 +74,8 @@ un e-mail `already_registered` ; avec celle d'un compte en attente, un nouveau l
 | Mot de passe oublié | 10 par heure | 3 par heure |
 | Activation, nouveau mot de passe | 20 en 10 min | – |
 
+Ajout d'un restaurant ou d'une visite : 10 par heure et par compte.
+
 Un réseau est une adresse IPv4 ou un /64 IPv6. Les compteurs sont dans `Rails.cache` :
 Solid Cache en production, en base et donc partagé entre processus. L'adresse du client
 vient de `X-Forwarded-For` : un proxy public devant l'application (CDN, répartiteur de

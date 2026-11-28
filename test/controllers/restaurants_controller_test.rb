@@ -177,6 +177,22 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Bistrot Mixte", restaurants(:bistrot).reload.name
   end
 
+  test "ajout limité à 10 par heure et par personne" do
+    with_rate_limit_store do
+      sign_in_as users(:alice)
+      assert_difference -> { Restaurant.count }, 10 do
+        11.times { post restaurants_path, params: { restaurant: restaurant_params } }
+      end
+      assert_response :too_many_requests
+      delete sign_out_path
+
+      sign_in_as users(:bob)
+      assert_difference -> { Restaurant.count } do
+        post restaurants_path, params: { restaurant: restaurant_params }
+      end
+    end
+  end
+
   private
 
   def restaurant_params

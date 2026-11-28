@@ -117,6 +117,17 @@ class VisitPhotosTest < ActiveSupport::TestCase
     without_vips { assert visit.update(comment: "Autre chose") }
   end
 
+  test "ajouter ou retirer une photo renvoie la visite en modération" do
+    visit = visits(:petit_cafe_alice)
+    assert visit.revise(photos: [ attachable(image.write_to_buffer(".png")) ])
+    assert_equal :pending, visit.reload.status
+    assert_equal 1, visit.photos.count
+
+    visit.approve!
+    assert visit.revise(photos: [])
+    assert_equal :pending, visit.reload.status
+  end
+
   test "les messages existent dans les deux langues" do
     I18n.available_locales.each do |locale|
       %i[too_many too_large too_many_pixels unsupported_format invalid_image unverifiable].each do |key|

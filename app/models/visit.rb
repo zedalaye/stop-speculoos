@@ -63,7 +63,7 @@ class Visit < ApplicationRecord
   def revise(attributes)
     with_lock do
       assign_attributes(attributes)
-      assign_attributes(moderated: false, rejected_at: nil) if changed?
+      assign_attributes(moderated: false, rejected_at: nil) if changed? || attachment_changes.any?
       save
     end
   end

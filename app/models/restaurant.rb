@@ -3,8 +3,9 @@ class Restaurant < ApplicationRecord
   has_many :reactions, as: :reactable, dependent: :destroy
 
   validates :name, presence: true, length: { minimum: 2, maximum: 100 }
-  validates :address, presence: true
-  validates :latitude, :longitude, presence: true, numericality: true
+  validates :address, presence: true, length: { maximum: 255 }
+  validates :latitude, presence: true, numericality: { in: -90..90 }
+  validates :longitude, presence: true, numericality: { in: -180..180 }
 
   scope :moderated, -> { where(moderated: true) }
   scope :pending_moderation, -> { where(moderated: false) }
