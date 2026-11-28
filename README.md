@@ -19,7 +19,7 @@ Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent
 - **Base de données:** PostgreSQL
 - **Carte:** Leaflet.js (à venir)
 - **API:** Google Places pour l'autocomplete d'adresses (à venir)
-- **Emails:** Mailjet
+- **Emails:** Resend (SMTP) en production, letter_opener_web en développement
 
 ## Prérequis
 
@@ -48,7 +48,7 @@ Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent
 4. **Configurer les variables d'environnement** (optionnel en dev)
    ```bash
    cp .env.example .env
-   # Les emails utilisent letter_opener_web en dev (pas besoin de Mailjet)
+   # Les emails utilisent letter_opener_web en dev (pas besoin de Resend)
    # GOOGLE_MAPS_API_KEY active l'autocomplete d'adresses
    # Rails ne charge pas .env tout seul : exporter les variables
    set -a; . ./.env; set +a
