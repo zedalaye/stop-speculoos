@@ -1,0 +1,56 @@
+require "test_helper"
+
+class RestaurantTest < ActiveSupport::TestCase
+  def valid_restaurant(**attributes)
+    Restaurant.new({ name: "Chez Paul", address: "5 rue Neuve, Lyon", latitude: 45.76, longitude: 4.83 }.merge(attributes))
+  end
+
+  test "un restaurant complet est valide" do
+    assert valid_restaurant.valid?
+  end
+
+  test "le nom fait 2 à 100 caractères" do
+    assert_not valid_restaurant(name: "").valid?
+    assert_not valid_restaurant(name: "A").valid?
+    assert_not valid_restaurant(name: "A" * 101).valid?
+  end
+
+  test "l'adresse et les coordonnées sont obligatoires" do
+    assert_not valid_restaurant(address: "").valid?
+    assert_not valid_restaurant(latitude: nil).valid?
+    assert_not valid_restaurant(longitude: "nord").valid?
+  end
+
+  test "un nouveau restaurant attend la modération" do
+    restaurant = valid_restaurant
+    restaurant.save!
+    assert_not restaurant.moderated?
+    assert_includes Restaurant.pending_moderation, restaurant
+    assert_not_includes Restaurant.moderated, restaurant
+  end
+
+  test "pourcentage sans speculoos calculé sur les seules visites modérées" do
+    assert_equal 100, restaurants(:petit_cafe).speculoos_free_percentage
+    assert_equal 0, restaurants(:brasserie).speculoos_free_percentage
+    assert_equal 67, restaurants(:bistrot).speculoos_free_percentage
+  end
+
+  test "couleur du marqueur : vert, rouge ou orange" do
+    assert_equal "green", restaurants(:petit_cafe).marker_color
+    assert_equal "red", restaurants(:brasserie).marker_color
+    assert_equal "orange", restaurants(:bistrot).marker_color
+  end
+
+  # Comportement actuel : sans visite modérée, le restaurant apparaît en rouge
+  # (0 %), comme s'il servait toujours des speculoos.
+  test "sans visite modérée, 0 % et marqueur rouge" do
+    assert_equal 0, restaurants(:nouveau).speculoos_free_percentage
+    assert_equal "red", restaurants(:nouveau).marker_color
+  end
+
+  test "supprimer un restaurant supprime ses visites et réactions" do
+    assert_difference -> { Visit.count } => -3, -> { Reaction.count } => -2 do
+      restaurants(:petit_cafe).destroy
+    end
+  end
+end

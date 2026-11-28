@@ -20,7 +20,9 @@ class PasswordResetsController < ApplicationController
   end
 
   def update
-    if @user.update(password_reset_params)
+    @user.assign_attributes(password_reset_params)
+
+    if @user.save(context: :password_change)
       redirect_to sign_in_path, notice: I18n.t("auth.password_reset_successfully")
     else
       render :edit, status: :unprocessable_entity

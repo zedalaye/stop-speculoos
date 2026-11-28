@@ -1,0 +1,34 @@
+# Restaurants fictifs. La couleur sur la carte dépend des visites modérées
+# (test/fixtures/visits.yml).
+
+# Uniquement des visites sans speculoos : marqueur vert.
+petit_cafe:
+  name: Le Petit Café
+  address: 1 place du Marché, 69001 Lyon
+  latitude: 45.767
+  longitude: 4.834
+  moderated: true
+
+# Uniquement des visites avec speculoos : marqueur rouge.
+brasserie:
+  name: Brasserie du Coin
+  address: 2 rue de la Gare, 33000 Bordeaux
+  latitude: 44.826
+  longitude: -0.556
+  moderated: true
+
+# Visites des deux sortes : marqueur orange.
+bistrot:
+  name: Bistrot Mixte
+  address: 3 avenue de la République, 75011 Paris
+  latitude: 48.864
+  longitude: 2.378
+  moderated: true
+
+# Aucune visite.
+nouveau:
+  name: Le Nouveau
+  address: 4 quai des Chartrons, 33000 Bordeaux
+  latitude: 44.852
+  longitude: -0.571
+  moderated: false

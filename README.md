@@ -31,8 +31,8 @@ Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent
 
 1. **Cloner le dépôt**
    ```bash
-   git clone <repo-url>
-   cd StopSpeculoos
+   git clone https://github.com/zedalaye/stop-speculoos.git
+   cd stop-speculoos
    ```
 
 2. **Installer Ruby avec mise**
@@ -49,7 +49,9 @@ Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent
    ```bash
    cp .env.example .env
    # Les emails utilisent letter_opener_web en dev (pas besoin de Mailjet)
-   # Google Maps API sera nécessaire plus tard pour l'autocomplete
+   # GOOGLE_MAPS_API_KEY active l'autocomplete d'adresses
+   # Rails ne charge pas .env tout seul : exporter les variables
+   set -a; . ./.env; set +a
    ```
 
 5. **Créer et migrer la base de données**
@@ -64,6 +66,19 @@ Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent
 
 L'application sera accessible sur [http://localhost:3000](http://localhost:3000)
 
+## Tests
+
+Les tests utilisent minitest, le framework par défaut de Rails (`test/`), avec
+des fixtures (`test/fixtures/`) et la base `stop_speculoos_test` du même
+PostgreSQL :
+
+```bash
+mise exec -- bin/rails db:test:prepare test
+```
+
+La CI (`.github/workflows/ci.yml`) les lance sur PostgreSQL 19 à chaque pull
+request.
+
 ## Configuration PostgreSQL (Docker)
 
 Le projet attend PostgreSQL sur `localhost:5432` avec les credentials suivants :
@@ -77,7 +92,7 @@ docker run -d \
   -e POSTGRES_USER=rails \
   -e POSTGRES_PASSWORD=devpassword \
   -p 5432:5432 \
-  postgres:16
+  postgres:19
 ```
 
 ## Documentation
@@ -119,4 +134,5 @@ consultation et contribution uniquement, sans licence libre. Voir
 
 ## Contact
 
-[À définir]
+- Questions, idées et bugs : les [issues GitHub](https://github.com/zedalaye/stop-speculoos/issues).
+- Faille de sécurité : ne pas ouvrir d'issue publique, suivre [SECURITY.md](SECURITY.md).

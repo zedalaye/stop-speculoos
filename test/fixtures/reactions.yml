@@ -1,0 +1,9 @@
+bob_aime_visite_alice:
+  user: bob
+  reactable: petit_cafe_alice (Visit)
+  emoji: ❤️
+
+alice_pouce_petit_cafe:
+  user: alice
+  reactable: petit_cafe (Restaurant)
+  emoji: 👍

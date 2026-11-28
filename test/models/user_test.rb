@@ -1,0 +1,97 @@
+require "test_helper"
+
+class UserTest < ActiveSupport::TestCase
+  def valid_user(**attributes)
+    User.new({ email: "dora@example.com", username: "dora" }.merge(attributes))
+  end
+
+  test "une inscription sans mot de passe est valide" do
+    assert valid_user.valid?
+  end
+
+  test "l'e-mail est obligatoire, bien formé et unique sans tenir compte de la casse" do
+    assert_not valid_user(email: "").valid?
+    assert_not valid_user(email: "pas-un-email").valid?
+
+    user = valid_user(email: "ALICE@example.com")
+    assert_not user.valid?
+    assert user.errors.added?(:email, :taken, value: "alice@example.com")
+  end
+
+  test "le pseudo est obligatoire, fait 3 à 20 caractères et est unique" do
+    assert_not valid_user(username: "").valid?
+    assert_not valid_user(username: "ab").valid?
+    assert_not valid_user(username: "a" * 21).valid?
+    assert valid_user(username: "a" * 20).valid?
+    assert_not valid_user(username: "Alice").valid?
+  end
+
+  test "l'e-mail et le pseudo sont normalisés" do
+    user = valid_user(email: "  Dora@Example.COM ", username: " Dora ")
+    assert_equal "dora@example.com", user.email
+    assert_equal "dora", user.username
+  end
+
+  test "le mot de passe, s'il est fourni, fait au moins 8 caractères" do
+    assert_not valid_user(password: "court").valid?
+    assert valid_user(password: "assez-long").valid?
+  end
+
+  test "la confirmation du mot de passe doit correspondre" do
+    assert_not valid_user(password: "assez-long", password_confirmation: "autre-chose").valid?
+    assert valid_user(password: "assez-long", password_confirmation: "assez-long").valid?
+  end
+
+  test "le mot de passe est obligatoire quand on le définit" do
+    assert_not valid_user.valid?(:password_change)
+    assert valid_user(password: "assez-long").valid?(:password_change)
+  end
+
+  test "activated? et les scopes d'activation" do
+    assert users(:alice).activated?
+    assert_not users(:carole).activated?
+    assert_includes User.activated, users(:alice)
+    assert_includes User.pending_activation, users(:carole)
+    assert_not_includes User.activated, users(:carole)
+  end
+
+  test "activate! renseigne activated_at" do
+    users(:carole).activate!
+    assert users(:carole).reload.activated?
+  end
+
+  test "le jeton d'activation retrouve l'utilisateur, puis ne sert plus après activation" do
+    carole = users(:carole)
+    token = carole.generate_token_for(:activation)
+    assert_equal carole, User.find_by_token_for(:activation, token)
+
+    carole.activate!
+    assert_nil User.find_by_token_for(:activation, token)
+  end
+
+  test "le jeton d'activation expire après 24 heures" do
+    token = users(:carole).generate_token_for(:activation)
+    travel 25.hours do
+      assert_nil User.find_by_token_for(:activation, token)
+    end
+  end
+
+  test "le jeton de réinitialisation expire après 15 minutes" do
+    token = users(:alice).generate_token_for(:password_reset)
+    assert_equal users(:alice), User.find_by_token_for(:password_reset, token)
+    travel 16.minutes do
+      assert_nil User.find_by_token_for(:password_reset, token)
+    end
+  end
+
+  test "le jeton de réinitialisation ne sert plus après un changement de mot de passe" do
+    alice = users(:alice)
+    token = alice.generate_token_for(:password_reset)
+    alice.update!(password: "tout-nouveau")
+    assert_nil User.find_by_token_for(:password_reset, token)
+  end
+
+  test "restaurants visités" do
+    assert_includes users(:alice).visited_restaurants, restaurants(:brasserie)
+  end
+end
