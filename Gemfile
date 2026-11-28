@@ -40,7 +40,11 @@ gem "bootsnap", require: false
 gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.2"
+# Depuis image_processing 2.0, le moteur est à déclarer soi-même : libvips (processeur par défaut de
+# Rails). require: false : Active Storage la charge lui-même au démarrage et se contente d'un
+# avertissement si libvips manque, alors que Bundler planterait. À installer sur le serveur.
+gem "ruby-vips", require: false
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
