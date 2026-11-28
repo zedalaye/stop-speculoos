@@ -6,7 +6,9 @@ class ActivationsController < ApplicationController
   end
 
   def update
-    if @user.update(activation_params.merge(activated_at: Time.current))
+    @user.assign_attributes(activation_params.merge(activated_at: Time.current))
+
+    if @user.save(context: :password_change)
       sign_in(@user)
       redirect_to root_path, notice: I18n.t("auth.account_activated_successfully")
     else
