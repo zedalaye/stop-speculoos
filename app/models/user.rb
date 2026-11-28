@@ -2,6 +2,7 @@ class User < ApplicationRecord
   has_secure_password validations: false  # We'll handle password validation manually
 
   EMAIL_MAX_LENGTH = 254
+  ACTIVATION_DELAY = 30.days
 
   has_many :visits, dependent: :destroy
   has_many :reactions, dependent: :destroy
@@ -31,6 +32,14 @@ class User < ApplicationRecord
 
   scope :activated, -> { where.not(activated_at: nil) }
   scope :pending_activation, -> { where(activated_at: nil) }
+
+  # Jamais activés depuis longtemps, sans aucun contenu. updated_at : une nouvelle
+  # inscription avec la même adresse (SignUpJob) repousse l'échéance. Tout est dans le
+  # WHERE, pour qu'un compte activé au même moment ne soit pas supprimé.
+  scope :abandoned, -> {
+    owned = [ Visit, Reaction, Restaurant ].map { |model| model.where(model.arel_table[:user_id].eq(arel_table[:id])).arel.exists.not }
+    pending_activation.where(admin: false, updated_at: ...ACTIVATION_DELAY.ago).where(owned.reduce(:and))
+  }
 
   # Forme de l'adresse seulement, sans consulter la base.
   def self.well_formed_email?(email)

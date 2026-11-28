@@ -65,6 +65,9 @@ pas les comptes pendant la requête : `SignUpJob` et `PasswordResetJob` s'en cha
 (Solid Queue doit donc tourner). Leur argument est l'adresse chiffrée (`SealedEmail`). S'inscrire avec l'adresse d'un compte activé lui envoie
 un e-mail `already_registered` ; avec celle d'un compte en attente, un nouveau lien.
 
+**Comptes jamais activés :** supprimés chaque nuit après 30 jours sans nouvelle demande
+d'inscription (`PurgeUnactivatedAccountsJob`), sauf s'ils ont du contenu.
+
 **Limitation de débit** (`rate_limit`, réponse 429) :
 
 | Action | Par réseau | Par adresse e-mail |

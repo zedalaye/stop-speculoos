@@ -8,6 +8,7 @@ class SignUpJob < AccountEmailJob
     if user.activated?
       UserMailer.already_registered(user).deliver_now
     else
+      user.touch # repousse la purge des comptes jamais activés
       UserMailer.activation(user).deliver_now
     end
   end
