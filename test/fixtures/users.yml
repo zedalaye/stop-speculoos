@@ -14,6 +14,14 @@ bob:
   password_digest: <%= digest %>
   activated_at: <%= 1.day.ago.to_fs(:db) %>
 
+# Admin : modère les visites.
+diane:
+  email: diane@example.com
+  username: diane
+  password_digest: <%= digest %>
+  activated_at: <%= 2.days.ago.to_fs(:db) %>
+  admin: true
+
 # Inscrit, mais n'a pas encore cliqué sur le lien d'activation (pas de mot de passe).
 carole:
   email: carole@example.com

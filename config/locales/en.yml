@@ -10,6 +10,7 @@ en:
     sign_up: "Sign up"
     sign_out: "Sign out"
     profile: "My profile"
+    moderation: "Moderation"
 
   # Manifesto
   manifesto:
@@ -51,6 +52,22 @@ en:
     comment_placeholder: "Describe what was served with your coffee..."
     submit: "Save my visit"
     by_on: "By %{username} on %{date}"
+
+  # Moderation
+  admin:
+    visits:
+      title: "Visits to review"
+      pending_count:
+        zero: "No pending visit."
+        one: "1 pending visit"
+        other: "%{count} pending visits"
+      changed: "This visit has changed since the page was displayed: review it again before deciding."
+      approve:
+        button: "Approve"
+        done: "Visit approved."
+      reject:
+        button: "Reject"
+        done: "Visit rejected."
 
   # Authentication
   auth:

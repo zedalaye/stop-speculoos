@@ -41,6 +41,7 @@
 - username: string (unique, required, 3-20 chars)
 - password_digest: string (nullable jusqu'à activation)
 - activated_at: datetime
+- admin: boolean (default: false, jamais attribuable par un formulaire)
 ```
 
 **Relations:**
@@ -83,7 +84,11 @@
 - has_speculoos: boolean (required)
 - comment: text (max 1000 chars)
 - moderated: boolean (default: false)
+- rejected_at: datetime (visite refusée, conservée mais non publiée)
 ```
+
+**États:** en attente (`moderated: false`, sans `rejected_at`), validée
+(`approve!`), refusée (`reject!`).
 
 **Relations:**
 - `belongs_to :user`
@@ -126,6 +131,8 @@
 - `GET /restaurants/:id` → Restaurants#show (statistiques et visites validées)
 - `resources :restaurants` : index, show, new, create (ni modification ni suppression par le web), avec nested visits et reactions
 - `resources :visits` (avec nested reactions)
+- `GET /admin/visits` → Admin::Visits#index (file de modération, admins seulement)
+- `PATCH /admin/visits/:id/approve` et `/reject` → décision de l'admin
 - `GET /manifesto` → Pages#manifesto
 
 ## Configuration Requise
@@ -261,10 +268,8 @@ port: 5432
    - Mise en page Tailwind
 
 5. **Système de Modération**
-   - Interface admin (future)
-   - Validation manuelle des restaurants/visites/photos
+   - Validation manuelle des restaurants et des photos
    - API d'IA pour modération auto (OpenAI/Claude)
-   - Queue de modération
 
 6. **Cache & Performance**
    - Cache des calculs de `speculoos_free_percentage`
@@ -293,6 +298,17 @@ port: 5432
 - `moderated: false` par défaut sur Restaurant et Visit
 - Seuls les contenus modérés apparaissent publiquement
 - Évite spam et contenu inapproprié
+- Les visites sont validées ou refusées à la main sur `/admin/visits`. La décision
+  porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
+  l'admin doit la relire
+- Pour un compte ordinaire, les pages d'administration répondent 404
+
+### Nommer un admin
+Le compte doit être activé. À lancer sur le serveur :
+```bash
+bin/rails "admin:grant[adresse@exemple.fr]"
+bin/rails "admin:revoke[adresse@exemple.fr]"
+```
 
 ### Calcul de couleur des markers
 - Calculé dynamiquement via `marker_color`
@@ -373,6 +389,8 @@ app/
 ├── controllers/
 │   ├── concerns/
 │   │   └── authentication.rb
+│   ├── admin/
+│   │   └── visits_controller.rb (file de modération)
 │   ├── activations_controller.rb
 │   ├── password_resets_controller.rb
 │   ├── registrations_controller.rb
@@ -437,8 +455,7 @@ config/
    - Appel à l'action pour s'inscrire
 
 5. **Système de modération**
-   - Interface admin pour valider restaurants/visites
-   - Queue de modération
+   - Interface admin pour valider les restaurants
    - Filtres pour afficher uniquement le contenu modéré
 
 ## Notes Additionnelles

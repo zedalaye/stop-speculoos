@@ -38,6 +38,28 @@ class VisitTest < ActiveSupport::TestCase
     assert_equal newest, Visit.recent.first
   end
 
+  test "approve! publie la visite, reject! la retire de la file et de la fiche" do
+    visit = visits(:petit_cafe_en_attente)
+
+    visit.reject!
+    assert visit.rejected?
+    assert_not visit.moderated?
+    assert_not_includes Visit.pending_moderation, visit
+    assert_not_includes Visit.moderated, visit
+
+    visit.approve!
+    assert visit.moderated?
+    assert_not visit.rejected?
+    assert_includes Visit.moderated, visit
+  end
+
+  test "review_version change avec le contenu" do
+    visit = visits(:petit_cafe_en_attente)
+    assert_changes -> { visit.reload.review_version } do
+      visit.update!(comment: "Autre chose")
+    end
+  end
+
   test "accepte une photo PNG" do
     visit = new_visit
     visit.photos.attach(photo)

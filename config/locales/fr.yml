@@ -10,6 +10,7 @@ fr:
     sign_up: "Inscription"
     sign_out: "Déconnexion"
     profile: "Mon profil"
+    moderation: "Modération"
 
   # Manifesto
   manifesto:
@@ -51,6 +52,22 @@ fr:
     comment_placeholder: "Décrivez ce qui vous a été servi avec votre café..."
     submit: "Enregistrer ma visite"
     by_on: "Par %{username}, le %{date}"
+
+  # Moderation
+  admin:
+    visits:
+      title: "Visites à modérer"
+      pending_count:
+        zero: "Aucune visite en attente."
+        one: "1 visite en attente"
+        other: "%{count} visites en attente"
+      changed: "Cette visite a changé depuis l'affichage de la page : relisez-la avant de décider."
+      approve:
+        button: "Approuver"
+        done: "Visite approuvée."
+      reject:
+        button: "Refuser"
+        done: "Visite refusée."
 
   # Authentication
   auth:

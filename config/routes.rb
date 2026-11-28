@@ -25,6 +25,16 @@ Rails.application.routes.draw do
     resources :reactions, only: [ :create, :destroy ]
   end
 
+  # Modération, réservée aux admins
+  namespace :admin do
+    resources :visits, only: :index do
+      member do
+        patch :approve
+        patch :reject
+      end
+    end
+  end
+
   # Static pages
   get "manifesto", to: "pages#manifesto"
 

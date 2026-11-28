@@ -29,6 +29,13 @@ module Authentication
     end
   end
 
+  # Pour les autres comptes, les pages d'administration n'existent pas (404).
+  def require_admin
+    return require_authentication unless user_signed_in?
+
+    raise ActionController::RoutingError, "Not Found" unless current_user.admin?
+  end
+
   def require_no_authentication
     if user_signed_in?
       redirect_to root_path, alert: I18n.t("auth.already_signed_in")

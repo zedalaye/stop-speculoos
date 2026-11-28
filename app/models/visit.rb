@@ -15,8 +15,25 @@ class Visit < ApplicationRecord
   validate :acceptable_photos
 
   scope :moderated, -> { where(moderated: true) }
-  scope :pending_moderation, -> { where(moderated: false) }
+  scope :pending_moderation, -> { where(moderated: false, rejected_at: nil) }
   scope :recent, -> { order(created_at: :desc) }
+
+  def rejected?
+    rejected_at.present?
+  end
+
+  def approve!
+    update!(moderated: true, rejected_at: nil)
+  end
+
+  def reject!
+    update!(moderated: false, rejected_at: Time.current)
+  end
+
+  # Identifie le contenu relu par un admin (change à chaque modification).
+  def review_version
+    updated_at.utc.iso8601(6)
+  end
 
   private
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_22_204758) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_210100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -72,6 +72,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_22_204758) do
     t.string "password_digest"
     t.datetime "updated_at", null: false
     t.string "username", null: false
+    t.boolean "admin", default: false, null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["username"], name: "index_users_on_username", unique: true
   end
@@ -84,6 +85,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_22_204758) do
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.datetime "rejected_at"
     t.index ["restaurant_id", "created_at"], name: "index_visits_on_restaurant_id_and_created_at"
     t.index ["restaurant_id"], name: "index_visits_on_restaurant_id"
     t.index ["user_id"], name: "index_visits_on_user_id"

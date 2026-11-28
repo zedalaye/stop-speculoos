@@ -1,0 +1,15 @@
+<% content_for :title, t("admin.visits.title") %>
+<div class="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-8">
+  <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= t("admin.visits.title") %></h1>
+  <p id="pending-count" class="text-gray-600 mb-6"><%= t("admin.visits.pending_count", count: @pending_count) %></p>
+
+  <div id="moderation-queue" class="space-y-6">
+    <% @visits.each do |visit| %>
+      <article class="space-y-3">
+        <h2 class="text-lg font-semibold text-gray-900"><%= link_to visit.restaurant.name, visit.restaurant, class: "hover:text-indigo-600" %></h2>
+        <%= render "visits/visit", visit: visit %>
+        <%= render "admin/visits/actions", visit: visit %>
+      </article>
+    <% end %>
+  </div>
+</div>
