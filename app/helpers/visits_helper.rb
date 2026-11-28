@@ -5,8 +5,4 @@ module VisitsHelper
 
     tag.span(label, class: "inline-flex items-center px-3 py-1 rounded-full text-sm font-medium #{colors}")
   end
-
-  def visit_status_badge(visit)
-    tag.span(t("visits.status.#{visit.status}"), class: "inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800")
-  end
 end

@@ -1,9 +1,0 @@
-<%# Décisions possibles selon l'état de la visite. La version lie la décision au contenu affiché. %>
-<div class="flex gap-3">
-  <% unless visit.moderated? %>
-    <%= button_to t("admin.visits.approve.button"), approve_admin_visit_path(visit), method: :patch, params: { version: visit.review_version }, class: "bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 cursor-pointer" %>
-  <% end %>
-  <% unless visit.rejected? %>
-    <%= button_to t("admin.visits.reject.button"), reject_admin_visit_path(visit), method: :patch, params: { version: visit.review_version }, class: "bg-red-600 text-white px-4 py-2 rounded-md font-medium hover:bg-red-700 cursor-pointer" %>
-  <% end %>
-</div>

@@ -5,7 +5,10 @@
   <p class="text-sm text-gray-600 mb-4">
     <%= restaurant.address %>
   </p>
-  <div class="flex items-center justify-between">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <% unless restaurant.moderated? %>
+      <%= status_badge(restaurant) %>
+    <% end %>
     <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium <%= restaurant.marker_color == 'green' ? 'bg-green-100 text-green-800' : restaurant.marker_color == 'red' ? 'bg-red-100 text-red-800' : 'bg-orange-100 text-orange-800' %>">
       <%= restaurant.speculoos_free_percentage %>% sans speculoos
     </span>

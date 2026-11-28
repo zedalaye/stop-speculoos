@@ -124,6 +124,14 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "la file signale une visite dont le restaurant n'est pas publié" do
+    visit = Visit.create!(user: users(:alice), restaurant: restaurants(:en_attente), has_speculoos: false)
+    sign_in_as users(:diane)
+    get admin_visits_path
+    assert_select "article:has(#visit_#{visit.id})", text: /En attente de modération/
+    assert_select "#moderation-tabs a[href=?]", admin_restaurants_path, text: "Restaurants (1)"
+  end
+
   test "la modération est traduite en anglais" do
     sign_in_as users(:diane)
     get admin_visits_path, headers: { "Accept-Language" => "en" }

@@ -25,9 +25,9 @@ Rails.application.routes.draw do
     resources :reactions, only: [ :create, :destroy ]
   end
 
-  # Modération, réservée aux admins
+  # Modération des visites et des restaurants, réservée aux admins
   namespace :admin do
-    resources :visits, only: :index do
+    resources :visits, :restaurants, only: :index do
       member do
         patch :approve
         patch :reject

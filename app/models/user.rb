@@ -5,6 +5,7 @@ class User < ApplicationRecord
 
   has_many :visits, dependent: :destroy
   has_many :reactions, dependent: :destroy
+  has_many :restaurants, dependent: :nullify
   has_many :visited_restaurants, through: :visits, source: :restaurant
 
   normalizes :email, with: ->(email) { email.strip.downcase }

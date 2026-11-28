@@ -41,6 +41,10 @@ en:
       other: "%{count} without speculoos"
     no_visit: "No approved visit yet."
     sign_in_to_add_visit: "Sign in to add a visit"
+    status:
+      pending: "Pending moderation"
+      approved: "Approved"
+      rejected: "Rejected"
 
   # Visits
   visits:
@@ -56,6 +60,7 @@ en:
     edit_visit: "Edit my visit"
     no_visit: "You have not added any visit yet."
     moderation_notice: "Your visit will be published, with your username, once approved by the team."
+    restaurant_not_public: "The restaurant is not published: only you and the team can see this visit."
     created_successfully: "Visit saved, pending moderation"
     updated_successfully: "Visit updated"
     deleted_successfully: "Visit deleted"
@@ -69,6 +74,10 @@ en:
   admin:
     visits:
       title: "Visits to review"
+      tab:
+        zero: "Visits"
+        one: "Visits (1)"
+        other: "Visits (%{count})"
       pending_count:
         zero: "No pending visit."
         one: "1 pending visit"
@@ -80,6 +89,25 @@ en:
       reject:
         button: "Reject"
         done: "Visit rejected."
+    restaurants:
+      title: "Restaurants to moderate"
+      tab:
+        zero: "Restaurants"
+        one: "Restaurants (1)"
+        other: "Restaurants (%{count})"
+      pending_count:
+        zero: "No pending restaurant."
+        one: "1 pending restaurant"
+        other: "%{count} pending restaurants"
+      added_by: "added by %{username} on %{date}"
+      unknown_author: "unknown author"
+      changed: "This restaurant has changed since the page was displayed: please review it before deciding."
+      approve:
+        button: "Approve"
+        done: "Restaurant approved."
+      reject:
+        button: "Reject"
+        done: "Restaurant rejected."
 
   # Authentication
   auth:

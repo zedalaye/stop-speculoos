@@ -1,0 +1,20 @@
+<% content_for :title, t("admin.restaurants.title") %>
+<div class="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-8">
+  <%= render "admin/shared/tabs" %>
+  <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= t("admin.restaurants.title") %></h1>
+  <p id="pending-count" class="text-gray-600 mb-6"><%= t("admin.restaurants.pending_count", count: @pending_count) %></p>
+
+  <div id="moderation-queue" class="space-y-6">
+    <% @records.each do |restaurant| %>
+      <article id="<%= dom_id(restaurant) %>" class="border border-gray-200 rounded-lg p-6 space-y-3">
+        <h2 class="text-lg font-semibold text-gray-900"><%= link_to restaurant.name, restaurant, class: "hover:text-indigo-600" %></h2>
+        <p class="text-gray-700"><%= restaurant.address %></p>
+        <p class="text-sm text-gray-500">
+          <%= link_to "#{restaurant.latitude}, #{restaurant.longitude}", openstreetmap_url(restaurant), target: "_blank", rel: "noopener noreferrer", class: "hover:text-indigo-600" %> ·
+          <%= t("admin.restaurants.added_by", username: restaurant.user&.username || t("admin.restaurants.unknown_author"), date: l(restaurant.created_at.to_date, format: :visit)) %>
+        </p>
+        <%= render "admin/shared/actions", record: restaurant %>
+      </article>
+    <% end %>
+  </div>
+</div>

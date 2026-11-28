@@ -8,8 +8,11 @@
         <article class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-semibold text-gray-900"><%= link_to visit.restaurant.name, visit, class: "hover:text-indigo-600" %></h2>
-            <%= visit_status_badge(visit) %>
+            <%= status_badge(visit) %>
           </div>
+          <% unless visit.restaurant.moderated? %>
+            <p class="text-sm text-gray-500"><%= t("visits.restaurant_not_public") %></p>
+          <% end %>
           <%= render "visit", visit: visit %>
         </article>
       <% end %>

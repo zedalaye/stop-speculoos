@@ -93,6 +93,8 @@ page demandée si c'est une adresse locale.
 - latitude: decimal(10,6)
 - longitude: decimal(10,6)
 - moderated: boolean (default: false)
+- rejected_at: datetime (restaurant refusé, conservé mais non publié)
+- user_id: auteur (facultatif : inconnu pour les restaurants d'avant cette colonne)
 ```
 
 **Relations:**
@@ -173,6 +175,7 @@ siennes, ne pas le publier) **:**
 - `/visits/:id` → Visits#edit, update, destroy (auteur seulement, sinon 404)
 - `GET /admin/visits` → Admin::Visits#index (file de modération, admins seulement)
 - `PATCH /admin/visits/:id/approve` et `/reject` → décision de l'admin
+- `/admin/restaurants` : mêmes actions pour les restaurants
 - `GET /manifesto` → Pages#manifesto
 
 ## Configuration Requise
@@ -293,7 +296,6 @@ port: 5432
 
 1. **Restaurants - Fonctionnalités avancées**
    - Actions edit et update pour modifier un restaurant
-   - Système de modération des restaurants
 
 2. **Système de Visites**
    - Photos (upload, affichage, stockage S3 en région UE)
@@ -311,7 +313,7 @@ port: 5432
    - Mise en page Tailwind
 
 5. **Système de Modération**
-   - Validation manuelle des restaurants et des photos
+   - Validation manuelle des photos
    - API d'IA pour modération auto (OpenAI/Claude)
 
 6. **Cache & Performance**
@@ -338,10 +340,12 @@ port: 5432
 - Google Maps API sera utilisé uniquement pour autocomplete/geocoding
 
 ### Structure de modération
-- `moderated: false` par défaut sur Restaurant et Visit
-- Seuls les contenus modérés apparaissent publiquement
+- `moderated: false` par défaut sur Restaurant et Visit (concern `Moderatable`)
+- Seuls les contenus modérés apparaissent publiquement ; l'auteur et les admins voient aussi les autres
+- Une visite n'est publique que si son restaurant l'est ; on n'ajoute de visite qu'à un restaurant qu'on peut voir et qui n'est pas refusé
 - Évite spam et contenu inapproprié
-- Les visites sont validées ou refusées à la main sur `/admin/visits`. La décision
+- Les visites et les restaurants sont validés ou refusés à la main sur `/admin/visits` et
+  `/admin/restaurants`. La décision
   porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
   l'admin doit la relire
 - Pour un compte ordinaire, les pages d'administration répondent 404

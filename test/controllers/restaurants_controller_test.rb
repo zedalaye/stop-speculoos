@@ -8,7 +8,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     # Conteneur de la carte Leaflet (app/javascript/controllers/map_controller.js),
     # qui charge ses marqueurs depuis l'API JSON.
     assert_select "[data-controller=map][data-map-url-value=?]", restaurants_path(format: :json)
-    assert_select "#restaurants-list [id^=restaurant_]", count: Restaurant.count
+    assert_select "#restaurants-list [id^=restaurant_]", count: Restaurant.moderated.count
     assert_select "#restaurant_#{restaurants(:petit_cafe).id}", text: /Le Petit Café/
   end
 
@@ -35,7 +35,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "application/json", response.media_type
 
     markers = response.parsed_body.index_by { |r| r["name"] }
-    assert_equal Restaurant.count, markers.size
+    assert_equal Restaurant.moderated.count, markers.size
 
     petit_cafe = markers.fetch("Le Petit Café")
     assert_equal %w[address id latitude longitude marker_color name speculoos_free_percentage], petit_cafe.keys.sort
@@ -73,13 +73,103 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
       post restaurants_path, params: { restaurant: restaurant_params }
     end
     assert_redirected_to restaurants_path
-    assert_not Restaurant.order(:created_at).last.moderated?
+    restaurant = Restaurant.order(:created_at).last
+    assert_equal :pending, restaurant.status
+    assert_equal users(:alice), restaurant.user
   end
 
-  test "le champ moderated n'est pas modifiable par le formulaire" do
+  test "ni l'état ni l'auteur ne se choisissent dans le formulaire" do
     sign_in_as users(:alice)
-    post restaurants_path, params: { restaurant: restaurant_params.merge(moderated: true) }
-    assert_not Restaurant.order(:created_at).last.moderated?
+    post restaurants_path, params: { restaurant: restaurant_params.merge(moderated: true, user_id: users(:bob).id, rejected_at: Time.current) }
+    restaurant = Restaurant.order(:created_at).last
+    assert_equal :pending, restaurant.status
+    assert_equal users(:alice), restaurant.user
+  end
+
+  test "un restaurant en attente ou refusé est masqué au public : liste, carte, fiche, visites" do
+    restaurant = restaurants(:en_attente)
+    visit = Visit.create!(user: users(:alice), restaurant: restaurant, has_speculoos: false, moderated: true)
+
+    2.times do
+      [ nil, users(:bob) ].each do |user|
+        sign_in_as user if user
+        assert_not_listed restaurant
+        get restaurant_path(restaurant)
+        assert_response :not_found
+        get visit_path(visit)
+        assert_response :not_found
+        delete sign_out_path if user
+      end
+
+      [ users(:alice), users(:diane) ].each do |user|
+        sign_in_as user
+        get root_path
+        assert_select "#restaurant_#{restaurant.id}", text: /En attente de modération|Refusé/
+        get restaurants_path(format: :json)
+        assert_includes response.parsed_body.pluck("id"), restaurant.id
+        get restaurant_path(restaurant)
+        assert_response :success
+        assert_select "#restaurant-status", /En attente de modération|Refusé/
+        get visit_path(visit)
+        assert_response :success
+        assert_select "#restaurant-status"
+        delete sign_out_path
+      end
+      restaurant.reject!
+    end
+
+    restaurant.approve!
+    get root_path
+    assert_select "#restaurant_#{restaurant.id}"
+    get restaurant_path(restaurant)
+    assert_response :success
+    assert_select "#restaurant-status", count: 0
+    assert_select "#visit_#{visit.id}"
+    get visit_path(visit)
+    assert_response :success
+  end
+
+  test "un restaurant en attente sans auteur n'est visible que des admins" do
+    restaurant = restaurants(:en_attente)
+    restaurant.update!(user: nil)
+    sign_in_as users(:alice)
+    assert_not_listed restaurant
+    get restaurant_path(restaurant)
+    assert_response :not_found
+    delete sign_out_path
+
+    sign_in_as users(:diane)
+    get restaurant_path(restaurant)
+    assert_response :success
+  end
+
+  test "restaurant retiré : l'auteur d'une visite la garde, sans lien vers la fiche" do
+    visit = visits(:bistrot_bob)
+    visit.restaurant.reject!
+
+    get visit_path(visit)
+    assert_response :not_found
+
+    sign_in_as users(:bob)
+    get visit_path(visit)
+    assert_response :success
+    assert_select "h1", "Bistrot Mixte"
+    assert_select "h1 a", count: 0
+    get visits_path
+    assert_select "#my-visits", text: /n'est pas publié/
+  end
+
+  test "seuls les admins ont les boutons de modération sur la fiche" do
+    restaurant = restaurants(:en_attente)
+    sign_in_as users(:alice)
+    get restaurant_path(restaurant)
+    assert_select "form[action=?]", approve_admin_restaurant_path(restaurant), count: 0
+    delete sign_out_path
+
+    sign_in_as users(:diane)
+    get restaurant_path(restaurant)
+    assert_select "form[action=?]", approve_admin_restaurant_path(restaurant)
+    assert_select "form[action=?]", reject_admin_restaurant_path(restaurant)
   end
 
   test "ajout d'un restaurant (Turbo Stream) : ferme la modale et ajoute la carte à la liste" do
@@ -127,7 +217,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "&lt;script&gt;alert(1)&lt;/script&gt;"
   end
 
-  test "la fiche d'un restaurant non modéré, sans visite, s'affiche sans pourcentage" do
+  test "la fiche d'un restaurant sans visite s'affiche sans pourcentage" do
     get restaurant_path(restaurants(:nouveau))
     assert_response :success
     assert_select "#statistics", text: /Aucune visite validée/
@@ -194,6 +284,14 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_not_listed(restaurant)
+    get root_path
+    assert_select "#restaurant_#{restaurant.id}", count: 0
+    assert_no_match restaurant.name, response.body
+    get restaurants_path(format: :json)
+    assert_not_includes response.parsed_body.pluck("id"), restaurant.id
+  end
 
   def restaurant_params
     { name: "Café des Arts", address: "6 rue des Arts, 31000 Toulouse", latitude: "43.6045", longitude: "1.4440" }
