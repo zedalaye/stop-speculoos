@@ -250,3 +250,4 @@ en:
               unsupported_format: "must be JPEG, PNG or WebP, without animation"
               invalid_image: "include an unreadable or damaged file"
               unverifiable: "cannot be checked at the moment"
+              storage_unavailable: "cannot be saved at the moment"

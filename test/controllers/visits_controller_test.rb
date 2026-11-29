@@ -121,13 +121,13 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "aucune photo n'est affichée" do
-    @approved.photos.attach(io: file_fixture("cafe.png").open, filename: "cafe.png", content_type: "image/png")
+    require_vips
+    add_photos(@approved)
     sign_in_as users(:alice)
     [ visit_path(@approved), visits_path, restaurant_path(@approved.restaurant) ].each do |path|
       get path
       assert_response :success
       assert_select "main img", count: 0
-      assert_no_match "cafe.png", response.body
     end
   end
 

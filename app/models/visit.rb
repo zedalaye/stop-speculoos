@@ -7,12 +7,11 @@ class Visit < ApplicationRecord
 
   MAX_PHOTOS = 5
 
-  # libvips applique l'orientation EXIF puis la variante est réencodée sans aucune
-  # métadonnée (EXIF, position GPS, XMP). Ne jamais publier l'original.
+  # Uniquement des images réencodées par PhotoFile (voir PhotoBatch).
   has_many_attached :photos do |attachable|
     variant_options = { format: :webp, saver: { strip: true, quality: 80 } }
-    attachable.variant :thumb, resize_to_limit: [ 200, 200 ], **variant_options
-    attachable.variant :medium, resize_to_limit: [ 800, 600 ], **variant_options
+    attachable.variant :thumb, resize_to_limit: [ 400, 400 ], **variant_options
+    attachable.variant :medium, resize_to_limit: [ 1200, 1200 ], **variant_options
   end
 
   # Les formulaires envoient des fins de ligne CRLF, que la limite compterait double.
@@ -30,6 +29,10 @@ class Visit < ApplicationRecord
     moderated.where(restaurant_id: Restaurant.published.select(:id))
   end
 
+  def self.photo_variants
+    reflect_on_attachment(:photos).named_variants
+  end
+
   # Modification par l'auteur : tout changement renvoie la visite en modération.
   # Le verrou évite qu'une validation simultanée publie un contenu jamais relu.
   def revise(attributes)
@@ -42,23 +45,11 @@ class Visit < ApplicationRecord
 
   private
 
-  # Ne relit que les photos ajoutées : les autres l'ont été à leur ajout.
   def acceptable_photos
     change = attachment_changes["photos"]
     return unless change.is_a?(ActiveStorage::Attached::Changes::CreateMany)
 
-    if change.attachments.size > MAX_PHOTOS
-      errors.add(:photos, :too_many, count: MAX_PHOTOS)
-      return
-    end
-
-    change.attachments.reject(&:persisted?).each do |attachment|
-      blob = attachment.blob
-      upload = change.pending_uploads.find { |pending| pending.blob.equal?(blob) }
-      source = upload && !upload.attachable.is_a?(String) ? upload.attachable : blob
-
-      error = PhotoCheck.new(source, content_type: blob.content_type).error
-      errors.add(:photos, error) if error
-    end
+    errors.add(:photos, :too_many, count: MAX_PHOTOS) if change.attachments.size > MAX_PHOTOS
+    errors.add(:photos, :invalid_image) unless change.blobs.all? { |blob| PhotoBatch.sanitized?(blob) }
   end
 end

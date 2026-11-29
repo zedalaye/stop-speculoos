@@ -118,18 +118,4 @@ class VisitTest < ActiveSupport::TestCase
     assert loaded_by_author.revise(comment: "Contenu jamais relu")
     assert_equal :pending, loaded_by_author.reload.status
   end
-
-  # Les autres contrôles des photos sont dans visit_photos_test.rb (libvips nécessaire).
-  test "sans libvips, une photo est refusée avec un message clair" do
-    check = Visit::PhotoCheck.singleton_class
-    original = Visit::PhotoCheck.method(:vips_available?)
-    check.define_method(:vips_available?) { false }
-
-    visit = new_visit
-    visit.photos.attach(io: file_fixture("cafe.png").open, filename: "cafe.png", content_type: "image/png")
-    assert_not visit.save
-    assert_equal [ "Photos ne peuvent pas être vérifiées pour le moment" ], visit.errors.full_messages
-  ensure
-    check.define_method(:vips_available?, original)
-  end
 end

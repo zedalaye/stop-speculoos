@@ -43,3 +43,68 @@ class ActionDispatch::IntegrationTest
   include RateLimitHelper
   include SignInHelper
 end
+
+# Photos de test. Sans libvips, les tests concernés sont passés ; en CI ils échouent.
+module PhotoHelper
+  def require_vips
+    return if Visit::PhotoFile.vips_available?
+
+    flunk "libvips est indispensable en CI" if ENV["CI"]
+    skip "libvips n'est pas installée"
+  end
+
+  def without_vips
+    with_method(Visit::PhotoFile.singleton_class, :vips_available?, -> { false }) { yield }
+  end
+
+  # Remplace une méthode le temps du bloc.
+  def with_method(owner, name, replacement)
+    original = owner.instance_method(name)
+    owner.define_method(name, replacement)
+    yield
+  ensure
+    owner.define_method(name, original)
+  end
+
+  def image(width = 20, height = 10)
+    Vips::Image.black(width, height, bands: 3)
+  end
+
+  # Photo de 60 × 30 à tourner de 90°, avec tout ce qu'un téléphone peut y mettre :
+  # position GPS, appareil, XMP, IPTC, profil de couleurs, et des octets après la fin.
+  def phone_jpeg
+    tagged = image(60, 30).mutate do |i|
+      i.set_type!(GObject::GINT_TYPE, "orientation", 6)
+      i.set_type!(GObject::GSTR_TYPE, "exif-ifd0-Model", "Telephone secret")
+      i.set_type!(GObject::GSTR_TYPE, "exif-ifd3-GPSLatitude", "45/1 45/1 0/1")
+      i.set_type!(GObject::GSTR_TYPE, "exif-ifd3-GPSLatitudeRef", "N")
+      i.set_type!(Vips::BLOB_TYPE, "xmp-data", "<x:xmpmeta>XMP secret</x:xmpmeta>")
+      i.set_type!(Vips::BLOB_TYPE, "iptc-data", "Photoshop 3.0\0IPTC secret")
+    end
+    tagged.jpegsave_buffer(profile: "p3") + "octets secrets"
+  end
+
+  def upload(bytes = image.write_to_buffer(".png"), name = "photo.png", type = "image/png")
+    file = Tempfile.new([ "photo", File.extname(name) ], binmode: true)
+    file.write(bytes)
+    file.rewind
+    Rack::Test::UploadedFile.new(file.path, type, true, original_filename: name).tap { |uploaded| uploaded.instance_variable_set(:@kept, file) }
+  end
+
+  # Ajoute directement des photos à une visite, sans changer son état.
+  def add_photos(visit, count = 1)
+    batch = Visit::PhotoBatch.new(Array.new(count) { upload })
+    assert_nil batch.store
+    visit.photos.attach(batch.blobs)
+    assert visit.errors.none?, visit.errors.full_messages.to_sentence
+    visit.photos_attachments.order(:id).last(count)
+  end
+
+  def stored?(blob)
+    blob.service.exist?(blob.key)
+  end
+end
+
+class ActiveSupport::TestCase
+  include PhotoHelper
+end

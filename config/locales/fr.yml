@@ -250,6 +250,7 @@ fr:
               unsupported_format: "doivent être au format JPEG, PNG ou WebP, sans animation"
               invalid_image: "contiennent un fichier illisible ou endommagé"
               unverifiable: "ne peuvent pas être vérifiées pour le moment"
+              storage_unavailable: "ne peuvent pas être enregistrées pour le moment"
         restaurant:
           attributes:
             name:
