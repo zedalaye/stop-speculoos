@@ -27,6 +27,7 @@ class RestaurantsController < ApplicationController
   def show
     @restaurant = Restaurant.visible_to(current_user).find(params[:id])
     @match = Match.for([ @restaurant ])[@restaurant.id]
+    @strong_points = StrongPoints.for([ @restaurant ]).fetch(@restaurant.id, [])
     @visits = @restaurant.visits.moderated.visible_to(current_user).recent.includes(:user, photos_attachments: :blob)
     @tally = Reaction::Tally.new([ @restaurant, *@visits ], current_user)
   end

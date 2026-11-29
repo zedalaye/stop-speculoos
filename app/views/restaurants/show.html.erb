@@ -1,41 +1,41 @@
 <% content_for :title, @restaurant.name %>
-<div class="max-w-4xl mx-auto">
-  <div class="bg-white rounded-lg shadow-md p-8 mb-8">
-    <h1 class="text-3xl font-bold text-gray-900 mb-2 break-words"><%= @restaurant.name %></h1>
-    <p class="text-gray-600 mb-6"><%= @restaurant.address %></p>
+<% content_for :theme, "kermesse" %>
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="box space-y-4">
+    <div>
+      <h1 class="title text-3xl mb-1"><%= @restaurant.name %></h1>
+      <p class="break-words"><%= @restaurant.address %></p>
+    </div>
 
     <% unless @restaurant.moderated? %>
-      <p id="restaurant-status" class="mb-6"><%= status_badge(@restaurant) %></p>
+      <p id="restaurant-status"><%= status_badge(@restaurant) %></p>
     <% end %>
 
     <% if @match %>
-      <section class="mb-6">
-        <h2 class="text-xl font-bold text-gray-900 mb-2"><%= t("match.title") %></h2>
-        <%= render "match", match: @match %>
-      </section>
+      <%= render "match_board", match: @match, strong_points: @strong_points %>
     <% end %>
 
     <% if user_signed_in? && !@restaurant.rejected? %>
-      <%= link_to t("visits.add_visit"), new_restaurant_visit_path(@restaurant), class: "inline-block bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700" %>
+      <p><%= link_to t("visits.add_visit"), new_restaurant_visit_path(@restaurant), class: "btn" %></p>
     <% elsif !user_signed_in? %>
-      <%= link_to t("restaurants.sign_in_to_add_visit"), sign_in_path, class: "font-medium text-indigo-600 hover:text-indigo-500" %>
+      <p><%= link_to t("restaurants.sign_in_to_add_visit"), sign_in_path, class: "link" %></p>
     <% end %>
 
     <% if current_user&.admin? %>
-      <div class="mt-6"><%= render "admin/shared/actions", record: @restaurant %></div>
+      <div><%= render "admin/shared/actions", record: @restaurant %></div>
     <% end %>
 
     <%= render "reactions/reactions", reactable: @restaurant, tally: @tally %>
   </div>
 
   <% if @visits.any? %>
-    <section class="bg-white rounded-lg shadow-md p-8">
-      <h2 class="text-2xl font-bold text-gray-900 mb-6"><%= t("visits.title") %></h2>
+    <section class="space-y-4">
+      <h2 class="title text-2xl"><%= t("visits.title") %></h2>
       <div id="visits-list" class="space-y-4">
         <%= render partial: "visits/visit", collection: @visits, locals: { tally: @tally } %>
       </div>
     </section>
   <% end %>
 
-  <p class="mt-6"><%= link_to t("common.back"), restaurants_path, class: "text-indigo-600 hover:text-indigo-500" %></p>
+  <p><%= link_to t("common.back"), restaurants_path, class: "link" %></p>
 </div>

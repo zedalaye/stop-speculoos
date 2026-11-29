@@ -7,13 +7,13 @@
       photo_input_heic_message_value: t("visits.photos.heic")
     } do %>
   <% if photos.any? %>
-    <fieldset id="current-photos">
-      <legend class="block text-sm font-medium text-gray-700 mb-2"><%= t("visits.photos.current") %></legend>
+    <fieldset id="current-photos" class="min-w-0">
+      <legend class="block font-extrabold mb-2"><%= t("visits.photos.current") %></legend>
       <ul class="flex flex-wrap gap-4">
         <% photos.each.with_index(1) do |photo, number| %>
           <li class="space-y-1">
             <%= visit_photo_thumb(photo, number) %>
-            <label class="flex items-center gap-2 text-sm text-gray-700">
+            <label class="flex items-center gap-2 text-sm">
               <%= check_box_tag "visit[removed_photo_ids][]", photo.id, removed_photo_ids.include?(photo.id.to_s), id: "removed_photo_#{photo.id}", data: { photo_input_target: "removed", action: "photo-input#check" } %>
               <%= t("visits.photos.remove") %>
             </label>
@@ -24,11 +24,12 @@
   <% end %>
 
   <div>
-    <%= f.label :new_photos, t("visits.photos.add"), class: "block text-sm font-medium text-gray-700 mb-1" %>
-    <%= f.file_field :new_photos, multiple: true, include_hidden: false, required: photos.empty?, accept: Visit::PhotoFile::ACCEPTED_TYPES.join(","), "aria-describedby": "photos-help", data: { photo_input_target: "input", action: "photo-input#check" }, class: "block w-full text-sm text-gray-700 file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:font-medium file:text-indigo-700" %>
-    <p id="photos-help" class="mt-1 text-sm text-gray-500"><%= t("visits.photos.advice") %> <%= t("visits.photos.help", count: Visit::MAX_PHOTOS) %></p>
+    <%= f.label :new_photos, t("visits.photos.add"), class: "block font-extrabold mb-1" %>
+    <%= f.file_field :new_photos, multiple: true, include_hidden: false, required: photos.empty?, accept: Visit::PhotoFile::ACCEPTED_TYPES.join(","), "aria-describedby": "photos-help", data: { photo_input_target: "input", action: "photo-input#check" }, class: "file-field" %>
+    <p id="photos-help" class="mt-1 text-sm"><%= t("visits.photos.advice") %> <%= t("visits.photos.help", count: Visit::MAX_PHOTOS) %></p>
     <% unless request.get? %>
-      <p class="mt-1 text-sm text-gray-700"><%= t("visits.photos.choose_again") %></p>
+      <p class="mt-1 text-sm font-bold"><%= t("visits.photos.choose_again") %></p>
     <% end %>
+    <p id="grumps-photo" class="chip mt-3 inline-block"><%= t("grumps.under_photo") %></p>
   </div>
 <% end %>

@@ -1,1 +1,136 @@
 @import "tailwindcss";
+
+/* Polices hébergées ici (vendor/assets/fonts, licences SIL OFL 1.1 jointes) : aucun
+   appel à un service externe à l'affichage. */
+@font-face {
+  font-family: "Lilita One"; font-weight: 400; font-display: swap;
+  src: url("lilita-one-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Lilita One"; font-weight: 400; font-display: swap;
+  src: url("lilita-one-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Nunito"; font-weight: 200 1000; font-display: swap;
+  src: url("nunito-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Nunito"; font-weight: 200 1000; font-display: swap;
+  src: url("nunito-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* Direction « kermesse » : contours épais, aplats, ombres franches. La couleur d'une
+   équipe va toujours avec son icône et son libellé. */
+@theme {
+  --color-ink: #241b45;
+  --color-sky: #bfe9ff;
+  --color-grass: #8fdc8a;
+  --color-stop: #2f57e6;
+  --color-stop-soft: #d5deff;
+  --color-love: #f5a63c;
+  --color-love-soft: #ffe3b8;
+  --color-candy: #ff6fa3;
+  --color-candy-soft: #ffd0e0;
+  --color-sun: #ffd84d;
+  --font-fete: "Nunito", system-ui, sans-serif;
+  --font-title: "Lilita One", "Nunito", system-ui, sans-serif;
+}
+
+/* Pages qui l'adoptent : content_for :theme, "kermesse". La modération reste sobre. La
+   navigation, commune à toutes les pages, l'a toujours. */
+@layer components {
+  .kermesse { background: var(--color-sky); color: var(--color-ink); font-family: var(--font-fete); font-weight: 500; }
+
+  :is(.kermesse main, .kermesse #modal, .site-nav) :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 7px #fff; }
+
+  .title { font-family: var(--font-title); font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; }
+
+  .box { background: #fff; color: var(--color-ink); border: 3px solid var(--color-ink); border-radius: 18px; box-shadow: 0 5px 0 var(--color-ink); padding: 1.125rem; }
+  @media (width >= 40rem) { .box { padding: 1.75rem; } }
+
+  .btn { display: inline-block; font-weight: 800; text-align: center; color: var(--color-ink); background: var(--color-candy); border: 3px solid var(--color-ink); border-radius: 14px; box-shadow: 0 4px 0 var(--color-ink); padding: 0.6rem 1.1rem; cursor: pointer; }
+  .btn:hover { background: #ff8ab5; }
+  .btn:active { translate: 0 4px; box-shadow: none; }
+  .btn-plain { background: #fff; }
+  .btn-plain:hover { background: var(--color-sun); }
+
+  .link { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { text-decoration-thickness: 3px; }
+
+  .field { display: block; width: 100%; min-width: 0; background: #fff; color: var(--color-ink); border: 2px solid var(--color-ink); border-radius: 12px; padding: 0.55rem 0.75rem; font-size: 1rem; }
+  .field::placeholder { color: #57507a; }
+
+  .file-field { display: block; width: 100%; font-size: 0.875rem; }
+  .file-field::file-selector-button { font: inherit; font-weight: 800; color: var(--color-ink); background: #fff; border: 2px solid var(--color-ink); border-radius: 10px; padding: 0.4rem 0.8rem; margin-right: 0.75rem; cursor: pointer; }
+
+  /* Réponses : une pastille par bouton radio, qui reste visible. */
+  .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .choice { display: flex; align-items: center; gap: 0.4rem; background: #fff; border: 2px solid var(--color-ink); border-radius: 12px; padding: 0.45rem 0.7rem; font-weight: 700; cursor: pointer; }
+  .choice:has(:checked) { background: var(--color-sun); box-shadow: 0 3px 0 var(--color-ink); }
+  .choice input { accent-color: var(--color-ink); width: 1rem; height: 1rem; flex-shrink: 0; }
+
+  .team-card { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; min-width: 0; text-align: center; background: #fff; border: 3px solid var(--color-ink); border-radius: 16px; padding: 0.75rem 0.5rem; font-weight: 700; cursor: pointer; }
+  .team-card:has(:checked) { box-shadow: 0 5px 0 var(--color-ink); }
+  .team-card-stop:has(:checked) { background: var(--color-stop-soft); }
+  .team-card-love:has(:checked) { background: var(--color-love-soft); }
+  .team-card input { accent-color: var(--color-ink); width: 1.25rem; height: 1.25rem; }
+  .team-card:has(:focus-visible) { outline: 3px solid var(--color-ink); outline-offset: 3px; }
+
+  /* Avantage : icône et libellé, aux couleurs de l'équipe. */
+  .adv { display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; border: 3px solid var(--color-ink); border-radius: 12px; padding: 0.35rem 0.75rem; font-family: var(--font-title); line-height: 1.2; color: var(--color-ink); background: #fff; overflow-wrap: anywhere; }
+  .adv .icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
+  .adv-stop { background: var(--color-stop); color: #fff; }
+  .adv-love { background: var(--color-love); }
+  .adv-draw { background: var(--color-sun); }
+
+  .team-score { display: flex; align-items: center; gap: 0.35rem; border: 2px solid var(--color-ink); border-radius: 999px; padding: 0.1rem 0.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .team-score .icon { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
+  .team-panel { min-width: 0; border: 3px solid var(--color-ink); border-radius: 14px; padding: 0.75rem; }
+  .team-panel .icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
+  .team-stop { background: var(--color-stop); color: #fff; }
+  .team-love { background: var(--color-love); color: var(--color-ink); }
+
+  .chip { border: 2px solid var(--color-ink); border-radius: 999px; padding: 0.15rem 0.8rem; font-weight: 800; background: var(--color-candy-soft); }
+
+  .scene { display: block; width: 100%; height: auto; border: 3px solid var(--color-ink); border-radius: 14px; background: var(--color-sky); }
+
+  .nav-link { display: inline-block; border: 2px solid transparent; border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.875rem; font-weight: 800; cursor: pointer; }
+  .nav-link:hover { border-color: var(--color-ink); }
+  .nav-link[aria-current="page"] { background: var(--color-sun); border-color: var(--color-ink); }
+
+  .kermesse .flash { background: #fff; color: var(--color-ink); border: 3px solid var(--color-ink); border-radius: 12px; }
+  .kermesse .flash-notice { background: var(--color-sun); }
+  .kermesse .flash-alert { background: var(--color-candy-soft); }
+
+  /* Carte des visites : sobre dans la modération, kermesse ailleurs. */
+  .visit-card { border: 1px solid #e5e7eb; border-radius: 0.5rem; padding: 1.5rem; }
+  .kermesse .visit-card { background: #fff; border: 3px solid var(--color-ink); border-radius: 16px; padding: 1.125rem; }
+
+  .reaction { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid #d1d5db; border-radius: 999px; padding: 0.25rem 0.75rem; font-size: 0.875rem; }
+  button.reaction { cursor: pointer; }
+  button.reaction:hover { border-color: #4f46e5; }
+  button.reaction:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+  button.reaction[aria-pressed="true"] { border-color: #4f46e5; background: #e0e7ff; font-weight: 600; }
+  .kermesse .reaction { border: 2px solid var(--color-ink); background: #fff; color: var(--color-ink); }
+  .kermesse button.reaction:hover { background: var(--color-candy-soft); }
+  .kermesse button.reaction:focus-visible { outline: 3px solid var(--color-ink); box-shadow: 0 0 0 7px #fff; }
+  .kermesse button.reaction[aria-pressed="true"] { background: var(--color-sun); box-shadow: 0 3px 0 var(--color-ink); font-weight: 800; }
+}
+
+/* Carte Leaflet (vendor/assets/leaflet), hors couche pour passer devant sa feuille. */
+.map-pin { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 3px solid #241b45; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #fff; color: #241b45; box-shadow: -2px 2px 0 rgb(36 27 69 / 0.35); }
+.map-pin .icon { width: 20px; height: 20px; rotate: 45deg; }
+.map-pin-stop { background: #2f57e6; color: #fff; }
+.map-pin-love { background: #f5a63c; }
+.map-pin-draw { background: #ffd84d; }
+.map-pin-hidden { border-style: dashed; }
+.leaflet-marker-icon:focus-visible { outline: 3px solid #241b45; outline-offset: 3px; }
+.kermesse .leaflet-container { font-family: "Nunito", system-ui, sans-serif; }
+.kermesse .leaflet-popup-content-wrapper { color: #241b45; border: 3px solid #241b45; border-radius: 14px; }
+.kermesse .leaflet-popup-content a, .kermesse .leaflet-container a.leaflet-popup-close-button { color: #241b45; }
+.kermesse .leaflet-popup-content .adv { font-size: 0.95rem; border-width: 2px; }
+.kermesse .leaflet-popup-content .adv-stop { color: #fff; }

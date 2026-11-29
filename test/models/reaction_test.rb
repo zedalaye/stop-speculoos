@@ -94,10 +94,28 @@ class ReactionTest < ActiveSupport::TestCase
   end
 
   test "chaque emoji a un libellé dans les deux langues" do
-    assert_equal 6, Reaction::ALLOWED_EMOJIS.size
+    assert_equal 5, Reaction::ALLOWED_EMOJIS.size
     I18n.available_locales.each do |locale|
       Reaction::EMOJIS.each_value { |name| assert I18n.exists?("reactions.emojis.#{name}", locale), "#{locale} #{name}" }
     end
+  end
+
+  test "« en colère » est refusé" do
+    reaction = Reaction.new(reactable: visits(:bistrot_bob), user: users(:alice), emoji: "😡")
+    assert_not reaction.valid?
+    assert reaction.errors.of_kind?(:emoji, :inclusion)
+    assert_raises(ArgumentError) { Reaction.set(visits(:bistrot_bob), users(:alice), "😡") }
+  end
+
+  test "la migration supprime les réactions « en colère », et elles seules" do
+    require Rails.root.join("db/migrate/20261129150000_delete_anger_reactions").to_s
+    Reaction.insert!({ reactable_type: "Visit", reactable_id: visits(:bistrot_bob).id, user_id: users(:alice).id, emoji: "😡" })
+    kept = Reaction.where.not(emoji: "😡").order(:id).map(&:attributes)
+
+    ActiveRecord::Migration.suppress_messages { DeleteAngerReactions.new.migrate(:up) }
+
+    assert_not Reaction.exists?(emoji: "😡")
+    assert_equal kept, Reaction.order(:id).map(&:attributes)
   end
 
   test "on réagit à ce qui est publié, sauf à sa propre visite" do

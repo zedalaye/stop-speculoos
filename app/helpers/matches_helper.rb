@@ -14,8 +14,28 @@ module MatchesHelper
   def match_scores(match)
     Scoring::TEAMS.filter_map do |team|
       score = match.score(team)
-      t("match.score", team: t("teams.names.#{team}"), score: number_with_precision(score, precision: 1)) if score
+      t("match.score", team: t("teams.names.#{team}"), score: match_score_value(score)) if score
     end
+  end
+
+  # Pour l'icône et la couleur : équipe en tête, "draw", ou "pending" tant qu'une note manque.
+  def match_state(match)
+    match.advantage || "pending"
+  end
+
+  # Glissement de la corde sur la fiche, en unités de la scène : vers l'équipe en tête (Stop
+  # à gauche), proportionnel à l'écart et plafonné. Au milieu sinon, match nul compris.
+  PULL_PER_POINT = 28
+  MAX_PULL = 70
+
+  def rope_pull(match)
+    return 0 unless Scoring::TEAMS.include?(match.advantage)
+
+    ((match.score("love") - match.score("stop")) * PULL_PER_POINT).round.clamp(-MAX_PULL, MAX_PULL)
+  end
+
+  def match_score_value(score)
+    number_with_precision(score, precision: 1)
   end
 
   # Pour la carte (JSON) : rien d'autre que ce que la liste affiche.

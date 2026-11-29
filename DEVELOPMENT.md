@@ -201,7 +201,7 @@ au cache de cinq minutes près.
 - reactable_type: string (polymorphic)
 - reactable_id: bigint (polymorphic)
 - user_id: references
-- emoji: string (👍 ❤️ 😄 😮 😢 😡)
+- emoji: string (👍 ❤️ 😄 😮 😢)
 ```
 
 **Contraintes:**
@@ -366,7 +366,7 @@ port: 5432
    - Notes Stop et Love, avantage
 
 9. **Réactions**
-   - Six emojis sur les visites et les restaurants publiés, compteurs en Turbo Stream
+   - Cinq emojis sur les visites et les restaurants publiés, compteurs en Turbo Stream
 
 ### 🚧 À Faire
 
@@ -400,6 +400,27 @@ port: 5432
 - Rails 8 fournit `generate_token_for` qui simplifie énormément
 - Plus léger et adapté aux besoins précis du projet
 - Workflow d'activation custom (email → définir password)
+
+### Affichage « kermesse »
+- Couleurs, polices et composants (`.box`, `.btn`, `.adv`, `.choice`…) dans
+  `app/assets/tailwind/application.css`. Une page adopte la direction avec
+  `content_for :theme, "kermesse"` ; la modération et les pages qui ne le font pas restent
+  sobres. La navigation, commune, l'a toujours.
+- La couleur d'une équipe va toujours avec son icône (`shared/_icon`) et son libellé ; ni
+  rouge ni vert pour dire une note. La tasse et le speculoos sont dans `shared/_mascot`.
+- Sur la fiche, `restaurants/_scene` (décorative, masquée aux lecteurs d'écran) : la corde
+  glisse vers l'équipe en tête (`MatchesHelper#rope_pull`, proportionnel et plafonné),
+  animée par le contrôleur `rope` sauf si les animations sont réduites.
+- Points forts (`StrongPoints`) : question avec au moins 3 réponses et 7/10 ou plus, les
+  deux meilleures, sur les mêmes visites que `Match`, en une requête.
+- Contrastes AA : texte encre `#241b45` sur les fonds clairs, orange et rose ; blanc sur le
+  bleu Stop `#2f57e6`. Ne pas mettre de blanc sur l'orange ou le rose.
+
+### Polices hébergées ici
+`vendor/assets/fonts/` : Lilita One et Nunito (variable), sous SIL OFL 1.1, textes de
+licence joints. Fichiers latin et latin étendu repris des paquets npm
+`@fontsource/lilita-one` et `@fontsource-variable/nunito` 5.3.0, dont l'empreinte a été
+vérifiée. Aucun appel à un service externe de polices.
 
 ### Leaflet hébergé ici
 `vendor/javascript/leaflet.js` et `vendor/assets/leaflet/` (licence BSD-2-Clause jointe)

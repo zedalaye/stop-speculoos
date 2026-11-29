@@ -1,13 +1,15 @@
 <%# locals: (f:) %>
-<fieldset>
-  <legend class="block text-sm font-medium text-gray-700 mb-2"><%= t("teams.choose") %></legend>
-  <div class="space-y-2">
+<fieldset class="min-w-0">
+  <legend class="title text-xl mb-3"><%= t("teams.choose") %></legend>
+  <div class="grid grid-cols-2 gap-3">
     <% Scoring::TEAMS.each do |team| %>
-      <label class="flex items-center gap-2 py-1 text-gray-900 cursor-pointer">
-        <%= f.radio_button :team, team, required: true, aria: { describedby: "team-help" }, class: "size-4 shrink-0 accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" %>
-        <%= t("teams.choices.#{team}") %>
+      <label class="team-card team-card-<%= team %>">
+        <svg class="h-auto w-24 max-w-full" viewBox="<%= team == "stop" ? "-4 0 116 136" : "-13 0 116 136" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: team %></svg>
+        <%= f.radio_button :team, team, required: true, aria: { describedby: "team-help" } %>
+        <span class="font-extrabold"><%= t("teams.titles.#{team}") %></span>
+        <span class="text-sm text-balance"><%= t("teams.slogans.#{team}") %></span>
       </label>
     <% end %>
   </div>
-  <p id="team-help" class="mt-1 text-sm text-gray-600"><%= t("teams.help") %></p>
+  <p id="team-help" class="mt-3 text-sm"><%= t("teams.help") %></p>
 </fieldset>

@@ -1,19 +1,20 @@
 <% content_for :title, t("teams.mine") %>
-<div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-8 space-y-6">
-  <h1 class="text-3xl font-bold text-gray-900"><%= t("teams.mine") %></h1>
+<% content_for :theme, "kermesse" %>
+<div class="box max-w-xl mx-auto space-y-6">
+  <h1 class="title text-3xl"><%= t("teams.mine") %></h1>
   <%= render "shared/error_messages", resource: current_user %>
 
   <% if current_user.team_in_database %>
-    <p id="current-team" class="text-lg text-gray-900"><%= t("teams.current", team: t("teams.names.#{current_user.team_in_database}")) %></p>
+    <p id="current-team" class="text-lg font-extrabold"><%= t("teams.current", team: t("teams.names.#{current_user.team_in_database}")) %></p>
   <% end %>
 
   <% if current_user.team_changeable? %>
     <%= form_with model: current_user, url: team_path, method: :patch, class: "space-y-6" do |f| %>
       <%= render "teams/fields", f: f %>
-      <p class="text-sm text-gray-600"><%= t("teams.change_notice", count: User::TEAM_CHANGE_DELAY.in_days.to_i) %></p>
-      <%= f.submit t("teams.submit"), class: "bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700 cursor-pointer" %>
+      <p class="text-sm"><%= t("teams.change_notice", count: User::TEAM_CHANGE_DELAY.in_days.to_i) %></p>
+      <%= f.submit t("teams.submit"), class: "btn" %>
     <% end %>
   <% elsif current_user.errors.none? %>
-    <p id="team-locked" class="text-gray-700"><%= t("teams.locked", date: l(current_user.team_changeable_on, format: :visit)) %></p>
+    <p id="team-locked" class="font-bold"><%= t("teams.locked", date: l(current_user.team_changeable_on, format: :visit)) %></p>
   <% end %>
 </div>

@@ -37,6 +37,18 @@ en:
       approved: "Approved"
       rejected: "Rejected"
 
+  # Message to grumps (to be reused in the manifesto later)
+  grumps:
+    title: "No hot drink at the end of your meal?"
+    body: "Then this match isn't for you, and we love you anyway. Here we rate the coffee, the tea, the chocolate or the herbal tea, and what comes with it. No cup, no score!"
+    under_photo: "No cup, no match!"
+
+  # Map
+  map:
+    zoom_in: "Zoom in"
+    zoom_out: "Zoom out"
+    contributors: "contributors"
+
   # Teams
   teams:
     mine: "My team"
@@ -44,9 +56,12 @@ en:
       stop: "Stop"
       love: "Love"
     choose: "Choose your team"
-    choices:
-      stop: "Team Stop: \"Surprise me!\""
-      love: "Team Love: \"Hands off my speculoos!\""
+    titles:
+      stop: "Team Stop"
+      love: "Team Love"
+    slogans:
+      stop: "\"Surprise me!\""
+      love: "\"Hands off my speculoos!\""
     help: "Your team appears next to your username on your visits."
     current: "You are on team %{team}."
     change_notice:
@@ -68,13 +83,17 @@ en:
     and: " and "
     advantage: "Advantage %{team}"
     draw: "Draw"
+    strong_points: "What wins hearts here"
+    waiting:
+      one: "1 more review to go"
+      other: "%{count} more reviews to go"
     score: "%{team}: %{score}/10"
 
   # Visits
   visits:
     title: "Visits"
     add_visit: "Add a visit"
-    accompaniment: "What came with your coffee, tea or chocolate?"
+    accompaniment: "What came with your hot drink?"
     accompaniments:
       speculoos: "A speculoos"
       other: "Something else"
@@ -105,11 +124,11 @@ en:
         statement: "Attentive, without overdoing it."
       ending:
         title: "The end of the meal"
-        statement: "The coffee, tea or chocolate is good and served with care."
+        statement: "The hot drink is good and served with care."
     questions_notice: "Talk about the experience, without naming or targeting anyone on the team."
     author_with_team: "%{username} (team %{team})"
     comment: "Comment"
-    comment_placeholder: "Describe what was served with your coffee..."
+    comment_placeholder: "Describe what was served with your hot drink..."
     submit: "Save my visit"
     by_on: "By %{username} on %{date}"
     my_visits: "My visits"
@@ -124,7 +143,7 @@ en:
     too_many_changes: "You have changed your visits too often in a short time. Try again later."
     photos:
       alt: "Photo %{number} of the visit"
-      add: "Photo of your coffee, tea or chocolate (required)"
+      add: "Photo of your hot drink (required)"
       advice: "Show the cup and what comes with it."
       current: "Photos of this visit"
       remove: "Delete this photo"
@@ -152,7 +171,6 @@ en:
       laugh: "Laugh"
       surprise: "Surprise"
       sadness: "Sadness"
-      anger: "Anger"
 
   # Reporting a photo
   photo_reports:
@@ -282,6 +300,7 @@ en:
     delete: "Delete"
     edit: "Edit"
     back: "Back"
+    close: "Close"
     confirm: "Are you sure?"
 
   # Errors
