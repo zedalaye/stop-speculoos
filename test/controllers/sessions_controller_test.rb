@@ -57,7 +57,6 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     [ { email: [ "alice@example.com" ], password: FIXTURE_PASSWORD },
       { email: { a: "alice@example.com" }, password: FIXTURE_PASSWORD },
       { email: "alice@example.com", password: [ FIXTURE_PASSWORD ] },
-      { email: "ali\0ce", password: "\0" },
       {} ].each do |params|
       post sign_in_path, params: params
       assert_response :unprocessable_entity

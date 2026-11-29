@@ -73,6 +73,6 @@ module Authentication
 
   # Texte d'un paramètre, même si le client envoie une liste ou une structure.
   def text_param(value)
-    value.is_a?(String) ? value.delete("\0") : ""
+    value.is_a?(String) ? value : ""
   end
 end

@@ -1,4 +1,5 @@
 class ApplicationController < ActionController::Base
+  include MalformedRequests
   include Authentication
   include RequestLimits
 

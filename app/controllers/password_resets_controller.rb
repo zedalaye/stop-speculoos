@@ -47,6 +47,6 @@ class PasswordResetsController < ApplicationController
   end
 
   def password_reset_params
-    params.require(:user).permit(:password, :password_confirmation)
+    params.expect(user: [ :password, :password_confirmation ]).transform_values { |value| text_param(value) }
   end
 end

@@ -31,6 +31,6 @@ class ActivationsController < ApplicationController
   end
 
   def activation_params
-    params.require(:user).permit(:username, :password, :password_confirmation, :team)
+    params.expect(user: [ :username, :password, :password_confirmation, :team ]).transform_values { |value| text_param(value) }
   end
 end

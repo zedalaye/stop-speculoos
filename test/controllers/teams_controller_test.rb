@@ -72,12 +72,12 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
   test "équipe absente ou inconnue : refus" do
     users(:alice).update_columns(team_chosen_at: 31.days.ago)
     sign_in_as users(:alice)
-    [ "", "autre", "stop\0" ].each do |team|
+    [ "", "autre" ].each do |team|
       patch team_path, params: { user: { team: team } }
       assert_response :unprocessable_entity
       assert_equal [ "Choisis ton équipe." ], css_select("[role=alert] li").map(&:text)
     end
-    [ {}, { user: { team: [ "love" ] } }, { user: { admin: true } } ].each do |params|
+    [ {}, { user: { team: [ "love" ] } }, { user: { admin: true } }, { user: { team: "stop\0" } } ].each do |params|
       patch team_path, params: params
       assert_response :bad_request
     end
