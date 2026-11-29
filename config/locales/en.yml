@@ -255,6 +255,7 @@ en:
               too_long: "is too long (maximum is %{count} characters)"
             photos:
               too_many: "are limited to %{count}"
+              quota: "exceed the limit of %{count} per account: delete some older ones"
               too_large: "must be less than 5 MB each"
               too_many_pixels: "must be less than 25 megapixels each"
               unsupported_format: "must be JPEG, PNG or WebP, without animation"

@@ -255,6 +255,7 @@ fr:
               too_long: "est trop long (maximum %{count} caractères)"
             photos:
               too_many: "sont limitées à %{count}"
+              quota: "dépassent la limite de %{count} par compte : supprimez-en d'anciennes"
               too_large: "doivent faire moins de 5 Mo chacune"
               too_many_pixels: "doivent faire moins de 25 mégapixels chacune"
               unsupported_format: "doivent être au format JPEG, PNG ou WebP, sans animation"
