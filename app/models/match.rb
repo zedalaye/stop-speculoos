@@ -1,20 +1,36 @@
-# Match entre les deux équipes dans un restaurant : la note de chacune, et l'avantage.
+# Match entre les deux équipes, dans un restaurant ou dans tous (le grand match) : la note
+# de chacune, et l'avantage. Les visites qui comptent sont celles de Visit.latest_counted.
 class Match
-  # Matchs des restaurants publiés, par identifiant de restaurant, en une requête. Pour
-  # chaque personne, seule sa dernière visite compte, toutes équipes confondues.
+  # Matchs des restaurants publiés, par identifiant de restaurant, en une requête.
   def self.for(restaurants)
     ids = restaurants.select(&:published?).map(&:id)
-    latest = Visit.counted.where(restaurant_id: ids).select("DISTINCT ON (visits.restaurant_id, visits.user_id) visits.*")
-      .order(:restaurant_id, :user_id, created_at: :desc, id: :desc)
-    people = Visit.from(latest, :visits).group(:restaurant_id, :team, :accompaniment, :accompaniment_rating, *Scoring::QUESTIONS).count
-
     scores = ids.index_with { {} }
-    people.each do |(restaurant_id, team, accompaniment, accompaniment_rating, *answers), count|
-      score = Scoring.score(team:, accompaniment:, accompaniment_rating:, answers:)
-      (scores[restaurant_id][team] ||= []).concat([ score ] * count)
+    tally(ids, :restaurant_id) do |(restaurant_id), team, visit_scores|
+      (scores[restaurant_id][team] ||= []).concat(visit_scores)
     end
     scores.transform_values { |by_team| new(by_team) }
   end
+
+  # Le grand match, en une requête : la moyenne de toutes les visites qui comptent dans les
+  # restaurants publiés, et non une moyenne des notes des restaurants.
+  def self.global
+    scores = {}
+    tally(Restaurant.published.select(:id)) { |_, team, visit_scores| (scores[team] ||= []).concat(visit_scores) }
+    new(scores)
+  end
+
+  # La base regroupe les visites aux réponses identiques : chaque groupe donne la valeur
+  # des clés demandées, l'équipe et une note par visite.
+  def self.tally(restaurant_ids, *keys)
+    groups = Visit.from(Visit.latest_counted(restaurant_ids), :visits)
+      .group(*keys, :team, :accompaniment, :accompaniment_rating, *Scoring::QUESTIONS).count
+    groups.each do |group, count|
+      team, accompaniment, accompaniment_rating, *answers = group.drop(keys.size)
+      score = Scoring.score(team:, accompaniment:, accompaniment_rating:, answers:)
+      yield group.take(keys.size), team, [ score ] * count
+    end
+  end
+  private_class_method :tally
 
   # scores : notes des visites qui comptent, par équipe.
   def initialize(scores)
@@ -27,9 +43,14 @@ class Match
     Rational(scores.sum, scores.size) if missing(team).zero?
   end
 
+  # Avis comptés pour une équipe.
+  def count(team)
+    @scores.fetch(team, []).size
+  end
+
   # Avis qui manquent à une équipe pour avoir sa note.
   def missing(team)
-    [ Scoring::MIN_PEOPLE - @scores.fetch(team, []).size, 0 ].max
+    [ Scoring::MIN_PEOPLE - count(team), 0 ].max
   end
 
   def started?

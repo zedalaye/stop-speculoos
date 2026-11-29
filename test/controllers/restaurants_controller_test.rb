@@ -311,6 +311,83 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/translation[ _]missing/i, response.body)
   end
 
+  test "grand match en tête de l'accueil, sans compte, dans les deux langues" do
+    get root_path
+    assert_response :success
+    assert_select "main > div > #grand-match:first-child"
+    assert_select "#grand-match ~ div h1", "Stop aux Speculoos"
+    assert_select "#grand-match h2", "Le grand match"
+    assert_select "#grand-match p", "Toutes les tasses, tous les restaurants."
+    assert_select "#grand-match h2 ~ p, #grand-match p.grand-match-label ~ svg.scene[aria-hidden=true] ~ #grand-match-scores"
+    assert_select "#grand-match .grand-match-label.adv-pending", "Le grand match commence\u00a0!"
+    assert_select "#grand-match-scores .score-missing", text: "Encore 3 avis", count: 2
+    assert_select "#grand-match .rope[transform=?]", "translate(0 0)"
+    assert_select "main a[href=?]", sign_up_path, "Je choisis mon équipe"
+
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "#grand-match h2", "The big match"
+    assert_select "#grand-match .grand-match-label", "The big match is kicking off!"
+    assert_select "#grand-match-scores .score-missing", text: "3 more reviews to go", count: 2
+    assert_select "main a[href=?]", sign_up_path, "Pick my team"
+    assert_no_match(/translation[ _]missing/i, response.body)
+  end
+
+  test "grand match : l'équipe en tête, la corde de son côté, les notes et leurs avis" do
+    play(restaurants(:nouveau), stop: 0, love: 3, accompaniment: "speculoos")
+    play(restaurants(:brasserie), stop: 3, love: 0, accompaniment: "speculoos")
+    get root_path
+    assert_select "#grand-match .grand-match-label.adv-love svg[aria-hidden=true] ~ span", "Love mène le grand match\u00a0!"
+    assert_operator css_select("#grand-match .rope").sole["transform"][/-?\d+/].to_i, :>, 0
+    assert_select "#grand-match-scores [data-team=love] .score-value", /\A\d+,\d\z/
+    assert_select "#grand-match-scores [data-team=stop] .review-count", "3 avis"
+    assert_select "#grand-match-scores [data-team=love] .review-count", "3 avis"
+
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "#grand-match .grand-match-label", "Love leads the big match!"
+    assert_select "#grand-match-scores [data-team=love] .review-count", "3 reviews"
+  end
+
+  test "grand match : Stop mène, ou match nul" do
+    play(restaurants(:nouveau), stop: 3, love: 3)
+    get root_path
+    assert_select "#grand-match .grand-match-label.adv-stop", "Stop mène le grand match\u00a0!"
+    assert_operator css_select("#grand-match .rope").sole["transform"][/-?\d+/].to_i, :<, 0
+
+    # Un speculoos pour Stop et rien pour Love : 0 de biscuit des deux côtés.
+    Visit.destroy_all
+    play(restaurants(:nouveau), stop: 3, accompaniment: "speculoos")
+    play(restaurants(:bistrot), love: 3)
+    get root_path
+    assert_select "#grand-match .grand-match-label.adv-draw", "Match nul, tout reste à jouer\u00a0!"
+    assert_select "#grand-match .rope[transform=?]", "translate(0 0)"
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "#grand-match .grand-match-label", "All square, still everything to play for!"
+  end
+
+  test "grand match : il manque un avis à une équipe, la note de l'autre s'affiche" do
+    play(restaurants(:nouveau), stop: 2, love: 3)
+    get root_path
+    assert_select "#grand-match .grand-match-label", "Le grand match commence\u00a0!"
+    assert_select "#grand-match-scores [data-team=stop] .score-missing", "Encore 1 avis"
+    assert_select "#grand-match-scores [data-team=stop] .score-value", count: 0
+    assert_select "#grand-match-scores [data-team=love] .score-value"
+    assert_select "#grand-match-scores [data-team=love] .review-count", "3 avis"
+  end
+
+  test "grand match : ni restaurant ni pseudo, et des requêtes en nombre constant" do
+    play(restaurants(:nouveau), stop: 3, love: 3)
+    get root_path # premier affichage : chargements uniques
+    queries = capture_queries { get root_path }.size
+    assert_operator queries, :>, 0
+    play(restaurants(:bistrot), stop: 3, love: 3)
+    8.times { |n| Restaurant.create!(name: "Adresse #{n}", address: "#{n} rue Neuve", latitude: 1, longitude: 1, moderated: true) }
+    assert_equal queries, capture_queries { get root_path }.size
+
+    block = css_select("#grand-match").to_s
+    (Restaurant.pluck(:name) + User.where.not(username: nil).pluck(:username)).each { |name| assert_not_includes block, name }
+    assert_select "#grand-match a", count: 0
+  end
+
   test "ni rouge, ni vert, ni pourcentage dans la liste, la carte et la fiche" do
     play(restaurants(:bistrot), stop: 3, love: 3)
     [ root_path, restaurant_path(restaurants(:bistrot)) ].each do |path|
@@ -426,6 +503,14 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   # Ajoute des visites qui comptent, chacune d'une nouvelle personne. Par défaut, sans
   # accompagnement et avec un soin de 4,44 : 4,78 pour Stop, 1,78 pour Love.
+  # Requêtes SQL du bloc, celles servies par le cache de requêtes comprises.
+  def capture_queries
+    queries = []
+    record = ->(*, payload) { queries << payload[:sql] unless payload[:name].in?(%w[SCHEMA TRANSACTION]) }
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record") { yield }
+    queries
+  end
+
   def play(restaurant, stop: 0, love: 0, **attributes)
     { "stop" => stop, "love" => love }.each do |team, count|
       count.times { counted_visit(member(team, "#{team}#{User.count}x"), restaurant, enthusiasm: 2, welcome: 1, ending: 1, **attributes) }

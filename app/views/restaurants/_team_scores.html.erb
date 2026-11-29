@@ -1,0 +1,18 @@
+<%# locals: (match:, id:, with_counts: false) %>
+<%# Les deux équipes côte à côte : sa note, ou les avis qui lui manquent. %>
+<ul id="<%= id %>" class="grid grid-cols-2 gap-3 text-left">
+  <% Scoring::TEAMS.each do |team| %>
+    <% score = match.score(team) %>
+    <li class="team-panel team-<%= team %>" data-team="<%= team %>">
+      <p class="flex flex-wrap items-center gap-x-1.5 font-extrabold"><%= render "shared/icon", name: team %><span><%= t("teams.titles.#{team}") %></span></p>
+      <% if score %>
+        <p class="title text-4xl tabular-nums"><span class="score-value"><%= match_score_value(score) %></span><span class="text-lg">/10</span></p>
+        <% if with_counts %>
+          <p class="review-count font-bold tabular-nums"><%= t("grand_match.reviews", count: match.count(team)) %></p>
+        <% end %>
+      <% else %>
+        <p class="score-missing mt-1 font-bold"><%= t("match.waiting", count: match.missing(team)) %></p>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

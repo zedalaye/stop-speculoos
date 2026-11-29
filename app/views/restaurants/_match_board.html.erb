@@ -20,18 +20,6 @@
   <% end %>
 
   <% if match.started? %>
-    <ul id="team-scores" class="grid grid-cols-2 gap-3">
-      <% Scoring::TEAMS.each do |team| %>
-        <% score = match.score(team) %>
-        <li class="team-panel team-<%= team %>" data-team="<%= team %>">
-          <p class="flex flex-wrap items-center gap-x-1.5 font-extrabold"><%= render "shared/icon", name: team %><span><%= t("teams.titles.#{team}") %></span></p>
-          <% if score %>
-            <p class="title text-4xl tabular-nums"><span class="score-value"><%= match_score_value(score) %></span><span class="text-lg">/10</span></p>
-          <% else %>
-            <p class="score-missing mt-1 font-bold"><%= t("match.waiting", count: match.missing(team)) %></p>
-          <% end %>
-        </li>
-      <% end %>
-    </ul>
+    <%= render "restaurants/team_scores", match: match, id: "team-scores" %>
   <% end %>
 </section>

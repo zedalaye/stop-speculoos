@@ -1,0 +1,17 @@
+<%# locals: (match:) %>
+<%# En tête de l'accueil : toutes les visites qui comptent, tous restaurants confondus. Ni
+    restaurant ni pseudo ici. Assez compact pour tenir sur le premier écran. %>
+<section id="grand-match" class="box" aria-labelledby="grand-match-title">
+  <div class="mx-auto max-w-xl space-y-3 text-center">
+    <div>
+      <h2 id="grand-match-title" class="title text-3xl sm:text-4xl"><%= t("grand_match.title") %></h2>
+      <p class="font-bold text-balance"><%= t("grand_match.subtitle") %></p>
+    </div>
+
+    <% state = match_state(match) %>
+    <p class="grand-match-label adv adv-<%= state %> -rotate-1 text-lg sm:text-2xl"><%= render "shared/icon", name: state %><span class="text-balance"><%= grand_match_label(match) %></span></p>
+
+    <%= render "restaurants/scene", match: match %>
+    <%= render "restaurants/team_scores", match: match, id: "grand-match-scores", with_counts: true %>
+  </div>
+</section>

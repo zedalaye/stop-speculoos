@@ -1,5 +1,5 @@
-# Textes d'un match, les mêmes sur la carte, la liste et la fiche. Les notes ne se montrent
-# que sur la fiche.
+# Textes d'un match, les mêmes sur la carte, la liste et la fiche. Les notes d'un restaurant
+# ne se montrent que sur la fiche.
 module MatchesHelper
   def match_label(match)
     return t("match.not_started") unless match.started?
@@ -8,6 +8,15 @@ module MatchesHelper
     when "draw" then t("match.draw")
     when nil then t("match.starting", missing: match_missing(match))
     else t("match.advantage", team: t("teams.names.#{match.advantage}"))
+    end
+  end
+
+  # Tendance du grand match. Les avis qui manquent sont écrits dans l'équipe concernée.
+  def grand_match_label(match)
+    case match.advantage
+    when "draw" then t("grand_match.draw")
+    when nil then t("grand_match.starting")
+    else t("grand_match.leading", team: t("teams.names.#{match.advantage}"))
     end
   end
 
