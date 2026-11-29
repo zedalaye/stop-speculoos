@@ -32,6 +32,7 @@
 /public/assets
 
 # Ignore key files for decrypting credentials and more.
+/*.key
 /config/*.key
 
 
