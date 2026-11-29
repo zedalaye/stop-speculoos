@@ -101,11 +101,36 @@ module PhotoHelper
     visit.photos_attachments.order(:id).last(count)
   end
 
+  # Photo sans fichier, pour les tests qui ne la lisent pas : libvips est inutile.
+  def add_photo_record(visit)
+    blob = ActiveStorage::Blob.create!(key: SecureRandom.hex, filename: "photo.webp", content_type: "image/webp", byte_size: 1, checksum: "x",
+      service_name: ActiveStorage::Blob.service.name, metadata: { Visit::PhotoBatch::MARK => true, identified: true, analyzed: true, width: 20, height: 10 })
+    ActiveStorage::Attachment.insert!({ name: "photos", record_type: "Visit", record_id: visit.id, blob_id: blob.id })
+    visit.reload.ordered_photos.last
+  end
+
   def stored?(blob)
     blob.service.exist?(blob.key)
   end
 end
 
+module VisitHelper
+  # Attributs d'une nouvelle visite complète, sans photo.
+  def rated(**attributes)
+    { accompaniment: "nothing", enthusiasm: 3, welcome: 2, ending: 1 }.merge(attributes)
+  end
+
+  # Compte activé de plus, dans une équipe.
+  def member(team, name)
+    User.create!(email: "#{name}@example.com", username: name, password: FIXTURE_PASSWORD, activated_at: Time.current, team: team)
+  end
+
+  # Visite validée qui compte, avec une photo.
+  def counted_visit(user, restaurant, **attributes)
+    Visit.create!(user: user, restaurant: restaurant, moderated: true, **rated(**attributes)).tap { |visit| add_photo_record(visit) }
+  end
+end
+
 class ActiveSupport::TestCase
-  include PhotoHelper
+  include PhotoHelper, VisitHelper
 end

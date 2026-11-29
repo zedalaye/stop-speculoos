@@ -29,7 +29,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#restaurants-list", count: 0
   end
 
-  test "l'API JSON de la carte renvoie position, couleur et pourcentage" do
+  test "l'API JSON de la carte renvoie la position et le match" do
     get restaurants_path(format: :json)
     assert_response :success
     assert_equal "application/json", response.media_type
@@ -38,14 +38,10 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal Restaurant.moderated.count, markers.size
 
     petit_cafe = markers.fetch("Le Petit Café")
-    assert_equal %w[address id latitude longitude marker_color name speculoos_free_percentage], petit_cafe.keys.sort
-    assert_equal "green", petit_cafe["marker_color"]
-    assert_equal 100, petit_cafe["speculoos_free_percentage"]
+    assert_equal %w[address id latitude longitude match name], petit_cafe.keys.sort
+    assert_equal({ "advantage" => nil, "label" => "Le match n'a pas commencé. Donne le coup d'envoi !", "scores" => [] }, petit_cafe["match"])
     assert_in_delta 45.767, petit_cafe["latitude"].to_f, 0.0001
     assert_in_delta 4.834, petit_cafe["longitude"].to_f, 0.0001
-
-    assert_equal "red", markers.fetch("Brasserie du Coin")["marker_color"]
-    assert_equal "orange", markers.fetch("Bistrot Mixte")["marker_color"]
   end
 
   test "le formulaire d'ajout est réservé aux personnes connectées" do
@@ -88,7 +84,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "un restaurant en attente ou refusé est masqué au public : liste, carte, fiche, visites" do
     restaurant = restaurants(:en_attente)
-    visit = Visit.create!(user: users(:alice), restaurant: restaurant, has_speculoos: false, moderated: true)
+    visit = Visit.create!(user: users(:alice), restaurant: restaurant, **rated, moderated: true)
 
     2.times do
       [ nil, users(:bob) ].each do |user|
@@ -191,11 +187,10 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#modal form"
   end
 
-  test "la fiche affiche les statistiques et les seules visites validées" do
+  test "la fiche affiche les seules visites validées" do
     get restaurant_path(restaurants(:bistrot))
     assert_response :success
     assert_select "h1", "Bistrot Mixte"
-    assert_select "#statistics", text: /67 % sans speculoos.*3 visites validées.*2 sans speculoos.*1 avec speculoos/m
     assert_select "#visits-list [id^=visit_]", count: 3
 
     get restaurant_path(restaurants(:petit_cafe))
@@ -217,12 +212,85 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "&lt;script&gt;alert(1)&lt;/script&gt;"
   end
 
-  test "la fiche d'un restaurant sans visite s'affiche sans pourcentage" do
+  test "la fiche d'un restaurant sans visite donne le coup d'envoi" do
     get restaurant_path(restaurants(:nouveau))
     assert_response :success
-    assert_select "#statistics", text: /Aucune visite validée/
-    assert_select "#statistics", text: /%/, count: 0
+    assert_select ".match", text: "Le match n'a pas commencé. Donne le coup d'envoi !"
     assert_select "#visits-list", count: 0
+  end
+
+  test "carte, liste et fiche donnent le même avantage et les mêmes notes" do
+    restaurant = restaurants(:nouveau)
+    play(restaurant, love: 3)
+    assert_match_everywhere restaurant, "Le match commence : encore 3 avis Stop.", [ "Love : 1,8/10" ]
+    play(restaurant, stop: 2)
+    assert_match_everywhere restaurant, "Le match commence : encore 1 avis Stop.", [ "Love : 1,8/10" ]
+    play(restaurant, stop: 1)
+    assert_match_everywhere restaurant, "Avantage Stop", [ "Stop : 4,8/10", "Love : 1,8/10" ]
+    assert_match_everywhere restaurant, "Advantage Stop", [ "Stop: 4.8/10", "Love: 1.8/10" ], "en"
+    play(restaurant, love: 3, accompaniment: "speculoos")
+    assert_match_everywhere restaurant, "Match nul", [ "Stop : 4,8/10", "Love : 4,8/10" ]
+    play(restaurant, love: 1, accompaniment: "speculoos", enthusiasm: 0, welcome: 0, ending: 0)
+    assert_match_everywhere restaurant, "Match nul", [ "Stop : 4,8/10", "Love : 5,0/10" ]
+  end
+
+  test "au début du match, les avis qui manquent aux deux équipes" do
+    play(restaurants(:nouveau), stop: 1)
+    assert_match_everywhere restaurants(:nouveau), "Le match commence : encore 2 avis Stop et 3 avis Love.", []
+    assert_match_everywhere restaurants(:nouveau), "The match is starting: 2 more Stop reviews and 3 more Love reviews to go.", [], "en"
+  end
+
+  test "ni rouge, ni vert, ni pourcentage dans la liste, la carte et la fiche" do
+    play(restaurants(:bistrot), stop: 3, love: 3)
+    [ root_path, restaurant_path(restaurants(:bistrot)) ].each do |path|
+      get path
+      assert_select "main" do |main|
+        assert_no_match(/(red|green|orange|emerald)-\d|sans speculoos|\d ?%/, main.to_s)
+      end
+    end
+    script = Rails.root.join("app/javascript/controllers/map_controller.js").read
+    assert_no_match(/green|red-|orange|#10b981|#ef4444|speculoos/, script)
+  end
+
+  test "le JSON n'expose ni pseudo ni réponse individuelle" do
+    play(restaurants(:bistrot), stop: 3, love: 1)
+    get restaurants_path(format: :json)
+    response.parsed_body.each { |restaurant| assert_equal %w[advantage label scores], restaurant["match"].keys }
+    assert_no_match(/username|stop\d|accompaniment|enthusiasm/, response.body)
+    User.where.not(username: nil).pluck(:username).each { |username| assert_not_includes response.body, username }
+  end
+
+  test "restaurant en attente ou refusé : un badge, pas de match" do
+    restaurant = restaurants(:en_attente)
+    play(restaurant, stop: 3, love: 3)
+    sign_in_as users(:alice)
+    2.times do
+      get restaurant_path(restaurant)
+      assert_select "#restaurant-status"
+      assert_select ".match", count: 0
+      get root_path
+      assert_select "#restaurant_#{restaurant.id} .match", count: 0
+      get restaurants_path(format: :json)
+      assert_nil response.parsed_body.find { |r| r["id"] == restaurant.id }.fetch("match")
+      restaurant.reject!
+    end
+  end
+
+  test "pas de requête par restaurant ni par visite" do
+    play(restaurants(:nouveau), stop: 1)
+    paths = [ root_path, restaurants_path(format: :json) ]
+    paths.each { |path| get path }
+    before = paths.map { |path| queries { get path } }
+
+    5.times { |n| Restaurant.create!(name: "Café #{n}", address: "Ici", latitude: n, longitude: n, moderated: true) }
+    Restaurant.published.each { |restaurant| play(restaurant, stop: 2, love: 4) }
+    assert_equal before, paths.map { |path| queries { get path } }
+  end
+
+  test "sans restaurant, l'état vide est traduit" do
+    Restaurant.destroy_all
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "#empty-state", text: /No restaurant yet/
   end
 
   test "le bouton d'ajout de visite est réservé aux personnes connectées" do
@@ -238,7 +306,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "la fiche est traduite en anglais" do
     get restaurant_path(restaurants(:bistrot)), headers: { "Accept-Language" => "en" }
-    assert_select "#statistics", text: /67% speculoos-free.*3 approved visits/m
+    assert_select ".match", text: /The match hasn't started/
     assert_no_match(/translation[ _]missing/i, response.body)
   end
 
@@ -284,6 +352,34 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # Ajoute des visites qui comptent, chacune d'une nouvelle personne. Par défaut, sans
+  # accompagnement et avec un soin de 4,44 : 4,78 pour Stop, 1,78 pour Love.
+  def play(restaurant, stop: 0, love: 0, **attributes)
+    { "stop" => stop, "love" => love }.each do |team, count|
+      count.times { counted_visit(member(team, "#{team}#{User.count}x"), restaurant, enthusiasm: 2, welcome: 1, ending: 1, **attributes) }
+    end
+  end
+
+  def assert_match_everywhere(restaurant, label, scores, locale = "fr")
+    headers = { "Accept-Language" => locale }
+    get restaurants_path(format: :json), headers: headers
+    match = response.parsed_body.find { |r| r["id"] == restaurant.id }.fetch("match")
+    assert_equal [ label, scores ], match.values_at("label", "scores")
+
+    { root_path => "#restaurant_#{restaurant.id} .match", restaurant_path(restaurant) => ".match" }.each do |path, selector|
+      get path, headers: headers
+      assert_select "#{selector} p", label
+      assert_equal scores, css_select("#{selector} li").map(&:text)
+    end
+  end
+
+  def queries(&block)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+    count
+  end
 
   def assert_not_listed(restaurant)
     get root_path

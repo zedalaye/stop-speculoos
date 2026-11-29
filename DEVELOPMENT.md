@@ -4,8 +4,8 @@
 
 "Stop aux Speculoos" est un mouvement ludique contre les speculoos industriels servis avec le café dans les restaurants. Le site permet aux utilisateurs de :
 
-- Noter les restaurants selon ce qu'ils servent avec le café (speculoos vs alternatives)
-- Visualiser une carte interactive des restaurants avec un code couleur basé sur les votes
+- Choisir une équipe (Stop ou Love) et noter le soin reçu dans un restaurant
+- Visualiser une carte interactive des restaurants, avec les notes des deux équipes
 - S'engager via un manifeste à ajuster leurs notes sur les sites d'avis
 - Partager des photos et commentaires de leurs visites
 
@@ -43,6 +43,8 @@
 - password_digest: string (nullable jusqu'à activation)
 - activated_at: datetime
 - admin: boolean (default: false, jamais attribuable par un formulaire)
+- team: string (stop ou love ; vide pour les comptes d'avant les équipes)
+- team_chosen_at: datetime (dernier choix)
 ```
 
 **Relations:**
@@ -57,8 +59,12 @@
 **Workflow d'activation:**
 1. User s'inscrit avec son email (ni pseudo, ni mot de passe)
 2. Email envoyé avec lien d'activation contenant un token
-3. User clique sur le lien → formulaire pour choisir son pseudo et son mot de passe
+3. User clique sur le lien → formulaire pour choisir son pseudo, son mot de passe et son équipe
 4. Soumission → compte activé (`activated_at` set) + connexion auto
+
+**Équipe :** obligatoire à l'activation, puis modifiable sur `/team` une fois par 30 jours
+(`User#choose_team`, `TEAM_CHANGE_DELAY`), le premier choix comptant. Un compte sans équipe
+la choisit avant sa prochaine visite.
 
 **Confidentialité des comptes :** connexion, inscription et mot de passe oublié répondent
 pareil que le compte existe ou non. L'inscription et le mot de passe oublié ne consultent
@@ -111,15 +117,16 @@ page demandée si c'est une adresse locale.
 - `has_many :reactions` (polymorphic)
 
 **Méthodes clés:**
-- `speculoos_free_percentage`: calcule % de visites sans speculoos
-- `visit_statistics`: décompte des visites validées (total, avec, sans speculoos)
-- `marker_color`: retourne 'green' (100% sans), 'orange' (<100%), 'red' (100% avec)
+- `Match.for(restaurants)`: notes et avantage des restaurants publiés (voir Notes)
 
 ### Visit
 ```ruby
 - user_id: references
 - restaurant_id: references
-- has_speculoos: boolean (required)
+- team: string (équipe de l'auteur à la création, jamais modifiée ; vide pour les anciennes visites)
+- accompaniment: string (speculoos, other ou nothing)
+- accompaniment_rating: integer (0 à 3, si other)
+- enthusiasm, atmosphere, welcome, attentiveness, ending: integer (0 à 3, vide : « Je ne sais pas »)
 - comment: text (max 1000 chars)
 - moderated: boolean (default: false)
 - rejected_at: datetime (visite refusée, conservée mais non publiée)
@@ -132,7 +139,15 @@ page demandée si c'est une adresse locale.
 - `belongs_to :user`
 - `belongs_to :restaurant`
 - `has_many :reactions` (polymorphic)
-- `has_many_attached :photos` (max 5 par visite, 100 par compte)
+- `has_many_attached :photos` (1 à 5 par visite, 100 par compte)
+
+**Réponses :** au moins 3 questions sur 5, vérifiées à la création et quand elles changent :
+une visite d'avant les notes reste modérable.
+
+**Photo obligatoire :** une au moins à la création et après chaque modification, vérifiée par
+`submit` et `revise` (une ancienne visite sans photo en demande donc une pour être modifiée).
+Une photo retirée par un admin laisse la visite publiée, hors des notes tant que l'auteur n'en
+a pas ajouté une autre, validée. C'est l'admin qui juge si la photo montre bien la boisson.
 
 **Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 5 Mo et
 25 mégapixels chacune.
@@ -144,8 +159,8 @@ page demandée si c'est une adresse locale.
   hors transaction. `Visit` n'accepte que ces images.
 - HEIC (iPhone) : refusé avec la marche à suivre. Safari convertit en JPEG les photos
   choisies dans la photothèque, car le champ n'annonce que JPEG, PNG et WebP.
-- Sans libvips (paquet `libvips42t64`, ou `libvips42` avant Ubuntu 24.04), toute photo est
-  refusée et le reste de l'application fonctionne ; en local, les tests concernés sont
+- Sans libvips (paquet `libvips42t64`, ou `libvips42` avant Ubuntu 24.04), toute photo,
+  donc toute nouvelle visite, est refusée et le reste de l'application fonctionne ; en local, les tests concernés sont
   passés (`skip`), en CI ils échouent.
 
 **Affichage :** `GET /visits/:visit_id/photos/:id/(thumb|medium)` (`VisitPhotosController`),
@@ -167,6 +182,19 @@ au cache de cinq minutes près.
 - `visible_to(user)`: visites validées, plus les siennes ; tout pour un admin
 - `submit(new_photos:)`: enregistre une nouvelle visite avec ses photos
 - `revise(attributes, new_photos:, removed_photo_ids:)`: modification par l'auteur, garde les autres photos et renvoie la visite en modération si elle change
+
+### Notes (`Scoring` et `Match`)
+- **Réglages** : questions, barème, poids et seuils sont tous dans `app/models/scoring.rb`.
+- **Note d'une visite** sur 10, selon son équipe : 60 % de biscuit (barème), 40 % de soin
+  (moyenne des réponses, « Je ne sais pas » exclu).
+- **Visites qui comptent** (`Visit.counted`) : validées, notées, avec une équipe et au moins une
+  photo. Pour chaque personne et chaque restaurant, la dernière créée, toutes équipes confondues.
+  Les visites d'avant les équipes ne comptent pas, même modifiées depuis.
+- **Note d'une équipe** : moyenne de ces visites, à partir de 3 personnes.
+- **Avantage** : quand les deux notes existent ; match nul si l'écart est inférieur à 0,5.
+  Calcul en fractions exactes, l'arrondi à une décimale n'est fait qu'à l'affichage.
+- `Match.for` fait une seule requête pour toute la liste. `MatchesHelper` donne les mêmes textes
+  à la carte (JSON), à la liste et à la fiche. Le JSON n'a ni pseudo ni réponse individuelle.
 
 ### Reaction
 ```ruby
@@ -201,8 +229,9 @@ purgées chaque jour (`Reaction.orphaned`).
 - `PATCH /new_password` → PasswordResets#update
 
 ### Application (à créer)
+- `GET|PATCH /team` → Teams#show, update (« Mon équipe »)
 - `GET /` → Restaurants#index (carte + liste)
-- `GET /restaurants/:id` → Restaurants#show (statistiques et visites validées)
+- `GET /restaurants/:id` → Restaurants#show (match et visites validées)
 - `resources :restaurants` : index, show, new, create (ni modification ni suppression par le web), avec nested visits et reaction
 - `GET|POST /restaurants/:id/visits…` → Visits#new, create (comptes connectés, 10 créations par heure et par personne)
 - `GET /visits` → Visits#index (« mes visites »)
@@ -314,9 +343,9 @@ port: 5432
 
 6. **Restaurants & Carte**
    - Controller Restaurants (index, show, new, create)
-   - Fiche d'un restaurant : statistiques et visites validées
+   - Fiche d'un restaurant : notes des deux équipes, avantage et visites validées
    - Vue index avec carte interactive Leaflet.js
-   - Markers colorés selon `speculoos_free_percentage` (vert/orange/rouge)
+   - Avantage et notes en texte dans la carte
    - API JSON pour chargement dynamique des restaurants
    - Modal de création de restaurant avec Turbo Frame
    - Intégration Google Places API (nouvelle API avec `gmp-place-autocomplete`)
@@ -329,9 +358,14 @@ port: 5432
    - Controller Visits : plusieurs visites par personne et par restaurant
    - Publication après validation par un admin (`/admin/visits`)
    - Liste « mes visites », avec l'état de chacune
-   - Photos facultatives, sur S3 en production, signalement et retrait
+   - Au moins une photo par visite, sur S3 en production, signalement et retrait
 
-8. **Réactions**
+8. **Équipes et notes**
+   - Choix de l'équipe à l'activation, page « Mon équipe »
+   - Formulaire de visite : accompagnement, 5 questions, photo obligatoire
+   - Notes Stop et Love, avantage
+
+9. **Réactions**
    - Six emojis sur les visites et les restaurants publiés, compteurs en Turbo Stream
 
 ### 🚧 À Faire
@@ -351,7 +385,7 @@ port: 5432
    - API d'IA pour modération auto (OpenAI/Claude)
 
 5. **Cache & Performance**
-   - Cache des calculs de `speculoos_free_percentage`
+   - Cache des notes (`Match.for`)
    - Fragment caching pour la carte
    - Optimisation des requêtes N+1
 
@@ -396,11 +430,6 @@ Le compte doit être activé. À lancer sur le serveur :
 bin/rails "admin:grant[adresse@exemple.fr]"
 bin/rails "admin:revoke[adresse@exemple.fr]"
 ```
-
-### Calcul de couleur des markers
-- Calculé dynamiquement via `marker_color`
-- Basé uniquement sur les visites modérées
-- Vert = 100% sans speculoos, Rouge = 100% avec, Orange = mixte
 
 ## Déploiement en Production
 
@@ -581,7 +610,9 @@ app/
 │       └── places_autocomplete_controller.js (Google Places, gmp-place-autocomplete)
 ├── models/
 │   ├── user.rb (activation workflow)
-│   ├── restaurant.rb (marker_color, speculoos_free_percentage)
+│   ├── restaurant.rb
+│   ├── scoring.rb (questions, barème, seuils)
+│   ├── match.rb (notes des équipes, avantage)
 │   ├── visit.rb
 │   ├── visit/ (photos : vérification, réencodage, stockage)
 │   └── reaction.rb (ALLOWED_EMOJIS)

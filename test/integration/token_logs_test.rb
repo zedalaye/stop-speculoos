@@ -12,7 +12,7 @@ class TokenLogsTest < ActionDispatch::IntegrationTest
         patch path, params: { token: "#{token}x", user: { password: "x" } }
         patch path, params: { token: token, user: { password: "court" } }
         patch path, params: { token: token }
-        patch path, params: { token: token, user: { username: "carole", password: "tout-nouveau", password_confirmation: "tout-nouveau" } }
+        patch path, params: { token: token, user: { username: "carole", password: "tout-nouveau", password_confirmation: "tout-nouveau", team: "stop" } }
         delete sign_out_path
       end
     end

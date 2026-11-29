@@ -49,6 +49,9 @@ module StopSpeculoos
     config.i18n.available_locales = [ :en, :fr ]
     config.i18n.default_locale = :fr
 
+    # Messages d'erreur en phrase entière, sans le nom du champ (clé format).
+    config.active_model.i18n_customize_full_message = true
+
     # Don't generate system test files.
     config.generators.system_tests = nil
   end

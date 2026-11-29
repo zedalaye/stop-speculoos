@@ -24,7 +24,8 @@ class PurgeUnactivatedAccountsJobTest < ActiveJob::TestCase
   end
 
   test "garde un compte qui a du contenu, ou admin" do
-    visit = Visit.create!(user: @carole, restaurant: restaurants(:bistrot), has_speculoos: false)
+    @carole.update_columns(team: "stop")
+    visit = Visit.create!(user: @carole, restaurant: restaurants(:bistrot), **rated)
     assert_purges_nothing
     visit.destroy
 

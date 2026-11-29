@@ -4,6 +4,7 @@ class User < ApplicationRecord
   EMAIL_MAX_LENGTH = 254
   MAX_PASSWORD_BYTES = ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED
   ACTIVATION_DELAY = 30.days
+  TEAM_CHANGE_DELAY = 30.days
 
   has_many :user_sessions, dependent: :delete_all
   has_many :visits, dependent: :destroy
@@ -26,6 +27,11 @@ class User < ApplicationRecord
   # présence du mot de passe quand on le définit (activation, réinitialisation).
   validates :password, length: { minimum: 8 }, confirmation: true, if: -> { password.present? }
   validates :password, presence: true, on: :password_change
+  # L'équipe se choisit à l'activation ; les comptes plus anciens n'en ont pas encore.
+  enum :team, Scoring::TEAMS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
+  validates :team, presence: true, on: :team_choice
+  validate -> { errors.add(:team, :changed_too_soon, date: I18n.l(team_changeable_on, format: :visit)) }, if: -> { team_changed? && !team_changeable? }
+  before_save -> { self.team_chosen_at = Time.current }, if: :team_changed?
   # bcrypt ignore tout ce qui suit le 72e octet.
   validate -> { errors.add(:password, :too_many_bytes) if password.to_s.bytesize > MAX_PASSWORD_BYTES }
 
@@ -67,6 +73,23 @@ class User < ApplicationRecord
 
   def activated?
     activated_at.present?
+  end
+
+  # Premier choix, ou changement. Choisir la même équipe ne repousse pas l'échéance.
+  def choose_team(team)
+    with_lock do
+      self.team = team
+      save(context: :team_choice)
+    end
+  end
+
+  # Le jour annoncé est permis en entier.
+  def team_changeable?
+    team_in_database.nil? || team_changeable_on <= Date.current
+  end
+
+  def team_changeable_on
+    (team_chosen_at + TEAM_CHANGE_DELAY).to_date
   end
 
   private

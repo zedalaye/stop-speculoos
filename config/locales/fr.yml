@@ -28,30 +28,84 @@ fr:
     search_help: "Utilisez l'autocomplete pour trouver votre restaurant"
     submit: "Ajouter le restaurant"
     created_successfully: "Restaurant ajouté avec succès (en attente de modération)"
-    statistics: "Statistiques"
-    speculoos_free: "%{percentage} % sans speculoos"
-    visits_count:
-      one: "1 visite validée"
-      other: "%{count} visites validées"
-    with_speculoos_count:
-      one: "1 avec speculoos"
-      other: "%{count} avec speculoos"
-    without_speculoos_count:
-      one: "1 sans speculoos"
-      other: "%{count} sans speculoos"
-    no_visit: "Aucune visite validée pour l'instant."
+    empty:
+      title: "Aucun restaurant pour l'instant"
+      message: "Soyez le premier à ajouter un restaurant !"
     sign_in_to_add_visit: "Connectez-vous pour ajouter une visite"
     status:
       pending: "En attente de modération"
       approved: "Validé"
       rejected: "Refusé"
 
+  # Équipes
+  teams:
+    mine: "Mon équipe"
+    names:
+      stop: "Stop"
+      love: "Love"
+    choose: "Choisis ton équipe"
+    choices:
+      stop: "Équipe Stop : « Surprenez-moi ! »"
+      love: "Équipe Love : « Touche pas à mon speculoos ! »"
+    help: "Ton équipe apparaît à côté de ton pseudo sur tes visites."
+    current: "Tu es dans l'équipe %{team}."
+    change_notice:
+      one: "Tu peux changer d'équipe une fois par jour. Tes visites gardent l'équipe que tu avais."
+      other: "Tu peux changer d'équipe une fois tous les %{count} jours. Tes visites gardent l'équipe que tu avais."
+    locked: "Tu pourras changer d'équipe le %{date}."
+    submit: "Choisir cette équipe"
+    chosen: "Tu es dans l'équipe %{team}."
+    required: "Choisis ton équipe avant d'ajouter une visite."
+
+  # Match entre les deux équipes dans un restaurant
+  match:
+    title: "Le match"
+    not_started: "Le match n'a pas commencé. Donne le coup d'envoi !"
+    starting: "Le match commence : encore %{missing}."
+    missing: "%{count} avis %{team}"
+    and: " et "
+    advantage: "Avantage %{team}"
+    draw: "Match nul"
+    score: "%{team} : %{score}/10"
+
   # Visits
   visits:
     title: "Visites"
     add_visit: "Ajouter une visite"
-    has_speculoos: "Servi avec un speculoos industriel"
-    no_speculoos: "Servi avec une alternative"
+    accompaniment: "Qu'est-ce qui accompagnait ton café, thé ou chocolat ?"
+    accompaniments:
+      speculoos: "Un speculoos"
+      other: "Autre chose"
+      nothing: "Rien"
+    accompaniment_rating: "C'était bon et soigné ?"
+    served:
+      speculoos: "Servi avec un speculoos"
+      other: "Servi avec autre chose"
+      nothing: "Servi sans accompagnement"
+    answers:
+      not_really: "Pas vraiment"
+      a_little: "Un peu"
+      a_lot: "Beaucoup"
+      hugely: "Énormément"
+    dont_know: "Je ne sais pas"
+    questions:
+      enthusiasm:
+        title: "L'envie"
+        statement: "On sent que la maison aime ce qu'elle fait."
+      atmosphere:
+        title: "L'équipe"
+        statement: "L'ambiance de l'équipe semble heureuse."
+      welcome:
+        title: "L'accueil"
+        statement: "On est content de vous servir."
+      attentiveness:
+        title: "Les petits soins"
+        statement: "Attentifs, sans en faire trop."
+      ending:
+        title: "La fin de repas"
+        statement: "Le café, thé ou chocolat est bon et servi avec soin."
+    questions_notice: "Parle de l'expérience, sans nommer ni viser quelqu'un de l'équipe."
+    author_with_team: "%{username} (équipe %{team})"
     comment: "Commentaire"
     comment_placeholder: "Décrivez ce qui vous a été servi avec votre café..."
     submit: "Enregistrer ma visite"
@@ -68,7 +122,8 @@ fr:
     too_many_changes: "Vous avez modifié vos visites trop souvent en peu de temps. Réessayez plus tard."
     photos:
       alt: "Photo %{number} de la visite"
-      add: "Ajouter des photos (facultatif)"
+      add: "Photo de ton café, thé ou chocolat (obligatoire)"
+      advice: "Montre la tasse et ce qui l'accompagne."
       current: "Photos de la visite"
       remove: "Supprimer cette photo"
       help: "%{count} photos au plus, JPEG, PNG ou WebP, 5 Mo chacune. La position et les autres informations contenues dans les fichiers ne sont pas conservées."
@@ -175,7 +230,7 @@ fr:
     sign_up: "S'inscrire"
     sign_out: "Se déconnecter"
     activate_account: "Activer mon compte"
-    set_password_message: "Choisissez votre pseudo et votre mot de passe pour activer votre compte"
+    set_password_message: "Choisissez votre pseudo, votre mot de passe et votre équipe pour activer votre compte"
     reset_password: "Réinitialiser le mot de passe"
     reset_password_message: "Entrez votre nouveau mot de passe"
     send_reset_link: "Envoyer le lien de réinitialisation"
@@ -212,6 +267,11 @@ fr:
       button: "Réinitialiser mon mot de passe"
       expiration: "Ce lien expire dans 15 minutes."
       ignore: "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
+
+  # Nombres
+  number:
+    format:
+      separator: ","
 
   # Dates
   date:
@@ -256,7 +316,12 @@ fr:
         latitude: "Latitude"
         longitude: "Longitude"
       visit:
-        has_speculoos: "Speculoos servi"
+        accompaniment_rating: "Accompagnement"
+        enthusiasm: "L'envie"
+        atmosphere: "L'équipe"
+        welcome: "L'accueil"
+        attentiveness: "Les petits soins"
+        ending: "La fin de repas"
         comment: "Commentaire"
         photos: "Photos"
       reaction:
@@ -281,6 +346,11 @@ fr:
               too_long: "est trop long (maximum %{count} caractères)"
               unacceptable: "ne peut contenir que des lettres latines (accents acceptés), des chiffres et, entre deux, un espace ou un des signes . _ - '"
               too_similar: "ressemble trop à un pseudo existant"
+            team:
+              format: "%{message}"
+              blank: "Choisis ton équipe."
+              inclusion: "Choisis ton équipe."
+              changed_too_soon: "Tu pourras changer d'équipe le %{date}."
             password:
               blank: "doit être renseigné"
               too_short: "est trop court (minimum %{count} caractères)"
@@ -290,8 +360,25 @@ fr:
               confirmation: "ne correspond pas au mot de passe"
         visit:
           attributes:
-            has_speculoos:
-              inclusion: "doit être renseigné"
+            base:
+              too_few_answers: "Réponds à au moins %{count} questions."
+              accompaniment_not_rated: "Dis si ce qui accompagnait ta boisson était bon et soigné."
+              photo_missing: "Ajoute au moins une photo de ta boisson."
+            accompaniment:
+              format: "%{message}"
+              inclusion: "Choisis ce qui accompagnait ta boisson."
+            accompaniment_rating:
+              invalid_answer: "n'a pas une réponse valable"
+            enthusiasm:
+              invalid_answer: "n'a pas une réponse valable"
+            atmosphere:
+              invalid_answer: "n'a pas une réponse valable"
+            welcome:
+              invalid_answer: "n'a pas une réponse valable"
+            attentiveness:
+              invalid_answer: "n'a pas une réponse valable"
+            ending:
+              invalid_answer: "n'a pas une réponse valable"
             comment:
               too_long: "est trop long (maximum %{count} caractères)"
             photos:

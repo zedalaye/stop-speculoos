@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -265,6 +265,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_100000) do
     t.string "username"
     t.boolean "admin", default: false, null: false
     t.string "username_skeleton"
+    t.string "team"
+    t.datetime "team_chosen_at"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["username"], name: "index_users_on_username", unique: true
     t.index ["username_skeleton"], name: "index_users_on_username_skeleton", unique: true
@@ -273,12 +275,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_100000) do
   create_table "visits", force: :cascade do |t|
     t.text "comment"
     t.datetime "created_at", null: false
-    t.boolean "has_speculoos", null: false
     t.boolean "moderated", default: false, null: false
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.datetime "rejected_at"
+    t.string "team"
+    t.string "accompaniment", null: false
+    t.integer "accompaniment_rating", limit: 2
+    t.integer "enthusiasm", limit: 2
+    t.integer "atmosphere", limit: 2
+    t.integer "welcome", limit: 2
+    t.integer "attentiveness", limit: 2
+    t.integer "ending", limit: 2
     t.index ["restaurant_id", "created_at"], name: "index_visits_on_restaurant_id_and_created_at"
     t.index ["restaurant_id"], name: "index_visits_on_restaurant_id"
     t.index ["user_id"], name: "index_visits_on_user_id"

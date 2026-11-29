@@ -1,6 +1,7 @@
 class VisitsController < ApplicationController
   before_action :require_authentication, except: :show
   before_action :set_restaurant, only: [ :new, :create ]
+  before_action :require_team, only: [ :new, :create ]
   before_action :set_own_visit, only: [ :edit, :update, :destroy ]
 
   helper_method :removed_photo_ids
@@ -55,13 +56,21 @@ class VisitsController < ApplicationController
     @restaurant = Restaurant.visible_to(current_user).open_to_visits.find(params[:restaurant_id])
   end
 
+  # Les comptes d'avant les équipes choisissent la leur avant leur prochaine visite.
+  def require_team
+    return if current_user.team
+
+    session[:return_to] = new_restaurant_visit_path(@restaurant)
+    redirect_to team_path, status: :see_other, alert: t("teams.required")
+  end
+
   # Seul l'auteur modifie ou supprime sa visite ; pour les autres, 404.
   def set_own_visit
     @visit = current_user.visits.find(params[:id])
   end
 
   def visit_params
-    params.expect(visit: [ :has_speculoos, :comment ])
+    params.expect(visit: [ :accompaniment, :accompaniment_rating, *Scoring::QUESTIONS, :comment ])
   end
 
   # Fichiers envoyés avec le formulaire, et rien d'autre : ni identifiant de blob, ni champ vide.

@@ -1,44 +1,45 @@
+# Visites d'avant les équipes : publiées ou en attente, mais sans équipe, réponses ni photo.
 petit_cafe_alice:
   user: alice
   restaurant: petit_cafe
-  has_speculoos: false
+  accompaniment: other
   comment: Un carré de chocolat noir, parfait.
   moderated: true
 
 petit_cafe_bob:
   user: bob
   restaurant: petit_cafe
-  has_speculoos: false
+  accompaniment: other
   moderated: true
 
-# Non modérée : ne doit pas compter dans la couleur du Petit Café.
+# Non modérée : ne doit pas compter.
 petit_cafe_en_attente:
   user: bob
   restaurant: petit_cafe
-  has_speculoos: true
+  accompaniment: speculoos
   moderated: false
 
 brasserie_alice:
   user: alice
   restaurant: brasserie
-  has_speculoos: true
+  accompaniment: speculoos
   comment: Le speculoos habituel.
   moderated: true
 
 bistrot_alice:
   user: alice
   restaurant: bistrot
-  has_speculoos: true
+  accompaniment: speculoos
   moderated: true
 
 bistrot_bob:
   user: bob
   restaurant: bistrot
-  has_speculoos: false
+  accompaniment: other
   moderated: true
 
 bistrot_bob_encore:
   user: bob
   restaurant: bistrot
-  has_speculoos: false
+  accompaniment: other
   moderated: true

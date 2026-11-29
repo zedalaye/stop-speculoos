@@ -12,7 +12,7 @@ class ActivationsController < ApplicationController
   def update
     @user.assign_attributes(activation_params.merge(activated_at: Time.current))
 
-    if @user.save(context: :password_change)
+    if @user.save(context: [ :password_change, :team_choice ])
       sign_in(@user)
       redirect_to after_sign_in_path, status: :see_other, notice: I18n.t("auth.account_activated_successfully")
     else
@@ -31,6 +31,6 @@ class ActivationsController < ApplicationController
   end
 
   def activation_params
-    params.require(:user).permit(:username, :password, :password_confirmation)
+    params.require(:user).permit(:username, :password, :password_confirmation, :team)
   end
 end

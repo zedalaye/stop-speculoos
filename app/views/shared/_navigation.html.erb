@@ -1,6 +1,6 @@
 <nav class="bg-white shadow-lg">
   <div class="container mx-auto px-4">
-    <div class="flex justify-between items-center py-4">
+    <div class="flex flex-wrap justify-between items-center gap-y-2 py-4">
       <div class="flex items-center space-x-8">
         <%= link_to root_path, class: "flex items-center space-x-2" do %>
           <span class="text-2xl font-bold text-indigo-600"><%= t('manifesto.title') %></span>
@@ -12,12 +12,13 @@
         </div>
       </div>
 
-      <div class="flex items-center space-x-4">
+      <div class="flex flex-wrap items-center gap-x-2 md:gap-x-4">
         <% if user_signed_in? %>
           <% if current_user.admin? %>
             <%= link_to t('nav.moderation'), admin_visits_path, class: "text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium" %>
           <% end %>
           <%= link_to t('visits.my_visits'), visits_path, class: "text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium" %>
+          <%= link_to t('teams.mine'), team_path, class: "text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium" %>
           <span class="text-gray-700 text-sm"><%= current_user.username %></span>
           <%= button_to t('nav.sign_out'), sign_out_path, method: :delete, class: "text-gray-700 hover:text-indigo-600 px-3 py-2 rounded-md text-sm font-medium" %>
         <% else %>
