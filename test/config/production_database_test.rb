@@ -38,7 +38,10 @@ class ProductionDatabaseTest < ActiveSupport::TestCase
   end
 
   test "un compteur de rate_limit est commun à deux magasins Solid Cache" do
-    first, second = Array.new(2) { ActiveSupport::Cache.lookup_store(:solid_cache_store, namespace: "test") }
+    # Expiration par job : celle par défaut se fait de temps en temps dans un thread, qui peut
+    # bloquer les tests, dont les fixtures partagent une seule connexion.
+    first, second = Array.new(2) { ActiveSupport::Cache.lookup_store(:solid_cache_store, namespace: "test", expiry_method: :job) }
+    assert_equal [ :job, :job ], [ first, second ].map(&:expiry_method)
     assert_equal [ 1, 2, 3 ], [ first, second, first ].map { |store| store.increment("compteur", 1, expires_in: 1.hour) }
 
     travel 61.minutes do
