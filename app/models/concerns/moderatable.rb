@@ -26,6 +26,10 @@ module Moderatable
     end
   end
 
+  def published?
+    moderated?
+  end
+
   def status
     if moderated?
       :approved

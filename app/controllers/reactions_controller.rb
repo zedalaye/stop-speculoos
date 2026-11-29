@@ -1,0 +1,32 @@
+# Réaction de la personne connectée à une visite ou à un restaurant. PUT et DELETE disent
+# le résultat voulu : un double clic, ou une page ancienne, ne l'inverse pas.
+class ReactionsController < ApplicationController
+  before_action :require_authentication
+  before_action :set_reactable
+
+  def update
+    emoji = text_param(params[:emoji])
+    return head :unprocessable_entity unless Reaction::ALLOWED_EMOJIS.include?(emoji)
+
+    Reaction.set(@reactable, current_user, emoji)
+    respond
+  end
+
+  def destroy
+    Reaction.unset(@reactable, current_user, text_param(params[:emoji]))
+    respond
+  end
+
+  private
+
+  # Introuvable aussi si l'on ne peut pas y réagir.
+  def set_reactable
+    reactables, id = params[:visit_id] ? [ Visit, params[:visit_id] ] : [ Restaurant, params[:restaurant_id] ]
+    @reactable = reactables.visible_to(current_user).find(id)
+    raise ActiveRecord::RecordNotFound unless @reactable.accepts_reaction_from?(current_user)
+  end
+
+  def respond
+    redirect_back_or_to @reactable, status: :see_other
+  end
+end
