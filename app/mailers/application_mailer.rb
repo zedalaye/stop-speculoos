@@ -6,7 +6,7 @@ class ApplicationMailer < ActionMailer::Base
 
   class DeliveryNotConfigured < StandardError; end
 
-  default from: -> { ENV.fetch("MAILER_FROM", "Stop aux Speculoos <no-reply@example.com>") }
+  default from: -> { ENV.fetch("MAILER_FROM") { email_address_with_name("no-reply@example.com", I18n.t("app.name")) } }
   layout "mailer"
 
   before_action :ensure_delivery_configured

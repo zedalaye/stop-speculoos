@@ -23,14 +23,16 @@ class ApplicationMailerTest < ActionMailer::TestCase
   end
 
   test "l'expéditeur vient de MAILER_FROM" do
-    ENV["MAILER_FROM"] = "Stop aux Speculoos <bonjour@exemple.test>"
+    ENV["MAILER_FROM"] = "Expéditeur <bonjour@exemple.test>"
     mail = UserMailer.activation(users(:carole))
     assert_equal [ "bonjour@exemple.test" ], mail.from
-    assert_equal "Stop aux Speculoos <bonjour@exemple.test>", mail[:from].value
+    assert_equal "Expéditeur <bonjour@exemple.test>", mail[:from].value
   end
 
   test "sans MAILER_FROM hors production, expéditeur factice en example.com" do
-    assert_equal [ "no-reply@example.com" ], UserMailer.activation(users(:carole)).from
+    mail = UserMailer.activation(users(:carole))
+    assert_equal [ "no-reply@example.com" ], mail.from
+    assert_equal [ "Un p’tit café\u00a0?" ], mail[:from].display_names
   end
 
   test "en SMTP, une variable manquante bloque l'envoi avec un message explicite" do

@@ -1,127 +1,30 @@
-<div class="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-8 md:p-12">
-  <h1 class="text-4xl md:text-5xl font-bold text-indigo-600 mb-6 text-center">
-    <%= t('manifesto.title') %>
-  </h1>
+<% content_for :theme, "kermesse" %>
+<div class="max-w-2xl mx-auto space-y-8">
+  <article class="box space-y-5 text-lg">
+    <header class="space-y-2 text-center">
+      <h1 class="title text-4xl sm:text-5xl"><%= t("app.name") %></h1>
+      <p class="text-xl font-extrabold text-balance"><%= t("app.tagline") %></p>
+    </header>
 
-  <h2 class="text-2xl text-gray-700 mb-8 text-center font-medium">
-    <%= t('manifesto.subtitle') %>
-  </h2>
+    <p><%= t("manifesto.intro") %></p>
 
-  <div class="prose prose-lg max-w-none">
-    <% if I18n.locale == :fr %>
-      <!-- Version française -->
-      <section class="mb-8">
-        <h3 class="text-2xl font-semibold text-gray-900 mb-4">Le Constat</h3>
-        <p class="text-gray-700 mb-4">
-          Trop souvent, après un bon repas au restaurant, le café arrive accompagné d'un speculoos industriel.
-          Toujours le même. Sans surprise. Sans attention.
-        </p>
-        <p class="text-gray-700 mb-4">
-          Nous ne sommes pas contre les speculoos en soi. Nous sommes contre cette standardisation qui dévalue
-          l'expérience. Un café à 3€, 4€, parfois 5€, mérite mieux qu'une biscuit acheté en gros et distribué
-          sans réflexion.
-        </p>
-      </section>
-
-      <section class="mb-8">
-        <h3 class="text-2xl font-semibold text-gray-900 mb-4">Notre Vision</h3>
-        <p class="text-gray-700 mb-4">
-          Un café servi avec attention. Un carré de chocolat de qualité. Une petite madeleine maison.
-          Un cantucci. Ou même rien du tout, mais assumé.
-        </p>
-        <p class="text-gray-700 mb-4">
-          L'accompagnement du café est une opportunité pour le restaurant de montrer son attention aux détails,
-          sa personnalité, son identité culinaire.
-        </p>
-      </section>
-
-      <section class="mb-8">
-        <h3 class="text-2xl font-semibold text-gray-900 mb-4">L'Engagement</h3>
-        <p class="text-gray-700 mb-4">
-          En rejoignant ce mouvement, je m'engage à :
-        </p>
-        <ul class="list-disc list-inside text-gray-700 space-y-2 mb-4">
-          <li>Retirer une étoile dans mes avis si le café était servi avec un speculoos industriel</li>
-          <li>Ajouter une étoile si le café était accompagné d'une alternative réfléchie ou faite maison</li>
-          <li>Partager mes expériences sur cette plateforme pour aider la communauté</li>
-          <li>Rester bienveillant et constructif dans mes commentaires</li>
-        </ul>
-        <p class="text-gray-700 mb-4">
-          Ce n'est pas une guerre contre les restaurants. C'est une invitation à faire mieux.
-        </p>
-      </section>
-
-      <section class="mb-8 bg-indigo-50 p-6 rounded-lg">
-        <h3 class="text-2xl font-semibold text-indigo-900 mb-4">Le Ton</h3>
-        <p class="text-indigo-800 mb-4">
-          Notre mouvement est léger et positif. Nous ne cherchons pas à boycotter ou à nuire.
-          Nous voulons simplement encourager une meilleure expérience pour tout le monde.
-        </p>
-        <p class="text-indigo-800">
-          Restons respectueux, gardons le sourire, et célébrons les restaurants qui font l'effort.
-        </p>
-      </section>
-
-    <% else %>
-      <!-- English version -->
-      <section class="mb-8">
-        <h3 class="text-2xl font-semibold text-gray-900 mb-4">The Reality</h3>
-        <p class="text-gray-700 mb-4">
-          Too often, after a good meal at a restaurant, coffee arrives with an industrial speculoos cookie.
-          Always the same. No surprise. No attention to detail.
-        </p>
-        <p class="text-gray-700 mb-4">
-          We're not against speculoos per se. We're against this standardization that devalues the experience.
-          A €3, €4, sometimes €5 coffee deserves better than a bulk-bought biscuit distributed without thought.
-        </p>
-      </section>
-
-      <section class="mb-8">
-        <h3 class="text-2xl font-semibold text-gray-900 mb-4">Our Vision</h3>
-        <p class="text-gray-700 mb-4">
-          Coffee served with care. A quality chocolate square. A homemade madeleine. A cantucci.
-          Or even nothing at all, but intentional.
-        </p>
-        <p class="text-gray-700 mb-4">
-          The coffee accompaniment is an opportunity for the restaurant to show attention to detail,
-          personality, and culinary identity.
-        </p>
-      </section>
-
-      <section class="mb-8">
-        <h3 class="text-2xl font-semibold text-gray-900 mb-4">The Commitment</h3>
-        <p class="text-gray-700 mb-4">
-          By joining this movement, I commit to:
-        </p>
-        <ul class="list-disc list-inside text-gray-700 space-y-2 mb-4">
-          <li>Remove one star from my reviews if coffee was served with industrial speculoos</li>
-          <li>Add one star if coffee came with a thoughtful or homemade alternative</li>
-          <li>Share my experiences on this platform to help the community</li>
-          <li>Remain kind and constructive in my comments</li>
-        </ul>
-        <p class="text-gray-700 mb-4">
-          This isn't a war against restaurants. It's an invitation to do better.
-        </p>
-      </section>
-
-      <section class="mb-8 bg-indigo-50 p-6 rounded-lg">
-        <h3 class="text-2xl font-semibold text-indigo-900 mb-4">The Tone</h3>
-        <p class="text-indigo-800 mb-4">
-          Our movement is light and positive. We're not seeking to boycott or harm.
-          We simply want to encourage a better experience for everyone.
-        </p>
-        <p class="text-indigo-800">
-          Let's stay respectful, keep smiling, and celebrate restaurants that make the effort.
-        </p>
-      </section>
+    <% %w[look teams promise restaurants].each do |point| %>
+      <p id="manifesto-<%= point %>" class="border-t-2 border-dashed border-ink/30 pt-5">
+        <%= t("manifesto.point_html", title: t("manifesto.points.#{point}.title"), text: t("manifesto.points.#{point}.text")) %>
+      </p>
     <% end %>
+  </article>
 
-    <div class="text-center mt-12">
-      <% if user_signed_in? %>
-        <%= link_to t('nav.home'), root_path, class: "bg-indigo-600 text-white px-8 py-3 rounded-md font-medium text-lg hover:bg-indigo-700 inline-block" %>
-      <% else %>
-        <%= link_to t('auth.sign_up'), sign_up_path, class: "bg-indigo-600 text-white px-8 py-3 rounded-md font-medium text-lg hover:bg-indigo-700 inline-block" %>
-      <% end %>
-    </div>
-  </div>
+  <aside id="manifesto-no-hot-drink" class="box bg-sun -rotate-[0.5deg]" aria-labelledby="no-hot-drink-title">
+    <h2 id="no-hot-drink-title" class="title text-2xl mb-1"><%= t("manifesto.no_hot_drink.title") %></h2>
+    <p class="font-bold"><%= t("manifesto.no_hot_drink.text") %></p>
+  </aside>
+
+  <p class="text-center">
+    <% if user_signed_in? %>
+      <%= link_to t("nav.home"), root_path, class: "btn" %>
+    <% else %>
+      <%= link_to t("auth.sign_up"), sign_up_path, class: "btn" %>
+    <% end %>
+  </p>
 </div>

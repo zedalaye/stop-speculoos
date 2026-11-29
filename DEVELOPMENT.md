@@ -1,15 +1,15 @@
-# Stop aux Speculoos - Documentation de Développement
+# Un p’tit café ? - Documentation de Développement
 
 ## Vue d'ensemble du projet
 
-"Stop aux Speculoos" est un mouvement ludique contre les speculoos industriels servis avec le café dans les restaurants. Le site permet aux utilisateurs de :
+« Un p’tit café ? » (accroche : « Le match de la fin de repas ») note la fin du repas au restaurant, avec deux équipes : Stop veut être surprise, Love veut son speculoos. Le dépôt, la base et le module Rails gardent le nom StopSpeculoos. Le site permet aux utilisateurs de :
 
 - Choisir une équipe (Stop ou Love) et noter le soin reçu dans un restaurant
 - Visualiser une carte interactive des restaurants, avec l'équipe qui a l'avantage
-- S'engager via un manifeste à ajuster leurs notes sur les sites d'avis
+- Lire le manifeste : on met en avant ce qui est bien fait, sans retirer d'étoile à personne
 - Partager des photos et commentaires de leurs visites
 
-**Ton du projet:** Sérieux mais léger, aucun militantisme agressif. Focus sur la qualité de l'expérience café.
+**Ton du projet:** Sérieux mais léger, aucun militantisme agressif. Focus sur la qualité de la boisson chaude de fin de repas et du soin reçu.
 
 ## Stack Technique
 
@@ -282,7 +282,7 @@ configuration reste celle d'Action Mailer.
 
 Variables à définir dans Hatchbox :
 - `RESEND_API_KEY` : clé API Resend (accès « Sending access » limité au domaine d'envoi)
-- `MAILER_FROM` : expéditeur, sur le domaine vérifié dans Resend (ex. `Stop aux Speculoos <bonjour@mail.exemple.fr>`)
+- `MAILER_FROM` : expéditeur, sur le domaine vérifié dans Resend (ex. `Un p’tit café ? <bonjour@mail.exemple.fr>`)
 - `APP_HOST` : domaine de l'application, pour les liens dans les e-mails
 
 S'il en manque une, l'application démarre quand même (et `assets:precompile`
@@ -383,25 +383,30 @@ port: 5432
 2. **Système de Visites**
    - Pagination des listes de visites
 
-3. **Page Manifeste**
-   - Controller Pages
-   - Vue manifesto avec contenu statique HTML
-   - Mise en page Tailwind
-
-4. **Système de Modération**
+3. **Système de Modération**
    - API d'IA pour modération auto (OpenAI/Claude)
 
-5. **Cache & Performance**
+4. **Cache & Performance**
    - Cache des notes (`Match.for`)
    - Fragment caching pour la carte
    - Optimisation des requêtes N+1
 
-6. **Mobile & UX**
+5. **Mobile & UX**
    - Tests responsive sur mobile
    - Touch-friendly pour la carte
    - PWA configuration (optionnel)
 
 ## Décisions Techniques Importantes
+
+### Nom affiché et textes
+- Le nom vient de la clé `app.name` (même valeur dans `fr.yml` et `en.yml`), l'accroche de
+  `app.tagline` : ne pas les recopier ailleurs. Apostrophe typographique (’) et espace
+  insécable avant le « ? ».
+- Le « ? » fait partie du nom : dans une phrase, mettre le nom entre guillemets, sans
+  doubler la ponctuation ; dans un objet d'e-mail, le mettre en tête.
+- En français, on tutoie le visiteur partout. Seule exception : « On est content de vous
+  servir. », la maison qui parle à ses clients. `test/config/wording_test.rb` le vérifie,
+  et refuse l'ancien nom du produit.
 
 ### Pourquoi authentification maison plutôt que Devise?
 - Rails 8 fournit `generate_token_for` qui simplifie énormément
@@ -468,7 +473,7 @@ Assurez-vous de configurer ces variables sur votre plateforme de déploiement (H
 ```bash
 # E-mails (Resend, voir la section Emails)
 RESEND_API_KEY=...
-MAILER_FROM="Stop aux Speculoos <bonjour@mail.votre-domaine>"
+MAILER_FROM="Un p’tit café ? <bonjour@mail.votre-domaine>"
 
 # Domaine de l'application (seul domaine servi)
 APP_HOST=votre-domaine

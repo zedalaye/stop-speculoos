@@ -314,8 +314,12 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   test "grand match en tête de l'accueil, sans compte, dans les deux langues" do
     get root_path
     assert_response :success
-    assert_select "main > div > #grand-match:first-child"
-    assert_select "#grand-match ~ div h1", "Stop aux Speculoos"
+    # Affiché en premier, mais après le titre de la page dans le HTML (h1 puis h2).
+    assert_select "main > div.flex.flex-col > div.order-first > #grand-match"
+    assert_select "main h1", count: 1, text: "Un p’tit café\u00a0?"
+    assert_equal %w[h1 h2], css_select("main h1, main h2").first(2).map(&:name)
+    assert_equal "Le grand match", css_select("main h2").first.text
+    assert_select "main h1 + p", "Le match de la fin de repas."
     assert_select "#grand-match h2", "Le grand match"
     assert_select "#grand-match p", "Toutes les tasses, tous les restaurants."
     assert_select "#grand-match h2 ~ p, #grand-match p.grand-match-label ~ svg.scene[aria-hidden=true] ~ #grand-match-scores"

@@ -57,7 +57,7 @@ class VisitPhotosTest < ActiveSupport::TestCase
       assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
         refused = new_visit
         assert_not refused.submit(new_photos: [ upload, upload ])
-        assert_equal [ "Photos dépassent la limite de 3 par compte : supprimez-en d'anciennes" ], refused.errors.full_messages
+        assert_equal [ "Photos dépassent la limite de 3 par compte : supprimes-en d'anciennes" ], refused.errors.full_messages
       end
       accepted = new_visit
       assert accepted.submit(new_photos: [ upload ])

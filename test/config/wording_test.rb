@@ -1,0 +1,107 @@
+require "test_helper"
+
+# Textes affichés : le visiteur est tutoyé, et le produit n'a qu'un nom, écrit une fois.
+class WordingTest < ActionDispatch::IntegrationTest
+  NAME = "Un p’tit café ?".freeze
+
+  # La maison qui parle à ses clients, pas le site au visiteur.
+  QUOTED_VOUS = { "visits.questions.welcome.statement" => "On est content de vous servir." }.freeze
+  VOUS = /\b(?:vous|votre|vos|vôtres?)\b/i
+
+  # Les verbes en -ez (« Cliquez ») vouvoient sans pronom. Le slogan de l'équipe Stop,
+  # qui s'adresse au restaurant, ne change pas.
+  VOUS_VERB = /\b(?!(?:chez|assez|nez|rez)\b)\p{L}+ez\b/i
+  STOP_SLOGAN = { "teams.slogans.stop" => "« Surprenez-moi ! »" }.freeze
+
+  # « Stop aux Speculoos », « Stop Speculoos », « StopSpeculoos », « Stop the Speculoos ».
+  # L'équipe Stop et le speculoos, séparément, restent.
+  OLD_NAME = /stop(?:[[:space:]_-]|&nbsp;)*(?:(?:aux?|the|les?)(?:[[:space:]_-]|&nbsp;)+)?sp[eé]c?ulo+s/i
+
+  # Tout ce qui peut s'afficher ou partir par e-mail.
+  SHOWN_FILES = "{app/{views,mailers,helpers,controllers,models,jobs,javascript},public}/**/*.{rb,erb,js,html,json,svg,txt}".freeze
+
+  test "fr.yml tutoie le visiteur partout : « vous » seulement dans la citation" do
+    texts = translations(:fr)
+    assert_operator texts.size, :>, 200
+    QUOTED_VOUS.each { |key, text| assert_equal text, texts[key] }
+
+    assert_empty texts.except(*QUOTED_VOUS.keys).select { |_, text| text.match?(VOUS) }
+  end
+
+  test "fr.yml : aucun verbe au vouvoiement" do
+    texts = translations(:fr)
+    STOP_SLOGAN.each { |key, text| assert_equal text, texts[key] }
+
+    assert_empty texts.except(*STOP_SLOGAN.keys).select { |_, text| text.match?(VOUS_VERB) }
+  end
+
+  test "la détection du vouvoiement" do
+    [ "Vous êtes connecté", "votre compte", "Vos visites", "Connectez-vous" ].each { |text| assert_match VOUS, text }
+    [ "Cliquez ici", "choisissez-les", "Réessayez plus tard." ].each { |text| assert_match VOUS_VERB, text }
+    [ "Tu es connecté", "chez toi", "assez bon", "Choisis ton équipe" ].each do |text|
+      assert_no_match VOUS, text
+      assert_no_match VOUS_VERB, text
+    end
+  end
+
+  test "l'ancien nom du produit n'est plus dans les vues, les e-mails ni les traductions" do
+    files = Rails.root.glob(SHOWN_FILES)
+    assert_includes files, Rails.root.join("app/views/pwa/manifest.json.erb")
+    found = files.select { |file| file.read.match?(OLD_NAME) }
+    assert_empty found.map { |file| file.relative_path_from(Rails.root).to_s }
+
+    %i[fr en].each do |locale|
+      assert_empty translations(locale).select { |_, text| text.match?(OLD_NAME) }.keys, locale
+    end
+  end
+
+  test "la détection de l'ancien nom" do
+    [ "Stop aux Speculoos", "Stop Speculoos", "StopSpeculoos", "Stop the Speculoos", "stop-speculoos", "Stop aux speculoos" ].each do |text|
+      assert_match OLD_NAME, text
+    end
+    [ "Équipe Stop", "Stop veut être surprise. Love veut son speculoos.", "Touche pas à mon speculoos !" ].each do |text|
+      assert_no_match OLD_NAME, text
+    end
+  end
+
+  test "le nom est écrit dans la seule clé app.name, la même dans les deux langues" do
+    %i[fr en].each do |locale|
+      assert_equal NAME, I18n.t("app.name", locale: locale)
+      assert_equal [ "app.name" ], translations(locale).select { |_, text| text.match?(/p.tit[[:space:]]caf/i) }.keys, locale
+    end
+    assert_empty Rails.root.glob(SHOWN_FILES).select { |file| file.read.match?(/p.tit[[:space:]]caf/i) }
+  end
+
+  test "titre, métadonnées et navigation reprennent le nom" do
+    get root_path
+    assert_select "title", NAME
+    assert_select "meta[name=application-name][content=?]", NAME
+    assert_select "nav .title", NAME
+    assert_no_match OLD_NAME, response.body
+
+    get sign_in_path, headers: { "Accept-Language" => "en" }
+    assert_select "title", NAME
+    assert_select "nav .title", NAME
+  end
+
+  test "manifeste PWA : le nom et l'accroche, en JSON sans entité HTML" do
+    { fr: "Le match de la fin de repas.", en: "The end-of-meal match." }.each do |locale, tagline|
+      json = I18n.with_locale(locale) { ApplicationController.render(template: "pwa/manifest", formats: :json, layout: false) }
+      assert_equal [ NAME, tagline ], JSON.parse(json).values_at("name", "description")
+    end
+  end
+
+  private
+
+  # Clé complète => texte, lu dans le fichier de la langue.
+  def translations(locale)
+    flatten(YAML.load_file(Rails.root.join("config/locales/#{locale}.yml")).fetch(locale.to_s))
+  end
+
+  def flatten(tree, prefix = nil)
+    tree.each_with_object({}) do |(key, value), texts|
+      path = [ prefix, key ].compact.join(".")
+      value.is_a?(Hash) ? texts.merge!(flatten(value, path)) : texts[path] = value.to_s
+    end
+  end
+end

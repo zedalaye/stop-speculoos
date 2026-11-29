@@ -17,7 +17,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to root_path
     assert_not User.find_by!(email: "dora@example.com").activated?
-    assert_equal I18n.t("user_mailer.activation.subject"), last_mail.subject
+    assert_equal I18n.t("user_mailer.activation.subject", app: I18n.t("app.name")), last_mail.subject
     assert_nil signed_in_user
   end
 
@@ -26,7 +26,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
       assert_emails(1) { sign_up " Carole@Example.com " }
     end
     assert_equal [ "carole@example.com" ], last_mail.to
-    assert_equal I18n.t("user_mailer.activation.subject"), last_mail.subject
+    assert_equal I18n.t("user_mailer.activation.subject", app: I18n.t("app.name")), last_mail.subject
   end
 
   test "adresse d'un compte activé : e-mail d'information, compte inchangé" do
@@ -35,7 +35,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
         assert_emails(1) { sign_up "alice@example.com" }
       end
     end
-    assert_equal I18n.t("user_mailer.already_registered.subject"), last_mail.subject
+    assert_equal I18n.t("user_mailer.already_registered.subject", app: I18n.t("app.name")), last_mail.subject
     assert_no_match %r{/activate}, last_mail.to_s
   end
 
