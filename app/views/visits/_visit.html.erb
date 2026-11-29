@@ -1,4 +1,4 @@
-<%# Contenu d'une visite, sans photo. Le commentaire est échappé. %>
+<%# Contenu d'une visite. Le commentaire est échappé. %>
 <div id="<%= dom_id(visit) %>" class="border border-gray-200 rounded-lg p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <%= visit_speculoos_badge(visit) %>
@@ -8,5 +8,15 @@
   </div>
   <% if visit.comment.present? %>
     <p class="mt-4 text-gray-700 whitespace-pre-line break-words"><%= visit.comment %></p>
+  <% end %>
+  <% photos = visit.ordered_photos %>
+  <% if photos.any? %>
+    <ul class="mt-4 flex flex-wrap gap-4">
+      <% photos.each.with_index(1) do |photo, number| %>
+        <li>
+          <%= link_to visit_photo_thumb(photo, number), visit_photo_path(visit, photo, :medium), data: { turbo: false } %>
+        </li>
+      <% end %>
+    </ul>
   <% end %>
 </div>

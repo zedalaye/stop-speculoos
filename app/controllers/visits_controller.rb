@@ -10,7 +10,7 @@ class VisitsController < ApplicationController
 
   # « Mes visites », quel que soit leur état.
   def index
-    @visits = current_user.visits.recent.includes(:restaurant, :user, :photos_attachments)
+    @visits = current_user.visits.recent.includes(:restaurant, :user, photos_attachments: :blob)
   end
 
   def show

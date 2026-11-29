@@ -29,6 +29,10 @@ class Visit < ApplicationRecord
     moderated.where(restaurant_id: Restaurant.published.select(:id))
   end
 
+  def published?
+    moderated? && restaurant.moderated?
+  end
+
   def self.photo_variants
     reflect_on_attachment(:photos).named_variants
   end

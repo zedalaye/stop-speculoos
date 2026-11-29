@@ -67,6 +67,7 @@ fr:
     too_many: "Vous avez ajouté trop de visites en peu de temps. Réessayez plus tard."
     too_many_changes: "Vous avez modifié vos visites trop souvent en peu de temps. Réessayez plus tard."
     photos:
+      alt: "Photo %{number} de la visite"
       add: "Ajouter des photos (facultatif)"
       current: "Photos de la visite"
       remove: "Supprimer cette photo"

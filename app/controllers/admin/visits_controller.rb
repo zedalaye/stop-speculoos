@@ -9,7 +9,7 @@ module Admin
     end
 
     def included_associations
-      [ :user, :restaurant ]
+      [ :user, :restaurant, { photos_attachments: :blob } ]
     end
   end
 end

@@ -120,15 +120,30 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "main", text: /pas encore ajouté de visite/
   end
 
-  test "aucune photo n'est affichée" do
+  test "les photos sont affichées en vignettes, qui mènent à la variante moyenne" do
     require_vips
-    add_photos(@approved)
+    first, second = add_photos(@approved, 2)
     sign_in_as users(:alice)
     [ visit_path(@approved), visits_path, restaurant_path(@approved.restaurant) ].each do |path|
       get path
-      assert_response :success
-      assert_select "main img", count: 0
+      assert_equal [ first, second ].map { |photo| visit_photo_path(@approved, photo, :thumb) }, css_select("#visit_#{@approved.id} img").pluck("src")
+      assert_select "a[href=?] img[alt='Photo 1 de la visite'][width='20'][height='10']", visit_photo_path(@approved, first, :medium)
+      assert_no_match(%r{/rails/active_storage}, response.body)
     end
+    get edit_visit_path(@approved)
+    assert_select "#current-photos img", count: 2
+  end
+
+  test "les photos des listes sont chargées en une fois" do
+    require_vips
+    add_photos(@approved)
+    sign_in_as users(:alice)
+    get visits_path
+    paths = [ visits_path, restaurant_path(@approved.restaurant) ]
+    before = paths.map { |path| queries { get path } }
+    add_photos(@approved, 3)
+    add_photos(visits(:petit_cafe_bob), 2)
+    assert_equal before, paths.map { |path| queries { get path } }
   end
 
   # Création
@@ -523,6 +538,13 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   def visit_params
     { has_speculoos: "false", comment: "Un carré de chocolat" }
+  end
+
+  def queries(&block)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+    count
   end
 
   def unchanged

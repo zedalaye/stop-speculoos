@@ -28,11 +28,12 @@ module SignInHelper
 end
 
 module RateLimitHelper
-  # L'environnement de test n'a pas de cache : on compte dans un cache en mémoire.
-  def with_rate_limit_store
+  # L'environnement de test n'a pas de cache : on compte dans un cache en mémoire. Chaque
+  # requête compte pour step, pour atteindre vite les grandes limites.
+  def with_rate_limit_store(step: 1)
     memory = ActiveSupport::Cache::MemoryStore.new
     store = ApplicationController.cache_store
-    store.define_singleton_method(:increment) { |*args, **options| memory.increment(*args, **options) }
+    store.define_singleton_method(:increment) { |key, amount, **options| memory.increment(key, amount * step, **options) }
     yield
   ensure
     store.singleton_class.remove_method(:increment)

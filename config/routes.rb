@@ -29,6 +29,9 @@ Rails.application.routes.draw do
     resources :reactions, only: [ :create, :destroy ]
   end
 
+  # Photos : uniquement des variantes, selon Visit.visible_to
+  get "visits/:visit_id/photos/:id/:variant", to: "visit_photos#show", as: :visit_photo, constraints: { variant: /thumb|medium/ }
+
   # Modération des visites et des restaurants, réservée aux admins
   namespace :admin do
     resources :visits, :restaurants, only: :index do

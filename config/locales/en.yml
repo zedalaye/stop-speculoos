@@ -67,6 +67,7 @@ en:
     too_many: "You have added too many visits in a short time. Please try again later."
     too_many_changes: "You have changed your visits too often in a short time. Try again later."
     photos:
+      alt: "Photo %{number} of the visit"
       add: "Add photos (optional)"
       current: "Photos of this visit"
       remove: "Delete this photo"
