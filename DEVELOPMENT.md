@@ -80,7 +80,7 @@ d'inscription (`PurgeUnactivatedAccountsJob`), sauf s'ils ont du contenu.
 
 Ajout d'un restaurant ou d'une visite : 10 par heure et par compte ; modification d'une
 visite : 20. Signalement d'une photo : 10 par heure et par réseau. Affichage des photos :
-600 par minute et par réseau.
+600 par minute et par réseau. Réactions : 30 par minute et par compte.
 
 Un réseau est une adresse IPv4 ou un /64 IPv6. Les compteurs sont dans `Rails.cache` :
 Solid Cache en production, en base et donc partagé entre processus. L'adresse du client
@@ -178,6 +178,12 @@ au cache de cinq minutes près.
 
 **Contraintes:**
 - Un user ne peut réagir qu'une fois par item (unique index)
+- `Reaction.set` ajoute ou remplace en une instruction (`upsert`) ; recliquer sur son emoji le retire
+
+**Règles:** comptes connectés, éléments publiés seulement, pas à sa propre visite. Compteurs
+seulement (`Reaction::Tally`), on n'affiche pas qui a réagi. Un élément qui repasse en
+modération garde ses réactions, masquées. Celles d'un élément effacé sans callbacks sont
+purgées chaque jour (`Reaction.orphaned`).
 
 ## Routes Principales
 
@@ -197,7 +203,7 @@ au cache de cinq minutes près.
 ### Application (à créer)
 - `GET /` → Restaurants#index (carte + liste)
 - `GET /restaurants/:id` → Restaurants#show (statistiques et visites validées)
-- `resources :restaurants` : index, show, new, create (ni modification ni suppression par le web), avec nested visits et reactions
+- `resources :restaurants` : index, show, new, create (ni modification ni suppression par le web), avec nested visits et reaction
 - `GET|POST /restaurants/:id/visits…` → Visits#new, create (comptes connectés, 10 créations par heure et par personne)
 - `GET /visits` → Visits#index (« mes visites »)
 - `GET /visits/:id` → Visits#show (visite validée, ou la sienne, ou admin)
@@ -205,6 +211,7 @@ au cache de cinq minutes près.
 - `GET /admin/visits` → Admin::Visits#index (file de modération, admins seulement)
 - `PATCH /admin/visits/:id/approve` et `/reject` → décision de l'admin
 - `/admin/restaurants` : mêmes actions pour les restaurants
+- `PUT|DELETE /visits/:visit_id/reaction` et `/restaurants/:restaurant_id/reaction` → Reactions#update, destroy
 - `POST /visits/:visit_id/photos/:id/report` → PhotoReports#create
 - `/admin/photos` : photos signalées, `PATCH …/keep`, `DELETE` pour retirer
 - `GET /manifesto` → Pages#manifesto
@@ -324,6 +331,9 @@ port: 5432
    - Liste « mes visites », avec l'état de chacune
    - Photos facultatives, sur S3 en production, signalement et retrait
 
+8. **Réactions**
+   - Six emojis sur les visites et les restaurants publiés, compteurs en Turbo Stream
+
 ### 🚧 À Faire
 
 1. **Restaurants - Fonctionnalités avancées**
@@ -332,26 +342,20 @@ port: 5432
 2. **Système de Visites**
    - Pagination des listes de visites
 
-3. **Réactions Polymorphiques**
-   - Controller Reactions (create, destroy)
-   - Boutons réactions avec emojis
-   - Compteurs de réactions
-   - UI pour afficher qui a réagi
-
-4. **Page Manifeste**
+3. **Page Manifeste**
    - Controller Pages
    - Vue manifesto avec contenu statique HTML
    - Mise en page Tailwind
 
-5. **Système de Modération**
+4. **Système de Modération**
    - API d'IA pour modération auto (OpenAI/Claude)
 
-6. **Cache & Performance**
+5. **Cache & Performance**
    - Cache des calculs de `speculoos_free_percentage`
    - Fragment caching pour la carte
    - Optimisation des requêtes N+1
 
-7. **Mobile & UX**
+6. **Mobile & UX**
    - Tests responsive sur mobile
    - Touch-friendly pour la carte
    - PWA configuration (optionnel)
@@ -609,19 +613,13 @@ config/
 
 ## Prochaines Étapes Recommandées
 
-1. **Système de réactions**
-   - Controller Reactions (create, destroy)
-   - Boutons réactions avec emojis (👍 ❤️ 😄 😮 😢 😡)
-   - Afficher compteurs sur restaurants et visites
-   - UI pour voir qui a réagi
-
-2. **Page manifeste**
+1. **Page manifeste**
    - Controller Pages
    - Vue manifesto avec contenu statique HTML
    - Mise en page Tailwind
    - Appel à l'action pour s'inscrire
 
-3. **Système de modération**
+2. **Système de modération**
    - Interface admin pour valider les restaurants
    - Filtres pour afficher uniquement le contenu modéré
 

@@ -81,6 +81,22 @@ fr:
       approved: "Validée"
       rejected: "Refusée"
 
+  # Réactions aux visites et aux restaurants
+  reactions:
+    title: "Réactions"
+    sign_in: "Se connecter pour réagir"
+    label:
+      zero: "%{emoji}, aucune réaction"
+      one: "%{emoji}, 1 réaction"
+      other: "%{emoji}, %{count} réactions"
+    emojis:
+      thumbs_up: "Pouce levé"
+      heart: "Cœur"
+      laugh: "Rire"
+      surprise: "Surprise"
+      sadness: "Tristesse"
+      anger: "Colère"
+
   # Signalement d'une photo
   photo_reports:
     button: "Signaler cette photo"

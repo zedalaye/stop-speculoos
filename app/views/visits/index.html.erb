@@ -13,7 +13,7 @@
           <% unless visit.restaurant.moderated? %>
             <p class="text-sm text-gray-500"><%= t("visits.restaurant_not_public") %></p>
           <% end %>
-          <%= render "visit", visit: visit %>
+          <%= render "visit", visit: visit, tally: @tally %>
         </article>
       <% end %>
     </div>

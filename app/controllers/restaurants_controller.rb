@@ -28,6 +28,7 @@ class RestaurantsController < ApplicationController
     @restaurant = Restaurant.visible_to(current_user).find(params[:id])
     @statistics = @restaurant.visit_statistics
     @visits = @restaurant.visits.moderated.visible_to(current_user).recent.includes(:user, photos_attachments: :blob)
+    @tally = Reaction::Tally.new([ @restaurant, *@visits ], current_user)
   end
 
   def new

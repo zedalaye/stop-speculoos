@@ -22,11 +22,11 @@ Rails.application.routes.draw do
   # Main application routes
   resources :restaurants, only: [ :index, :show, :new, :create ] do
     resources :visits, only: [ :new, :create ]
-    resources :reactions, only: [ :create, :destroy ]
+    resource :reaction, only: [ :update, :destroy ]
   end
 
   resources :visits, only: [ :show, :index, :edit, :update, :destroy ] do
-    resources :reactions, only: [ :create, :destroy ]
+    resource :reaction, only: [ :update, :destroy ]
   end
 
   # Photos : uniquement des variantes, selon Visit.visible_to

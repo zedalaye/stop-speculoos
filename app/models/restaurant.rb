@@ -1,9 +1,9 @@
 class Restaurant < ApplicationRecord
   include Moderatable
+  include Reactable
 
   belongs_to :user, optional: true # auteur ; inconnu pour les plus anciens
   has_many :visits, dependent: :destroy
-  has_many :reactions, as: :reactable, dependent: :destroy
 
   validates :name, presence: true, length: { minimum: 2, maximum: 100 }
   validates :address, presence: true, length: { maximum: 255 }

@@ -1,9 +1,9 @@
 class Visit < ApplicationRecord
   include Moderatable
+  include Reactable
 
   belongs_to :user
   belongs_to :restaurant
-  has_many :reactions, as: :reactable, dependent: :destroy
 
   MAX_PHOTOS = 5
   MAX_PHOTOS_PER_USER = 100
@@ -33,6 +33,11 @@ class Visit < ApplicationRecord
 
   def published?
     moderated? && restaurant.moderated?
+  end
+
+  # Personne ne réagit à sa propre visite.
+  def accepts_reaction_from?(user)
+    super && user != self.user
   end
 
   def self.photo_variants

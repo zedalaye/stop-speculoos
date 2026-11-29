@@ -33,13 +33,15 @@
     <% if current_user&.admin? %>
       <div class="mt-6"><%= render "admin/shared/actions", record: @restaurant %></div>
     <% end %>
+
+    <%= render "reactions/reactions", reactable: @restaurant, tally: @tally %>
   </div>
 
   <% if @visits.any? %>
     <section class="bg-white rounded-lg shadow-md p-8">
       <h2 class="text-2xl font-bold text-gray-900 mb-6"><%= t("visits.title") %></h2>
       <div id="visits-list" class="space-y-4">
-        <%= render partial: "visits/visit", collection: @visits %>
+        <%= render partial: "visits/visit", collection: @visits, locals: { tally: @tally } %>
       </div>
     </section>
   <% end %>
