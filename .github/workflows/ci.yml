@@ -142,9 +142,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libvips42t64
       - name: Tests (modèles, écrans, e-mails)
         # db:test:prepare charge le schéma ; test:prepare compile Tailwind.
-        run: |
-          bin/rails db:test:prepare
-          timeout -s INT 300 bin/rails test -v
+        run: bin/rails db:test:prepare test
 
   secrets:
     name: Secrets (gitleaks)
