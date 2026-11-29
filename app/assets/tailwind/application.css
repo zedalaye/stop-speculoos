@@ -87,8 +87,6 @@
   .adv-love { background: var(--color-love); }
   .adv-draw { background: var(--color-sun); }
 
-  .team-score { display: flex; align-items: center; gap: 0.35rem; border: 2px solid var(--color-ink); border-radius: 999px; padding: 0.1rem 0.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .team-score .icon { width: 1.1rem; height: 1.1rem; flex-shrink: 0; }
   .team-panel { min-width: 0; border: 3px solid var(--color-ink); border-radius: 14px; padding: 0.75rem; }
   .team-panel .icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
   .team-stop { background: var(--color-stop); color: #fff; }

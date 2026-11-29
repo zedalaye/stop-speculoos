@@ -39,7 +39,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
     petit_cafe = markers.fetch("Le Petit Café")
     assert_equal %w[address id latitude longitude match name], petit_cafe.keys.sort
-    assert_equal({ "advantage" => nil, "label" => "Le match n'a pas commencé. Donne le coup d'envoi !", "scores" => [] }, petit_cafe["match"])
+    assert_equal({ "advantage" => nil, "label" => "Le match n'a pas commencé. Donne le coup d'envoi !" }, petit_cafe["match"])
     assert_in_delta 45.767, petit_cafe["latitude"].to_f, 0.0001
     assert_in_delta 4.834, petit_cafe["longitude"].to_f, 0.0001
   end
@@ -221,19 +221,19 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#visits-list", count: 0
   end
 
-  test "carte, liste et fiche donnent le même avantage et les mêmes notes" do
+  test "carte, liste et fiche donnent le même avantage, les notes sur la fiche seule" do
     restaurant = restaurants(:nouveau)
     play(restaurant, love: 3)
-    assert_match_everywhere restaurant, "Le match commence : encore 3 avis Stop.", [ "Love : 1,8/10" ]
+    assert_match_everywhere restaurant, "Le match commence : encore 3 avis Stop.", [ [ "love", "1,8" ] ]
     play(restaurant, stop: 2)
-    assert_match_everywhere restaurant, "Le match commence : encore 1 avis Stop.", [ "Love : 1,8/10" ]
+    assert_match_everywhere restaurant, "Le match commence : encore 1 avis Stop.", [ [ "love", "1,8" ] ]
     play(restaurant, stop: 1)
-    assert_match_everywhere restaurant, "Avantage Stop", [ "Stop : 4,8/10", "Love : 1,8/10" ]
-    assert_match_everywhere restaurant, "Advantage Stop", [ "Stop: 4.8/10", "Love: 1.8/10" ], "en"
+    assert_match_everywhere restaurant, "Avantage Stop", [ [ "stop", "4,8" ], [ "love", "1,8" ] ]
+    assert_match_everywhere restaurant, "Advantage Stop", [ [ "stop", "4.8" ], [ "love", "1.8" ] ], "en"
     play(restaurant, love: 3, accompaniment: "speculoos")
-    assert_match_everywhere restaurant, "Match nul", [ "Stop : 4,8/10", "Love : 4,8/10" ]
+    assert_match_everywhere restaurant, "Match nul", [ [ "stop", "4,8" ], [ "love", "4,8" ] ]
     play(restaurant, love: 1, accompaniment: "speculoos", enthusiasm: 0, welcome: 0, ending: 0)
-    assert_match_everywhere restaurant, "Match nul", [ "Stop : 4,8/10", "Love : 5,0/10" ]
+    assert_match_everywhere restaurant, "Match nul", [ [ "stop", "4,8" ], [ "love", "5,0" ] ]
   end
 
   test "au début du match, les avis qui manquent aux deux équipes" do
@@ -297,7 +297,6 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#restaurant_#{restaurant.id} p.adv.adv-stop svg[aria-hidden=true]"
     assert_select "#restaurant_#{restaurant.id} p.adv span", "Avantage Stop"
-    assert_select "#restaurant_#{restaurant.id} li.team-score.team-love svg[aria-hidden=true]"
     assert_select "#restaurant_#{restaurants(:petit_cafe).id} p.adv.adv-pending svg"
   end
 
@@ -327,7 +326,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   test "le JSON n'expose ni pseudo ni réponse individuelle" do
     play(restaurants(:bistrot), stop: 3, love: 1)
     get restaurants_path(format: :json)
-    response.parsed_body.each { |restaurant| assert_equal %w[advantage label scores], restaurant["match"].keys }
+    response.parsed_body.each { |restaurant| assert_equal %w[advantage label], restaurant["match"].keys }
     assert_no_match(/username|stop\d|accompaniment|enthusiasm/, response.body)
     User.where.not(username: nil).pluck(:username).each { |username| assert_not_includes response.body, username }
   end
@@ -433,15 +432,17 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # La liste et la carte ne donnent que le libellé ; la fiche ajoute les notes disponibles.
   def assert_match_everywhere(restaurant, label, scores, locale = "fr")
     headers = { "Accept-Language" => locale }
     get restaurants_path(format: :json), headers: headers
     match = response.parsed_body.find { |r| r["id"] == restaurant.id }.fetch("match")
-    assert_equal [ label, scores ], match.values_at("label", "scores")
+    assert_equal %w[advantage label], match.keys
+    assert_equal label, match["label"]
 
     get root_path, headers: headers
-    assert_select "#restaurant_#{restaurant.id} .match p.adv", label
-    assert_equal scores, css_select("#restaurant_#{restaurant.id} .match li").map { |item| item.text.squish }
+    assert_select "#restaurant_#{restaurant.id} .match", text: label
+    assert_no_match %r{/10}, css_select("#restaurant_#{restaurant.id}").text
 
     get restaurant_path(restaurant), headers: headers
     assert_select ".match .match-label", label
@@ -449,7 +450,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
       value = panel.at_css(".score-value")&.text
       [ panel["data-team"], value ] if value
     end
-    assert_equal scores.map { |score| [ score[/\A\w+/].downcase, score[%r{[\d,.]+(?=/10)}] ] }, shown
+    assert_equal scores, shown
   end
 
   def assert_gauge(restaurant, state, label, pull)

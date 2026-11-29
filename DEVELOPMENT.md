@@ -5,7 +5,7 @@
 "Stop aux Speculoos" est un mouvement ludique contre les speculoos industriels servis avec le café dans les restaurants. Le site permet aux utilisateurs de :
 
 - Choisir une équipe (Stop ou Love) et noter le soin reçu dans un restaurant
-- Visualiser une carte interactive des restaurants, avec les notes des deux équipes
+- Visualiser une carte interactive des restaurants, avec l'équipe qui a l'avantage
 - S'engager via un manifeste à ajuster leurs notes sur les sites d'avis
 - Partager des photos et commentaires de leurs visites
 
@@ -194,7 +194,9 @@ au cache de cinq minutes près.
 - **Avantage** : quand les deux notes existent ; match nul si l'écart est inférieur à 0,5.
   Calcul en fractions exactes, l'arrondi à une décimale n'est fait qu'à l'affichage.
 - `Match.for` fait une seule requête pour toute la liste. `MatchesHelper` donne les mêmes textes
-  à la carte (JSON), à la liste et à la fiche. Le JSON n'a ni pseudo ni réponse individuelle.
+  à la carte (JSON), à la liste et à la fiche. Les notes ne se montrent que sur la fiche : la
+  liste et la carte donnent l'avantage seul. Le JSON n'a ni note, ni pseudo, ni réponse
+  individuelle.
 
 ### Reaction
 ```ruby
@@ -345,7 +347,7 @@ port: 5432
    - Controller Restaurants (index, show, new, create)
    - Fiche d'un restaurant : notes des deux équipes, avantage et visites validées
    - Vue index avec carte interactive Leaflet.js
-   - Avantage et notes en texte dans la carte
+   - Avantage en texte dans la carte et la liste
    - API JSON pour chargement dynamique des restaurants
    - Modal de création de restaurant avec Turbo Frame
    - Intégration Google Places API (nouvelle API avec `gmp-place-autocomplete`)

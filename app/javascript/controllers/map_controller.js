@@ -109,15 +109,12 @@ export default class extends Controller {
     }
   }
 
-  // Avantage (icône et libellé) et notes, ou rien si le restaurant n'est pas publié
+  // Avantage (icône et libellé), ou rien si le restaurant n'est pas publié
   matchContent(match) {
     if (!match) return ''
 
     const state = this.stateOf(match)
-    const scores = match.scores.map(line => `<li class="font-bold">${this.escapeHtml(line)}</li>`).join('')
-    return `
-      <p class="adv adv-${state}">${this.iconSvg(state)}<span>${this.escapeHtml(match.label)}</span></p>
-      <ul class="mt-2">${scores}</ul>`
+    return `<p class="adv adv-${state}">${this.iconSvg(state)}<span>${this.escapeHtml(match.label)}</span></p>`
   }
 
   // "stop", "love" ou "draw" ; "pending" tant qu'une note manque ; "hidden" si non publié
