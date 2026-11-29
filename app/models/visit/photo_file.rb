@@ -31,6 +31,9 @@ class Visit::PhotoFile
     Format.new(/\ARIFF.{4}WEBP/mn, :webpload_buffer)
   ].freeze
 
+  # Photo d'iPhone : reconnue pour l'expliquer, mais refusée.
+  HEIC = /\A.{4}ftyp(hei[cxms]|hev[cxms]|mif1|msf1)/mn
+
   # Une image à la fois par processus : une image de 25 mégapixels décodée en mémoire
   # occupe jusqu'à 200 Mo.
   DECODING = Mutex.new
@@ -56,6 +59,8 @@ class Visit::PhotoFile
     bytes = read
     raise Rejected, :invalid_image if bytes.blank?
     raise Rejected, :too_large if bytes.bytesize > MAX_BYTES
+
+    raise Rejected, :heic if HEIC.match?(bytes)
 
     format = FORMATS.find { |candidate| candidate.signature.match?(bytes) }
     raise Rejected, :unsupported_format unless format

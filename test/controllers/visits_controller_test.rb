@@ -226,6 +226,18 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form", text: /choisissez-les à nouveau/
   end
 
+  test "création : une photo HEIC est refusée avec une explication" do
+    require_vips
+    sign_in_as users(:alice)
+    heic = "\0\0\0\x18ftypheic\0\0\0\0mif1heic"
+    { "fr" => /au format HEIC.*« Le plus compatible »/, "en" => /in HEIC format.*"Most Compatible"/ }.each do |locale, message|
+      assert_no_difference "Visit.count" do
+        post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(heic, "IMG_1.HEIC", "image/heic") ]) }, headers: { "Accept-Language" => locale }
+      end
+      assert_select "[role=alert] li", message
+    end
+  end
+
   test "création : visite invalide, les photos ne sont même pas stockées" do
     require_vips
     sign_in_as users(:alice)

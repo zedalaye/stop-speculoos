@@ -1,3 +1,4 @@
+<%# locals: (visit:, photo_actions: false) %>
 <%# Contenu d'une visite. Le commentaire est échappé. %>
 <div id="<%= dom_id(visit) %>" class="border border-gray-200 rounded-lg p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -15,6 +16,9 @@
       <% photos.each.with_index(1) do |photo, number| %>
         <li>
           <%= link_to visit_photo_thumb(photo, number), visit_photo_path(visit, photo, :medium), data: { turbo: false } %>
+          <% if photo_actions %>
+            <%= render "visits/photo_actions", visit: visit, photo: photo %>
+          <% end %>
         </li>
       <% end %>
     </ul>

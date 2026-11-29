@@ -73,12 +73,19 @@ en:
       remove: "Delete this photo"
       help: "At most %{count} photos, JPEG, PNG or WebP, 5 MB each. The location and other information stored in the files are not kept."
       choose_again: "If you had chosen photos, please choose them again."
+      heic: "Photos in HEIC format are not accepted: on iPhone, choose \"Most Compatible\" in Settings › Camera › Formats, or convert them to JPEG."
       too_many: "A visit has at most %{count} photos."
       too_large: "Each photo must be less than 5 MB."
     status:
       pending: "Pending moderation"
       approved: "Approved"
       rejected: "Rejected"
+
+  # Reporting a photo
+  photo_reports:
+    button: "Report this photo"
+    confirm: "Report this photo to the team?"
+    created: "Thank you, the team will review this photo."
 
   # Moderation
   admin:
@@ -118,6 +125,24 @@ en:
       reject:
         button: "Reject"
         done: "Restaurant rejected."
+    photos:
+      title: "Reported photos"
+      tab:
+        zero: "Reported photos"
+        one: "Reported photos (1)"
+        other: "Reported photos (%{count})"
+      pending_count:
+        zero: "No reported photo."
+        one: "1 reported photo"
+        other: "%{count} reported photos"
+      reported_by: "Reported by %{username} on %{date}"
+      anonymous: "someone not signed in"
+      keep:
+        button: "Keep the photo"
+        done: "Photo kept."
+      destroy:
+        button: "Remove the photo"
+        done: "Photo removed."
 
   # Authentication
   auth:
@@ -256,6 +281,7 @@ en:
             photos:
               too_many: "are limited to %{count}"
               quota: "exceed the limit of %{count} per account: delete some older ones"
+              heic: "in HEIC format are not accepted: on iPhone, choose \"Most Compatible\" in Settings › Camera › Formats, or convert them to JPEG"
               too_large: "must be less than 5 MB each"
               too_many_pixels: "must be less than 25 megapixels each"
               unsupported_format: "must be JPEG, PNG or WebP, without animation"

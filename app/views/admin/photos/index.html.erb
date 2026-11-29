@@ -1,0 +1,27 @@
+<% content_for :title, t("admin.photos.title") %>
+<div class="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-8">
+  <%= render "admin/shared/tabs" %>
+  <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= t("admin.photos.title") %></h1>
+  <p id="pending-count" class="text-gray-600 mb-6"><%= t("admin.photos.pending_count", count: PhotoReport.count) %></p>
+
+  <div id="reported-photos" class="space-y-6">
+    <% @reports.each do |report| %>
+      <% photo, visit = report.photo, report.photo.record %>
+      <article id="photo_<%= photo.id %>" class="border border-gray-200 rounded-lg p-6 space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-lg font-semibold text-gray-900"><%= link_to visit.restaurant.name, visit, class: "hover:text-indigo-600" %></h2>
+          <%= status_badge(visit) %>
+        </div>
+        <p class="text-sm text-gray-500"><%= t("visits.by_on", username: visit.user.username, date: l(visit.created_at.to_date, format: :visit)) %></p>
+        <%= link_to visit_photo_thumb(photo, 1), visit_photo_path(visit, photo, :medium), data: { turbo: false } %>
+        <p class="text-sm text-gray-500">
+          <%= t("admin.photos.reported_by", username: report.user&.username || t("admin.photos.anonymous"), date: l(report.created_at.to_date, format: :visit)) %>
+        </p>
+        <div class="flex gap-3">
+          <%= button_to t("admin.photos.keep.button"), keep_admin_photo_path(photo), method: :patch, class: "bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 cursor-pointer" %>
+          <%= button_to t("admin.photos.destroy.button"), admin_photo_path(photo), method: :delete, form: { data: { turbo_confirm: t("common.confirm") } }, class: "bg-red-600 text-white px-4 py-2 rounded-md font-medium hover:bg-red-700 cursor-pointer" %>
+        </div>
+      </article>
+    <% end %>
+  </div>
+</div>

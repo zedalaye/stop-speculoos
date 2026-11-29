@@ -72,6 +72,11 @@ class Visit::PhotoFileTest < ActiveSupport::TestCase
     assert_rejected :invalid_image, ""
   end
 
+  test "reconnaît le HEIC des iPhone, pour l'expliquer" do
+    %w[heic heix mif1].each { |brand| assert_rejected :heic, "\0\0\0\x18ftyp#{brand}\0\0\0\0mif1heic" }
+    assert_rejected :unsupported_format, "\0\0\0\x18ftypavif\0\0\0\0"
+  end
+
   test "refuse une signature d'image sans image derrière" do
     assert_rejected :invalid_image, "\x89PNG\r\n\x1A\n<html></html>".b
     assert_rejected :invalid_image, "\xFF\xD8\xFF\xE0<html></html>".b
