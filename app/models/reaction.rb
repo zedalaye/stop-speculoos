@@ -12,6 +12,12 @@ class Reaction < ApplicationRecord
   validates :emoji, presence: true, inclusion: { in: ALLOWED_EMOJIS }
   validates :user_id, uniqueness: { scope: [ :reactable_type, :reactable_id ] }
 
+  # Visite ou restaurant disparu sans ses réactions : effacé sans callbacks, ou au moment
+  # même où quelqu'un réagissait (config/recurring.yml).
+  scope :orphaned, -> {
+    [ Visit, Restaurant ].map { |model| where(reactable_type: model.polymorphic_name).where.not(reactable_id: model.select(:id)) }.reduce(:or)
+  }
+
   # Ajoute la réaction, ou remplace la précédente. Une seule instruction, sur l'index
   # unique : deux demandes simultanées ne font ni doublon ni erreur.
   def self.set(reactable, user, emoji)

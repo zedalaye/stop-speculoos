@@ -192,6 +192,24 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "30 réactions par minute et par compte" do
+    with_rate_limit_store do
+      freeze_time do
+        sign_in_as users(:alice)
+        30.times { |n| put visit_reaction_path(@visit), params: { emoji: n.even? ? "👍" : "❤️" } }
+        assert_response :see_other
+        delete visit_reaction_path(@visit), params: { emoji: "❤️" }
+        assert_response :too_many_requests
+        assert_equal [ "❤️" ], emojis(@visit)
+        delete sign_out_path
+
+        sign_in_as users(:diane)
+        put visit_reaction_path(@visit), params: { emoji: "👍" }
+        assert_response :see_other
+      end
+    end
+  end
+
   test "pas de réaction à sa propre visite" do
     sign_in_as users(:bob)
     assert_not_reactable visit_reaction_path(@visit)

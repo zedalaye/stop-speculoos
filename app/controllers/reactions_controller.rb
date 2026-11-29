@@ -2,6 +2,9 @@
 # le résultat voulu : un double clic, ou une page ancienne, ne l'inverse pas.
 class ReactionsController < ApplicationController
   before_action :require_authentication
+
+  rate_limit to: 30, within: 1.minute, by: -> { current_user.id }, with: :too_many_requests
+
   before_action :set_reactable
 
   def update

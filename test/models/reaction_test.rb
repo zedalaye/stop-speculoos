@@ -60,6 +60,46 @@ class ReactionTest < ActiveSupport::TestCase
     assert_equal [ users(:diane) ], visit.reactions.map(&:user)
   end
 
+  test "les réactions disparaissent avec le compte, la visite ou le restaurant" do
+    Reaction.set(visits(:bistrot_bob), users(:alice), "👍")
+    assert_difference("Reaction.count", -1) { visits(:bistrot_bob).destroy! }
+    assert_difference("Reaction.count", -2) { restaurants(:petit_cafe).destroy! }
+
+    Reaction.set(visits(:bistrot_alice), users(:bob), "👍") # visite d'Alice
+    Reaction.set(restaurants(:bistrot), users(:alice), "👍") # réaction d'Alice
+    Reaction.set(restaurants(:bistrot), users(:diane), "👍")
+    assert_difference("Reaction.count", -2) { users(:alice).destroy! }
+    assert_equal [ users(:diane) ], Reaction.all.map(&:user)
+  end
+
+  test "orphaned : seulement les réactions à un élément disparu, purgées chaque jour" do
+    assert_empty Reaction.orphaned
+    [ visits(:petit_cafe_alice), restaurants(:nouveau) ].each do |reactable|
+      Reaction.set(reactable, users(:diane), "👍")
+      reactable.delete
+    end
+    assert_difference("Reaction.count", -3) { Reaction.orphaned.delete_all }
+    assert Reaction.exists?(reactions(:alice_pouce_petit_cafe).id)
+
+    tasks = YAML.load_file(Rails.root.join("config/recurring.yml")).fetch("production").values
+    assert_includes tasks.pluck("command"), "Reaction.orphaned.delete_all"
+  end
+
+  test "un compte qui a réagi n'est pas purgé comme jamais activé" do
+    carole = users(:carole)
+    carole.update_columns(updated_at: 1.year.ago)
+    assert_includes User.abandoned, carole
+    Reaction.set(restaurants(:bistrot), carole, "👍")
+    assert_not_includes User.abandoned, carole
+  end
+
+  test "chaque emoji a un libellé dans les deux langues" do
+    assert_equal 6, Reaction::ALLOWED_EMOJIS.size
+    I18n.available_locales.each do |locale|
+      Reaction::EMOJIS.each_value { |name| assert I18n.exists?("reactions.emojis.#{name}", locale), "#{locale} #{name}" }
+    end
+  end
+
   test "on réagit à ce qui est publié, sauf à sa propre visite" do
     visit, restaurant = visits(:petit_cafe_alice), restaurants(:en_attente)
     assert visit.accepts_reaction_from?(users(:bob))

@@ -22,3 +22,6 @@ production:
   purge_orphan_photos:
     class: PurgeOrphanPhotosJob
     schedule: every day at 5am
+  purge_orphaned_reactions:
+    command: "Reaction.orphaned.delete_all"
+    schedule: every day at 5:30am
