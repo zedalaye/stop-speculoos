@@ -26,7 +26,15 @@ class ReactionsController < ApplicationController
     raise ActiveRecord::RecordNotFound unless @reactable.accepts_reaction_from?(current_user)
   end
 
+  # morph : garde le bouton en place, donc le focus au clavier.
   def respond
-    redirect_back_or_to @reactable, status: :see_other
+    respond_to do |format|
+      format.turbo_stream do
+        tally = Reaction::Tally.new(@reactable, current_user)
+        render turbo_stream: turbo_stream.replace(helpers.dom_id(@reactable, :reactions),
+          partial: "reactions/reactions", locals: { reactable: @reactable, tally: tally }, method: :morph)
+      end
+      format.html { redirect_back_or_to @reactable, status: :see_other }
+    end
   end
 end

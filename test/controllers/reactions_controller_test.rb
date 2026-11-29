@@ -34,6 +34,74 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Turbo Stream : seuls les boutons de l'élément sont remplacés, par fusion" do
+    sign_in_as users(:alice)
+    put visit_reaction_path(@visit), params: { emoji: "😮" }, as: :turbo_stream
+    assert_response :success
+    assert_equal "text/vnd.turbo-stream.html", response.media_type
+    assert_select "turbo-stream", count: 1
+    assert_select "turbo-stream[action=replace][method=morph][target=reactions_visit_#{@visit.id}] #reactions_visit_#{@visit.id}"
+    assert_select "#reaction_surprise_visit_#{@visit.id}[aria-pressed=true][aria-label='Surprise, 1 réaction']"
+
+    delete visit_reaction_path(@visit), params: { emoji: "😮" }, as: :turbo_stream
+    assert_select "#reaction_surprise_visit_#{@visit.id}[aria-pressed=false][aria-label='Surprise, aucune réaction']"
+  end
+
+  test "boutons : un formulaire par emoji, état et libellé accessibles, dans les deux langues" do
+    Reaction.set(@visit, users(:alice), "❤️")
+    Reaction.set(@visit, users(:diane), "❤️")
+    sign_in_as users(:alice)
+    { "fr" => [ "Réactions", "Cœur, 2 réactions", "Colère, aucune réaction" ], "en" => [ "Reactions", "Heart, 2 reactions", "Anger, no reaction" ] }.each do |locale, (group, heart, anger)|
+      [ visit_path(@visit), restaurant_path(@restaurant) ].each do |path|
+        get path, headers: { "Accept-Language" => locale }
+        assert_no_match(/translation[ _]missing/i, response.body)
+        assert_select "#reactions_visit_#{@visit.id}[role=group][aria-label='#{group}']" do
+          assert_select "form button[type=submit]", count: 6
+          assert_select "button[aria-pressed=true]", count: 1
+          assert_select "form[action='#{visit_reaction_path(@visit)}']:has(input[name=_method][value=delete]) button[aria-pressed=true][aria-label='#{heart}']"
+          assert_select "form:has(input[name=_method][value=put]):has(input[name=emoji][value='😡']) button[aria-pressed=false][aria-label='#{anger}']"
+        end
+      end
+    end
+    assert_select "#reactions_restaurant_#{@restaurant.id} button", count: 6
+  end
+
+  test "sans compte, ou pour l'auteur de la visite : compteurs sans bouton" do
+    Reaction.set(@visit, users(:alice), "❤️")
+    get visit_path(@visit)
+    assert_select "#reactions_visit_#{@visit.id}" do
+      assert_select "button", count: 0
+      assert_select "[role=img]", count: 1
+      assert_select "[role=img][aria-label='Cœur, 1 réaction']"
+      assert_select "a[href=?]", sign_in_path
+    end
+
+    sign_in_as users(:bob)
+    [ visit_path(@visit), visits_path ].each do |path|
+      get path
+      assert_select "#reactions_visit_#{@visit.id} button", count: 0
+      assert_select "#reactions_visit_#{@visit.id} [aria-label='Cœur, 1 réaction']"
+      assert_select "#reactions_visit_#{@visit.id} a", count: 0
+    end
+
+    Reaction.delete_all
+    get visit_path(@visit)
+    assert_select "#reactions_visit_#{@visit.id}", count: 0
+  end
+
+  test "le nombre de requêtes ne dépend ni des visites ni des réactions" do
+    sign_in_as users(:alice)
+    paths = [ restaurant_path(@restaurant), visits_path ]
+    paths.each { |path| get path }
+    before = paths.map { |path| queries { get path } }
+
+    [ users(:alice), users(:bob) ].each do |author|
+      3.times { Visit.create!(user: author, restaurant: @restaurant, has_speculoos: false, moderated: true) }
+    end
+    @restaurant.visits.each { |visit| [ users(:bob), users(:diane) ].each { |user| Reaction.set(visit, user, "👍") } }
+    assert_equal before, paths.map { |path| queries { get path } }
+  end
+
   test "un double clic donne le même résultat qu'un clic" do
     sign_in_as users(:alice)
     2.times { put visit_reaction_path(@visit), params: { emoji: "👍" } }
@@ -96,6 +164,13 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def queries(&block)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+    count
+  end
 
   def emojis(reactable)
     reactable.reactions.reload.map(&:emoji)

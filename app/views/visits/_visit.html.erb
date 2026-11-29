@@ -1,4 +1,4 @@
-<%# locals: (visit:, photo_actions: false) %>
+<%# locals: (visit:, photo_actions: false, tally: nil) %>
 <%# Contenu d'une visite. Le commentaire est échappé. %>
 <div id="<%= dom_id(visit) %>" class="border border-gray-200 rounded-lg p-6">
   <div class="flex flex-wrap items-center justify-between gap-2">
@@ -22,5 +22,8 @@
         </li>
       <% end %>
     </ul>
+  <% end %>
+  <% if tally %>
+    <%= render "reactions/reactions", reactable: visit, tally: tally %>
   <% end %>
 </div>

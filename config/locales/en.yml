@@ -81,6 +81,22 @@ en:
       approved: "Approved"
       rejected: "Rejected"
 
+  # Reactions to visits and restaurants
+  reactions:
+    title: "Reactions"
+    sign_in: "Sign in to react"
+    label:
+      zero: "%{emoji}, no reaction"
+      one: "%{emoji}, 1 reaction"
+      other: "%{emoji}, %{count} reactions"
+    emojis:
+      thumbs_up: "Thumbs up"
+      heart: "Heart"
+      laugh: "Laugh"
+      surprise: "Surprise"
+      sadness: "Sadness"
+      anger: "Anger"
+
   # Reporting a photo
   photo_reports:
     button: "Report this photo"
