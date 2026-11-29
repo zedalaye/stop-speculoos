@@ -102,6 +102,62 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal before, paths.map { |path| queries { get path } }
   end
 
+  test "qui a réagi n'est affiché nulle part, même à un admin ou à l'auteur" do
+    quiet = User.create!(email: "eve@example.com", username: "eve-discrete", password: "assez-long", activated_at: Time.current)
+    Reaction.set(@visit, quiet, "❤️")
+    Reaction.set(@restaurant, quiet, "❤️")
+    [ users(:diane), users(:bob) ].each do |user|
+      sign_in_as user
+      [ visit_path(@visit), restaurant_path(@restaurant) ].each do |path|
+        get path
+        assert_select "[aria-label='Cœur, 1 réaction']"
+        assert_no_match(/eve-discrete/, response.body)
+      end
+      delete sign_out_path
+    end
+  end
+
+  test "un élément qui repasse en modération garde ses réactions, masquées jusqu'à sa validation" do
+    Reaction.set(@visit, users(:alice), "❤️")
+    group = "#reactions_visit_#{@visit.id}"
+
+    assert_no_difference "Reaction.count" do
+      @visit.revise({ comment: "Nouveau" })
+      [ -> { }, -> { @visit.reject! } ].each do |change|
+        change.call
+        [ users(:bob), users(:diane) ].each do |user|
+          sign_in_as user
+          [ visit_path(@visit), visits_path, admin_visits_path ].each do |path|
+            get path
+            assert_select group, count: 0
+          end
+          delete sign_out_path
+        end
+      end
+      @visit.approve!
+    end
+
+    get visit_path(@visit)
+    assert_select "#{group} [aria-label='Cœur, 1 réaction']"
+  end
+
+  test "un restaurant retiré masque ses réactions et celles de ses visites, sans les perdre" do
+    Reaction.set(@restaurant, users(:alice), "👍")
+    Reaction.set(@visit, users(:alice), "❤️")
+    sign_in_as users(:diane)
+    assert_no_difference "Reaction.count" do
+      @restaurant.reject!
+      [ restaurant_path(@restaurant), visit_path(@visit) ].each do |path|
+        get path
+        assert_response :success
+        assert_select "[id^=reactions_]", count: 0
+      end
+      @restaurant.approve!
+    end
+    get restaurant_path(@restaurant)
+    assert_select "#reactions_restaurant_#{@restaurant.id} [aria-label='Pouce levé, 1 réaction']"
+  end
+
   test "un double clic donne le même résultat qu'un clic" do
     sign_in_as users(:alice)
     2.times { put visit_reaction_path(@visit), params: { emoji: "👍" } }
