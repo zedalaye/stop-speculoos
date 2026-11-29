@@ -160,6 +160,47 @@ class UserTest < ActiveSupport::TestCase
     assert_equal [ nil, nil, users(:bob) ], tokens.map { |token| UserSession.resume(token)&.user }
   end
 
+  test "suspendre puis rétablir un compte, même ancien et invalide" do
+    alice = users(:alice)
+    alice.update_columns(username: "x")
+    freeze_time do
+      assert alice.suspend!
+      assert_equal Time.current, alice.reload.suspended_at
+      travel 1.minute
+      assert_not alice.suspend!
+      assert_equal 1.minute.ago, alice.reload.suspended_at
+    end
+    assert_not_includes User.active, alice
+    assert alice.unsuspend!
+    assert_not alice.unsuspend!
+    assert_includes User.active, alice.reload
+  end
+
+  test "le dernier admin ne peut pas être suspendu : un admin suspendu ou non activé ne compte pas" do
+    users(:alice).update!(admin: true)
+    users(:carole).update!(admin: true)
+    assert users(:alice).suspend!
+    assert_raises(User::LastAdminError) { users(:diane).suspend! }
+    assert_not users(:diane).reload.suspended?
+    assert users(:carole).suspend!
+
+    users(:alice).unsuspend!
+    assert users(:diane).suspend!
+  end
+
+  test "un pseudo neutre remplace l'ancien, sans passer par les validations" do
+    alice = users(:alice)
+    alice.update_columns(username: "x", username_skeleton: nil)
+    alice.reset_username!
+    assert_match(/\Amembre-[2-9]{6}\z/, alice.reload.username)
+    assert_equal Username.skeleton(alice.username), alice.username_skeleton
+    assert alice.valid?
+
+    previous = alice.username
+    alice.reset_username!
+    assert_not_equal previous, alice.username
+  end
+
   test "un compte n'est pas admin par défaut" do
     user = valid_user
     user.save!

@@ -5,7 +5,7 @@ class PhotoReportsAlertJob < ApplicationJob
 
   def perform
     reports = PhotoReport.where(alerted_at: nil)
-    admins = User.activated.where(admin: true)
+    admins = User.active.where(admin: true)
     return if reports.none? || admins.none? || alerted_recently?
 
     ids = reports.ids
