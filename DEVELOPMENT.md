@@ -141,6 +141,7 @@ page demandée si c'est une adresse locale.
 - comment: text (max 1000 chars)
 - moderated: boolean (default: false)
 - rejected_at: datetime (visite refusée, conservée mais non publiée)
+- resubmissions: integer (renvois en modération après un refus, depuis la dernière validation)
 - revised_after_approval_at: datetime (dernière modification depuis la validation, effacée à la décision suivante)
 ```
 
@@ -479,6 +480,11 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
   l'admin doit la relire
 - Pour un compte ordinaire, les pages d'administration répondent 404
+- Un compte a au plus 10 contenus en attente, visites et restaurants ensemble
+  (`Moderatable::MAX_PENDING`), et une visite refusée se renvoie 3 fois au plus
+  (`Visit::MAX_RESUBMISSIONS`, remis à zéro par une validation). Vérifié par `submit` et `revise`,
+  le compte verrouillé. Modifier un contenu déjà en attente reste possible.
+- La file va à tour de rôle entre les auteurs (`in_turn`)
 - Chaque décision (validation, refus, photo gardée ou retirée, tâches `admin:*`) ajoute une ligne à
   `moderation_actions` (`ModerationAction`), dans la même transaction : admin, action, type et
   identifiant de l'objet, date. Pour une photo, l'objet est sa visite ; pour une tâche, l'admin

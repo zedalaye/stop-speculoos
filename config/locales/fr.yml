@@ -436,6 +436,8 @@ fr:
         emoji: "Réaction"
     errors:
       messages:
+        queue_full: "Tu as déjà %{count} visites et restaurants en attente de modération : attends une décision avant d'en envoyer d'autres."
+        too_many_resubmissions: "Cette visite a déjà été renvoyée %{count} fois après un refus : tu ne peux plus la modifier, seulement la supprimer."
         record_invalid: "La validation a échoué : %{errors}"
         restrict_dependent_destroy:
           has_one: "Impossible de supprimer l'enregistrement car un(e) %{record} dépendant(e) existe"

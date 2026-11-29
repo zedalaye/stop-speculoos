@@ -431,6 +431,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "création limitée à 10 par heure et par personne" do
+    restaurants(:en_attente).approve! # dix contenus en attente au plus
     with_rate_limit_store do
       freeze_time do
         sign_in_as users(:alice)
@@ -451,6 +452,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
       end
 
       travel 61.minutes do
+        users(:alice).visits.pending_moderation.each(&:approve!)
         sign_in_as users(:alice)
         assert_difference -> { users(:alice).visits.count } do
           post restaurant_visits_path(@restaurant), params: { visit: new_visit_params }

@@ -83,6 +83,12 @@ class User < ApplicationRecord
     activated_at.present?
   end
 
+  # Visites et restaurants qui attendent une décision. Toujours relu en base : le cache de
+  # requêtes ignorerait ce qu'une autre requête vient d'envoyer.
+  def pending_submissions_count
+    self.class.uncached { visits.pending_moderation.count + restaurants.pending_moderation.count }
+  end
+
   def suspended?
     suspended_at.present?
   end

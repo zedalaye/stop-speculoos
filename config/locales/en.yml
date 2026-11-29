@@ -432,6 +432,8 @@ en:
         emoji: "Reaction"
     errors:
       messages:
+        queue_full: "You already have %{count} visits and restaurants pending moderation: wait for a decision before sending more."
+        too_many_resubmissions: "This visit has already been sent back %{count} times after being rejected: you can no longer edit it, only delete it."
         record_invalid: "Validation failed: %{errors}"
         restrict_dependent_destroy:
           has_one: "Cannot delete record because a dependent %{record} exists"

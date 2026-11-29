@@ -12,7 +12,7 @@ module ModerationQueue
   def index
     pending = moderated_model.pending_moderation
     @pending_count = pending.count
-    @records = pending.order(:created_at, :id).limit(PAGE_SIZE).includes(*included_associations)
+    @records = pending.in_turn.limit(PAGE_SIZE).includes(*included_associations)
   end
 
   def approve

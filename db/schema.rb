@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_200200) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_200300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -301,6 +301,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_200200) do
     t.integer "attentiveness", limit: 2
     t.integer "ending", limit: 2
     t.datetime "revised_after_approval_at"
+    t.integer "resubmissions", limit: 2, default: 0, null: false
     t.index ["restaurant_id", "created_at"], name: "index_visits_on_restaurant_id_and_created_at"
     t.index ["restaurant_id"], name: "index_visits_on_restaurant_id"
     t.index ["user_id"], name: "index_visits_on_user_id"

@@ -14,6 +14,9 @@ class Visit < ApplicationRecord
   # Ce qui accompagnait la boisson.
   enum :accompaniment, %w[speculoos other nothing].index_by(&:itself), prefix: true, validate: true
 
+  # Renvois en modération après un refus, entre deux validations.
+  MAX_RESUBMISSIONS = 3
+
   MAX_PHOTOS = 5
   MAX_PHOTOS_PER_USER = 100
 
@@ -41,6 +44,7 @@ class Visit < ApplicationRecord
 
   # Signale aux admins une visite modifiée depuis sa validation, jusqu'à leur décision.
   before_save -> { self.revised_after_approval_at = nil }, if: -> { moderated? || rejected? }
+  before_save -> { self.resubmissions = 0 }, if: :moderated?
 
   scope :recent, -> { order(created_at: :desc) }
 
@@ -91,6 +95,9 @@ class Visit < ApplicationRecord
     return false if invalid?
 
     with_stored(new_photos) do |blobs|
+      refusal = submission_refusal
+      next refuse_submission(refusal) if refusal
+
       self.photos = blobs
       save
     end
@@ -109,9 +116,14 @@ class Visit < ApplicationRecord
         remaining = kept.(photos_attachments)
         next refuse_without_photo if remaining.empty? && blobs.empty?
 
-        self.photos = remaining.map(&:blob) + blobs if blobs.any? || remaining.size < photos_attachments.size
-        if changed? || attachment_changes.any?
+        photos_changed = blobs.any? || remaining.size < photos_attachments.size
+        if changed? || photos_changed
+          refusal = submission_refusal
+          next refuse_submission(refusal) if refusal
+
+          self.photos = remaining.map(&:blob) + blobs if photos_changed
           self.revised_after_approval_at = Time.current if moderated?
+          self.resubmissions += 1 if rejected?
           assign_attributes(moderated: false, rejected_at: nil)
         end
         save
@@ -119,6 +131,10 @@ class Visit < ApplicationRecord
     end
     assign_attributes(attributes) unless revised # pour réafficher la saisie
     revised
+  end
+
+  def submission_refusal
+    rejected? && resubmissions >= MAX_RESUBMISSIONS ? :too_many_resubmissions : super
   end
 
   # Dans l'ordre d'ajout.
@@ -140,6 +156,10 @@ class Visit < ApplicationRecord
     errors.add(:base, :accompaniment_not_rated) if accompaniment_other? && accompaniment_rating.nil?
   end
 
+  def refuse_submission(key, count: key == :too_many_resubmissions ? MAX_RESUBMISSIONS : MAX_PENDING)
+    super
+  end
+
   # Avec les autres erreurs, pour tout dire en une fois.
   def refuse_without_photo
     validate
@@ -149,16 +169,19 @@ class Visit < ApplicationRecord
 
   # Stocke les photos, hors transaction, puis rend la main pour enregistrer la visite. Si
   # elle ne l'est pas, les photos sont supprimées. Les limites sont vérifiées avant ce
-  # travail, puis à l'enregistrement, le compte étant verrouillé.
+  # travail, puis à l'enregistrement, le compte étant toujours verrouillé.
   def with_stored(files, kept: 0, &save)
     batch = PhotoBatch.new(files)
+    refusal = submission_refusal if files.any?
+    return refuse_submission(refusal) if refusal
+
     error = (limit_exceeded(kept + files.size) if files.any?) || batch.store
     if error
       add_photo_error(error)
       return false
     end
 
-    saved = batch.blobs.any? ? user.with_lock { save.call(batch.blobs) } : save.call([])
+    saved = user.with_lock { save.call(batch.blobs) }
   ensure
     batch.discard unless saved
   end

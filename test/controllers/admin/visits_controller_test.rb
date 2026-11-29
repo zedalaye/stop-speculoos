@@ -86,6 +86,16 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] input[name=version][value=?]", decision_path(:reject), @visit.review_version
   end
 
+  test "la file va à tour de rôle entre les auteurs, le plus ancien d'abord" do
+    first, second, third = [ 3, 2, 1 ].map { |days| Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), **rated, created_at: days.days.ago) }
+    later = Visit.create!(user: users(:diane), restaurant: restaurants(:nouveau), **rated, created_at: 1.hour.ago)
+    @visit.update_columns(created_at: 2.hours.ago)
+
+    sign_in_as users(:diane)
+    get admin_visits_path
+    assert_equal [ first, @visit, later, second, third ].map { |visit| "visit_#{visit.id}" }, css_select("#moderation-queue [id^=visit_]").pluck("id")
+  end
+
   test "les photos des visites en attente sont visibles dans la file" do
     require_vips
     photo = add_photos(@visit).sole
