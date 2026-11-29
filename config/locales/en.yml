@@ -87,7 +87,6 @@ en:
     waiting:
       one: "1 more review to go"
       other: "%{count} more reviews to go"
-    score: "%{team}: %{score}/10"
 
   # Visits
   visits:

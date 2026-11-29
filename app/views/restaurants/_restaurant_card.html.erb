@@ -1,5 +1,5 @@
 <%# locals: (restaurant:, match: nil) %>
-<div id="<%= dom_id(restaurant) %>" class="min-w-0 rounded-2xl border-[3px] border-ink bg-white p-4 space-y-3">
+<div id="<%= dom_id(restaurant) %>" class="flex min-w-0 flex-col rounded-2xl border-[3px] border-ink bg-white p-4 space-y-3">
   <div>
     <h3 class="title text-xl">
       <%= link_to restaurant.name, restaurant, class: "underline decoration-2 underline-offset-4 hover:decoration-4" %>

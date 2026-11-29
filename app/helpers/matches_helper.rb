@@ -1,4 +1,5 @@
-# Textes d'un match, les mêmes sur la carte, la liste et la fiche.
+# Textes d'un match, les mêmes sur la carte, la liste et la fiche. Les notes ne se montrent
+# que sur la fiche.
 module MatchesHelper
   def match_label(match)
     return t("match.not_started") unless match.started?
@@ -7,14 +8,6 @@ module MatchesHelper
     when "draw" then t("match.draw")
     when nil then t("match.starting", missing: match_missing(match))
     else t("match.advantage", team: t("teams.names.#{match.advantage}"))
-    end
-  end
-
-  # Notes déjà disponibles, arrondies pour l'affichage seulement.
-  def match_scores(match)
-    Scoring::TEAMS.filter_map do |team|
-      score = match.score(team)
-      t("match.score", team: t("teams.names.#{team}"), score: match_score_value(score)) if score
     end
   end
 
@@ -34,13 +27,14 @@ module MatchesHelper
     ((match.score("love") - match.score("stop")) * PULL_PER_POINT).round.clamp(-MAX_PULL, MAX_PULL)
   end
 
+  # Arrondie pour l'affichage seulement.
   def match_score_value(score)
     number_with_precision(score, precision: 1)
   end
 
   # Pour la carte (JSON) : rien d'autre que ce que la liste affiche.
   def match_summary(match)
-    { advantage: match.advantage, label: match_label(match), scores: match_scores(match) } if match
+    { advantage: match.advantage, label: match_label(match) } if match
   end
 
   private
