@@ -17,7 +17,7 @@
       <div class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2 md:gap-x-2">
         <% if user_signed_in? %>
           <% if current_user.admin? %>
-            <%= nav_link t("nav.moderation"), admin_visits_path %>
+            <%= nav_link t("nav.moderation", count: moderation_count), admin_visits_path %>
           <% end %>
           <%= nav_link t("visits.my_visits"), visits_path %>
           <%= nav_link t("teams.mine"), team_path %>

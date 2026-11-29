@@ -50,6 +50,28 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav a[href=?]", admin_visits_path
   end
 
+  test "le menu compte, pour un admin seulement, ce qui attend une décision" do
+    PhotoReport.report(add_photo_record(visits(:petit_cafe_alice)), nil)
+    sign_in_as users(:alice)
+    get root_path
+    assert_select "nav", text: /Modération/, count: 0
+    delete sign_out_path
+
+    sign_in_as users(:diane)
+    get root_path
+    assert_select "nav a[href=?]", admin_visits_path, "Modération (3)" # une visite, un restaurant, une photo
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "nav a[href=?]", admin_visits_path, "Moderation (3)"
+
+    PhotoReport.delete_all
+    Visit.pending_moderation.each(&:approve!)
+    get root_path
+    assert_select "nav a[href=?]", admin_visits_path, "Modération (1)"
+    Restaurant.pending_moderation.each(&:approve!)
+    get root_path
+    assert_select "nav a[href=?]", admin_visits_path, "Modération"
+  end
+
   test "la file liste les seules visites en attente, la plus ancienne d'abord" do
     older = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), **rated, created_at: 1.year.ago)
     rejected = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), **rated, rejected_at: Time.current)

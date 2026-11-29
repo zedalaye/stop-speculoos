@@ -10,7 +10,10 @@ en:
     sign_up: "Sign up"
     sign_out: "Sign out"
     profile: "My profile"
-    moderation: "Moderation"
+    moderation:
+      zero: "Moderation"
+      one: "Moderation (1)"
+      other: "Moderation (%{count})"
 
   # Display name, written here only (same value as in fr.yml). The "?" is part of the name:
   # quote it inside a sentence, put it first in an email subject.
@@ -357,6 +360,18 @@ en:
       button: "Reset my password"
       expiration: "This link expires in 15 minutes."
       ignore: "If you didn't request this reset, please ignore this email."
+
+  # Emails to admins
+  admin_mailer:
+    photo_reports:
+      subject:
+        one: "%{app} 1 reported photo"
+        other: "%{app} %{count} reported photos"
+      greeting: "Hello!"
+      body:
+        one: "1 photo has just been reported. It stays online until you decide:"
+        other: "%{count} photos have just been reported. They stay online until you decide:"
+      button: "See the reported photos"
 
   # Dates
   date:

@@ -10,7 +10,10 @@ fr:
     sign_up: "Inscription"
     sign_out: "Déconnexion"
     profile: "Mon profil"
-    moderation: "Modération"
+    moderation:
+      zero: "Modération"
+      one: "Modération (1)"
+      other: "Modération (%{count})"
 
   # Nom affiché, écrit ici seulement (même valeur dans en.yml) : apostrophe typographique et
   # espace insécable avant le « ? », qui fait partie du nom. Dans une phrase, le mettre entre
@@ -356,6 +359,18 @@ fr:
       button: "Réinitialiser mon mot de passe"
       expiration: "Ce lien expire dans 15 minutes."
       ignore: "Si tu n'as pas demandé cette réinitialisation, ignore cet email."
+
+  # E-mails aux admins
+  admin_mailer:
+    photo_reports:
+      subject:
+        one: "%{app} 1 photo signalée"
+        other: "%{app} %{count} photos signalées"
+      greeting: "Bonjour !"
+      body:
+        one: "1 photo vient d'être signalée. Elle reste en ligne jusqu'à ta décision :"
+        other: "%{count} photos viennent d'être signalées. Elles restent en ligne jusqu'à ta décision :"
+      button: "Voir les photos signalées"
 
   # Nombres
   number:

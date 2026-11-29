@@ -187,7 +187,8 @@ en cas de panne. `PurgeOrphanPhotosJob` rattrape chaque jour ce qui n'a pas abou
 **Signalement :** un bouton sur la page de la visite, avec ou sans compte, sans motif
 (`PhotoReport`, un par photo). Les admins gardent ou retirent la photo sur `/admin/photos` ;
 ils peuvent aussi retirer toute photo depuis la page de la visite. Le retrait est immédiat,
-au cache de cinq minutes près.
+au cache de cinq minutes près. `PhotoReportsAlertJob` prévient les admins par e-mail, une fois
+par heure au plus, et le menu leur montre combien de contenus attendent une décision.
 
 **Méthodes clés:**
 - `visible_to(user)`: visites validées, plus les siennes ; tout pour un admin

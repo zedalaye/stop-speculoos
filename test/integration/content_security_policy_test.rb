@@ -55,7 +55,7 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
   end
 
   test "ni style en attribut ni gestionnaire d'événement en ligne" do
-    files = Rails.root.glob("app/{views,javascript}/**/*.{erb,js}").reject { |path| path.to_s.match?(%r{/(user_mailer|layouts/mailer)}) }
+    files = Rails.root.glob("app/{views,javascript}/**/*.{erb,js}").reject { |path| path.to_s.match?(%r{/(admin_mailer|user_mailer|layouts/mailer)}) }
     assert files.any?
     files.each { |path| assert_no_match(/\s(style|on[a-z]+)="/, path.read, path.to_s) }
   end

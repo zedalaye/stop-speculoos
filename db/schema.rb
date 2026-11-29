@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_180100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -46,6 +46,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_180000) do
     t.bigint "photo_id", null: false
     t.bigint "user_id"
     t.datetime "created_at", null: false
+    t.datetime "alerted_at"
     t.index ["photo_id"], name: "index_photo_reports_on_photo_id", unique: true
     t.index ["user_id"], name: "index_photo_reports_on_user_id"
   end
