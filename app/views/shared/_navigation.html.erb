@@ -7,9 +7,10 @@
           <span class="title text-2xl"><%= t("app.name") %></span>
         <% end %>
 
-        <div class="hidden md:flex gap-1">
-          <%= nav_link t("nav.home"), root_path %>
-          <%= nav_link t("nav.manifesto"), manifesto_path %>
+        <%# Sur petit écran, le logo mène à l'accueil ; « Règles » reste affiché. %>
+        <div class="flex gap-1">
+          <span class="hidden md:inline"><%= nav_link t("nav.home"), root_path %></span>
+          <%= nav_link t("nav.rules"), rules_path %>
         </div>
       </div>
 

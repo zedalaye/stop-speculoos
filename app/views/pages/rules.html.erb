@@ -1,0 +1,110 @@
+<% content_for :title, t("rules.title") %>
+<% content_for :theme, "kermesse" %>
+<%# Les chiffres viennent de Scoring et de User, jamais des traductions. %>
+<div class="max-w-2xl mx-auto space-y-8">
+  <article class="box space-y-6 text-lg">
+    <h1 class="title text-center text-4xl text-balance sm:text-5xl"><%= t("rules.title") %></h1>
+
+    <section id="match" class="space-y-2">
+      <h2 class="title text-2xl"><%= t("rules.match.title") %></h2>
+      <p><%= t("rules.match.text", **team_names) %></p>
+    </section>
+
+    <section id="play" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+      <h2 class="title text-2xl"><%= t("rules.play.title") %></h2>
+      <ol class="list-decimal space-y-1 pl-6">
+        <li><%= t("rules.play.team", count: User::TEAM_CHANGE_DELAY.in_days.to_i) %></li>
+        <li><%= t("rules.play.photo") %></li>
+        <li><%= t("rules.play.answers") %></li>
+        <li><%= t("rules.play.moderation") %></li>
+      </ol>
+    </section>
+
+    <section id="points" class="space-y-4 border-t-2 border-dashed border-ink/30 pt-5">
+      <div class="space-y-2">
+        <h2 class="title text-2xl"><%= t("rules.points.title") %></h2>
+        <p><%= t("rules.points.scale", scale: Scoring::SCALE) %></p>
+        <p id="weights" class="font-extrabold"><%= t("rules.points.weights", biscuit: rules_number(Scoring::BISCUIT_WEIGHT * 100), care: rules_number((1 - Scoring::BISCUIT_WEIGHT) * 100)) %></p>
+      </div>
+
+      <table class="points-table text-sm sm:text-base">
+        <caption><%= t("rules.points.caption", scale: Scoring::SCALE) %></caption>
+        <thead>
+          <tr>
+            <th scope="col"><%= t("rules.points.served") %></th>
+            <% Scoring::TEAMS.each do |team| %>
+              <th scope="col" class="points-team team-<%= team %>" data-team="<%= team %>"><%= render "shared/icon", name: team %><span class="block"><%= t("teams.names.#{team}") %></span></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody>
+          <% %w[speculoos nothing].each do |accompaniment| %>
+            <tr data-row="<%= accompaniment %>">
+              <th scope="row"><%= t("visits.accompaniments.#{accompaniment}") %></th>
+              <% Scoring::TEAMS.each do |team| %>
+                <td data-team="<%= team %>"><%= rules_number(Scoring::BISCUIT.fetch(team).fetch(accompaniment)) %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+        <tbody>
+          <tr>
+            <th scope="rowgroup" colspan="<%= Scoring::TEAMS.size + 1 %>"><%= t("rules.points.other", question: t("visits.accompaniment_rating")) %></th>
+          </tr>
+          <% Scoring::ANSWERS.each_with_index do |answer, rating| %>
+            <tr data-row="other-<%= answer %>">
+              <th scope="row" class="points-answer"><%= t("visits.answers.#{answer}") %></th>
+              <% Scoring::TEAMS.each do |team| %>
+                <td data-team="<%= team %>"><%= rules_number(Scoring::BISCUIT.fetch(team).fetch("other").fetch(rating)) %></td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+
+      <div id="care" class="space-y-2">
+        <h3 class="title text-xl"><%= t("rules.care.title") %></h3>
+        <p><%= t("rules.care.questions", count: Scoring::QUESTIONS.size, first: t("visits.answers.#{Scoring::ANSWERS.first}"), last: t("visits.answers.#{Scoring::ANSWERS.last}")) %></p>
+        <ul class="list-disc space-y-1 pl-6">
+          <% Scoring::QUESTIONS.each do |question| %>
+            <li><strong><%= t("visits.questions.#{question}.title") %></strong> <br><%= t("visits.questions.#{question}.statement") %></li>
+          <% end %>
+        </ul>
+        <p><%= t("rules.care.minimum", dont_know: t("visits.dont_know"), count: Scoring::MIN_ANSWERS) %></p>
+      </div>
+
+      <div id="example" class="rounded-xl border-2 border-ink bg-candy-soft p-3">
+        <h3 class="title text-xl"><%= t("rules.example.title") %></h3>
+        <p><%= t("rules.example.text", **team_names, love_score: rules_example_score("love"), stop_score: rules_example_score("stop")) %></p>
+      </div>
+    </section>
+
+    <section id="advantage" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+      <h2 class="title text-2xl"><%= t("rules.advantage.title") %></h2>
+      <p><%= t("rules.advantage.scores") %></p>
+      <p><%= t("rules.advantage.thresholds", count: Scoring::MIN_PEOPLE, gap: rules_number(Scoring::DRAW_GAP)) %></p>
+      <p><%= t("rules.advantage.latest") %></p>
+      <p><%= t("rules.advantage.global") %></p>
+    </section>
+
+    <% %w[promise restaurants].each do |part| %>
+      <section id="<%= part %>" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+        <h2 class="title text-2xl"><%= t("rules.#{part}.title") %></h2>
+        <p><%= t("rules.#{part}.text") %></p>
+      </section>
+    <% end %>
+  </article>
+
+  <aside id="no-hot-drink" class="box bg-sun -rotate-[0.5deg]" aria-labelledby="no-hot-drink-title">
+    <h2 id="no-hot-drink-title" class="title text-2xl mb-1"><%= t("rules.no_hot_drink.title") %></h2>
+    <p class="font-bold"><%= t("rules.no_hot_drink.text") %></p>
+  </aside>
+
+  <p class="text-center">
+    <% if user_signed_in? %>
+      <%= link_to t("nav.home"), root_path, class: "btn" %>
+    <% else %>
+      <%= link_to t("auth.sign_up"), sign_up_path, class: "btn" %>
+    <% end %>
+  </p>
+</div>

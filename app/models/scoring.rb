@@ -8,7 +8,9 @@ module Scoring
   ANSWERS = %i[not_really a_little a_lot hugely].freeze
   MIN_ANSWERS = 3 # sans compter « Je ne sais pas »
 
-  # Note du biscuit sur 10. Autre chose : selon la réponse à « C'était bon et soigné ? ».
+  SCALE = 10 # les notes sont sur 10
+
+  # Note du biscuit sur SCALE. Autre chose : selon la réponse à « C'était bon et soigné ? ».
   BISCUIT = {
     "love" => { "speculoos" => 10, "nothing" => 0, "other" => [ 1, 3, 5, 7 ] },
     "stop" => { "speculoos" => 0, "nothing" => 5, "other" => [ 4, 6, 8, 10 ] }
@@ -28,7 +30,7 @@ module Scoring
   end
 
   def self.care(answers)
-    Rational(answers.sum * 10, answers.size * (ANSWERS.size - 1))
+    Rational(answers.sum * SCALE, answers.size * (ANSWERS.size - 1))
   end
   private_class_method :care
 end

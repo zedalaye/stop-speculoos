@@ -172,6 +172,24 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#grumps-photo", "No cup, no match!"
   end
 
+  test "le formulaire dit pour quelle équipe on note : l'actuelle, ou celle de la visite" do
+    sign_in_as users(:alice)
+    users(:alice).update_columns(team: "love")
+    get new_restaurant_visit_path(@restaurant)
+    assert_select "#visit-team.adv-love svg[aria-hidden=true] ~ span", "Tu notes pour l'équipe Love Speculoos."
+    get new_restaurant_visit_path(@restaurant), headers: { "Accept-Language" => "en" }
+    assert_select "#visit-team", "You are rating for team Love Speculoos."
+
+    # La visite garde l'équipe qu'avait son auteur à la création.
+    Visit.where(id: @approved.id).update_all(team: "stop")
+    get edit_visit_path(@approved)
+    assert_select "#visit-team.adv-stop", "Tu notes pour l'équipe Stop Speculoos."
+
+    Visit.where(id: @approved.id).update_all(team: nil)
+    get edit_visit_path(@approved)
+    assert_select "#visit-team", count: 0
+  end
+
   test "le formulaire ne présélectionne que « Je ne sais pas », demande une photo, jamais l'état" do
     sign_in_as users(:alice)
     get new_restaurant_visit_path(@restaurant)

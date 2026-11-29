@@ -1,15 +1,15 @@
 # Un p’tit café ?
 
-Le match de la fin de repas.
+Pour ou contre le speculoos avec le café ?
 
-Un bon repas se termine souvent par une tasse. C'est là qu'on voit si la maison aime ce qu'elle fait.
+Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Chacun choisit son équipe, note ses fins de repas au restaurant, et on voit qui l'emporte.
 
 ## Concept
 
 « Un p’tit café ? » est une plateforme communautaire où les utilisateurs peuvent :
 
 - 📍 Découvrir les restaurants sur une carte interactive
-- ✅ Choisir leur équipe (Stop ou Love), puis noter ce qui accompagne la boisson et le soin reçu
+- ✅ Choisir leur équipe (Stop Speculoos ou Love Speculoos), puis noter ce qui accompagne la boisson et le soin reçu
 - 📸 Partager des photos de leurs expériences
 - 💬 Laisser des commentaires
 - 🗺️ Voir, pour chaque restaurant, la note de chaque équipe et qui a l'avantage
@@ -116,7 +116,7 @@ Pour les développeurs, consultez [DEVELOPMENT.md](DEVELOPMENT.md) qui contient 
 - i18n (FR/EN)
 - Templates d'emails
 - Fiche restaurant, visites, photos et réactions, modération des visites et des restaurants
-- Page manifeste
+- Page des règles du match
 
 🚧 **En cours:**
 - Interface restaurants et carte interactive

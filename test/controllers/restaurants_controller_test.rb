@@ -224,12 +224,12 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   test "carte, liste et fiche donnent le même avantage, les notes sur la fiche seule" do
     restaurant = restaurants(:nouveau)
     play(restaurant, love: 3)
-    assert_match_everywhere restaurant, "Le match commence : encore 3 avis Stop.", [ [ "love", "1,8" ] ]
+    assert_match_everywhere restaurant, "Le match commence : encore 3 avis Stop Speculoos.", [ [ "love", "1,8" ] ]
     play(restaurant, stop: 2)
-    assert_match_everywhere restaurant, "Le match commence : encore 1 avis Stop.", [ [ "love", "1,8" ] ]
+    assert_match_everywhere restaurant, "Le match commence : encore 1 avis Stop Speculoos.", [ [ "love", "1,8" ] ]
     play(restaurant, stop: 1)
-    assert_match_everywhere restaurant, "Avantage Stop", [ [ "stop", "4,8" ], [ "love", "1,8" ] ]
-    assert_match_everywhere restaurant, "Advantage Stop", [ [ "stop", "4.8" ], [ "love", "1.8" ] ], "en"
+    assert_match_everywhere restaurant, "Avantage Stop Speculoos", [ [ "stop", "4,8" ], [ "love", "1,8" ] ]
+    assert_match_everywhere restaurant, "Advantage Stop Speculoos", [ [ "stop", "4.8" ], [ "love", "1.8" ] ], "en"
     play(restaurant, love: 3, accompaniment: "speculoos")
     assert_match_everywhere restaurant, "Match nul", [ [ "stop", "4,8" ], [ "love", "4,8" ] ]
     play(restaurant, love: 1, accompaniment: "speculoos", enthusiasm: 0, welcome: 0, ending: 0)
@@ -238,18 +238,18 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "au début du match, les avis qui manquent aux deux équipes" do
     play(restaurants(:nouveau), stop: 1)
-    assert_match_everywhere restaurants(:nouveau), "Le match commence : encore 2 avis Stop et 3 avis Love.", []
-    assert_match_everywhere restaurants(:nouveau), "The match is starting: 2 more Stop reviews and 3 more Love reviews to go.", [], "en"
+    assert_match_everywhere restaurants(:nouveau), "Le match commence : encore 2 avis Stop Speculoos et 3 avis Love Speculoos.", []
+    assert_match_everywhere restaurants(:nouveau), "The match is starting: 2 more Stop Speculoos reviews and 3 more Love Speculoos reviews to go.", [], "en"
   end
 
   test "avantage : la corde glisse vers l'équipe en tête, avec son icône et ses couleurs" do
     restaurant = restaurants(:nouveau)
     play(restaurant, stop: 3, love: 3) # Stop 4,8 et Love 1,8
-    assert_gauge restaurant, "stop", "Avantage Stop", -70
+    assert_gauge restaurant, "stop", "Avantage Stop Speculoos", -70
 
     play(restaurants(:petit_cafe), stop: 3)
     play(restaurants(:petit_cafe), love: 3, accompaniment: "speculoos", enthusiasm: 3, welcome: 3, ending: 3) # Love 10
-    assert_gauge restaurants(:petit_cafe), "love", "Avantage Love", 70
+    assert_gauge restaurants(:petit_cafe), "love", "Avantage Love Speculoos", 70
   end
 
   test "match nul : corde au milieu, les deux notes" do
@@ -263,7 +263,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   test "ça commence : corde au milieu, la note déjà disponible et les avis qui manquent" do
     restaurant = restaurants(:nouveau)
     play(restaurant, stop: 2, love: 3)
-    assert_gauge restaurant, "pending", "Le match commence : encore 1 avis Stop.", 0
+    assert_gauge restaurant, "pending", "Le match commence : encore 1 avis Stop Speculoos.", 0
     assert_select "#team-scores [data-team=stop] .score-missing", "Encore 1 avis"
     assert_select "#team-scores [data-team=stop] .score-value", count: 0
     assert_select "#team-scores [data-team=love] .score-value", "1,8"
@@ -296,7 +296,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     play(restaurant, stop: 3, love: 3)
     get root_path
     assert_select "#restaurant_#{restaurant.id} p.adv.adv-stop svg[aria-hidden=true]"
-    assert_select "#restaurant_#{restaurant.id} p.adv span", "Avantage Stop"
+    assert_select "#restaurant_#{restaurant.id} p.adv span", "Avantage Stop Speculoos"
     assert_select "#restaurant_#{restaurants(:petit_cafe).id} p.adv.adv-pending svg"
   end
 
@@ -304,8 +304,8 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select "#grumps h2", "Pas de boisson chaude à la fin du repas ?"
     assert_select "#grumps p", "Alors ce match n'est pas le tien, et on t'aime quand même. Ici, on note le café, le thé, le chocolat ou l'infusion, et ce qui vient avec. Sans tasse, pas de note !"
-    assert_select "#home-teams li", text: /Équipe Stop\s+« Surprenez-moi ! »/
-    assert_select "#home-teams li", text: /Équipe Love\s+« Touche pas à mon speculoos ! »/
+    assert_select "#home-teams li", text: /Stop Speculoos\s+« Surprenez-moi ! »\s+Tout, sauf toujours le même biscuit\./
+    assert_select "#home-teams li", text: /Love Speculoos\s+« Touche pas à mon speculoos ! »\s+Un café sans speculoos, c'est pas pareil\./
     get root_path, headers: { "Accept-Language" => "en" }
     assert_select "#grumps h2", "No hot drink at the end of your meal?"
     assert_no_match(/translation[ _]missing/i, response.body)
@@ -314,14 +314,18 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   test "grand match en tête de l'accueil, sans compte, dans les deux langues" do
     get root_path
     assert_response :success
-    # Affiché en premier, mais après le titre de la page dans le HTML (h1 puis h2).
-    assert_select "main > div.flex.flex-col > div.order-first > #grand-match"
+    # La présentation et le bouton, puis le grand match : à l'écran comme au clavier.
+    assert_select "main #home-intro + #grand-match + #home-teams"
+    assert_select "main .order-first", count: 0
+    assert_select "#home-intro #presentation", "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Choisis ton équipe, note tes fins de repas au restaurant, et voyons qui l'emporte."
+    assert_select "#home-intro a.btn[href=?]", sign_up_path, "Je choisis mon équipe"
+    assert_select "#home-intro a[href=?]", rules_path, "Règles"
     assert_select "main h1", count: 1, text: "Un p’tit café\u00a0?"
     assert_equal %w[h1 h2], css_select("main h1, main h2").first(2).map(&:name)
     assert_equal "Le grand match", css_select("main h2").first.text
-    assert_select "main h1 + p", "Le match de la fin de repas."
+    assert_select "main h1 + p", "Pour ou contre le speculoos avec le café\u00a0?"
     assert_select "#grand-match h2", "Le grand match"
-    assert_select "#grand-match p", "Toutes les tasses, tous les restaurants."
+    assert_select "#grand-match p", "Speculoos ou autre chose avec le café\u00a0? Toutes les tasses, tous les restaurants."
     assert_select "#grand-match h2 ~ p, #grand-match p.grand-match-label ~ svg.scene[aria-hidden=true] ~ #grand-match-scores"
     assert_select "#grand-match .grand-match-label.adv-pending", "Le grand match commence\u00a0!"
     assert_select "#grand-match-scores .score-missing", text: "Encore 3 avis", count: 2
@@ -336,25 +340,47 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/translation[ _]missing/i, response.body)
   end
 
+  test "accueil connecté : l'accroche et le grand match, sans présentation ni bouton d'inscription" do
+    sign_in_as users(:alice)
+    get root_path
+    assert_select "#home-intro #tagline + *", count: 0
+    assert_select "#presentation", count: 0
+    assert_select "#home-intro a", count: 0
+    assert_select "main a[href=?]", sign_up_path, count: 0
+    assert_select "#home-intro + #grand-match"
+  end
+
+  test "fiche : la légende renvoie aux points des règles, dans les deux langues" do
+    get restaurant_path(restaurants(:bistrot))
+    assert_select "#match-legend p", "Les deux équipes notent le même restaurant. Le speculoos, ou ce qui le remplace, compte plus que tout le reste."
+    assert_select "#match-legend a[href=?]", rules_path(anchor: "points"), "Comment sont comptés les points\u00a0?"
+    # La légende ne reste vraie que si le biscuit pèse plus que le soin.
+    assert_operator Scoring::BISCUIT_WEIGHT, :>, 1/2r
+    get restaurant_path(restaurants(:bistrot)), headers: { "Accept-Language" => "en" }
+    assert_select "#match-legend a[href=?]", rules_path(anchor: "points"), "How are points counted?"
+    get rules_path
+    assert_select "section#points"
+  end
+
   test "grand match : l'équipe en tête, la corde de son côté, les notes et leurs avis" do
     play(restaurants(:nouveau), stop: 0, love: 3, accompaniment: "speculoos")
     play(restaurants(:brasserie), stop: 3, love: 0, accompaniment: "speculoos")
     get root_path
-    assert_select "#grand-match .grand-match-label.adv-love svg[aria-hidden=true] ~ span", "Love mène le grand match\u00a0!"
+    assert_select "#grand-match .grand-match-label.adv-love svg[aria-hidden=true] ~ span", "Love Speculoos mène le grand match\u00a0!"
     assert_operator css_select("#grand-match .rope").sole["transform"][/-?\d+/].to_i, :>, 0
     assert_select "#grand-match-scores [data-team=love] .score-value", /\A\d+,\d\z/
     assert_select "#grand-match-scores [data-team=stop] .review-count", "3 avis"
     assert_select "#grand-match-scores [data-team=love] .review-count", "3 avis"
 
     get root_path, headers: { "Accept-Language" => "en" }
-    assert_select "#grand-match .grand-match-label", "Love leads the big match!"
+    assert_select "#grand-match .grand-match-label", "Love Speculoos leads the big match!"
     assert_select "#grand-match-scores [data-team=love] .review-count", "3 reviews"
   end
 
   test "grand match : Stop mène, ou match nul" do
     play(restaurants(:nouveau), stop: 3, love: 3)
     get root_path
-    assert_select "#grand-match .grand-match-label.adv-stop", "Stop mène le grand match\u00a0!"
+    assert_select "#grand-match .grand-match-label.adv-stop", "Stop Speculoos mène le grand match\u00a0!"
     assert_operator css_select("#grand-match .rope").sole["transform"][/-?\d+/].to_i, :<, 0
 
     # Un speculoos pour Stop et rien pour Love : 0 de biscuit des deux côtés.
@@ -397,7 +423,9 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     [ root_path, restaurant_path(restaurants(:bistrot)) ].each do |path|
       get path
       assert_select "main" do |main|
-        assert_no_match(/(red|green|orange|emerald)-\d|sans speculoos|\d ?%/, main.to_s)
+        # Seul l'argument de l'équipe Love, tel quel, parle d'un café « sans speculoos ».
+        text = main.to_s.gsub(I18n.t("teams.pitches.love", locale: :fr), "")
+        assert_no_match(/(red|green|orange|emerald)-\d|sans speculoos|\d ?%/, text)
       end
     end
     script = Rails.root.join("app/javascript/controllers/map_controller.js").read

@@ -1,4 +1,10 @@
 <%= form_with model: visit, url: url, class: "space-y-6" do |f| %>
+  <%# L'équipe de la visite, qui ne change plus ensuite ; les anciennes visites n'en ont pas. %>
+  <% team = visit.new_record? ? current_user.team : visit.team %>
+  <% if team %>
+    <p id="visit-team" class="adv adv-<%= team %> text-base"><%= render "shared/icon", name: team %><span><%= t("visits.rating_for", team: t("teams.names.#{team}")) %></span></p>
+  <% end %>
+
   <%= render "shared/error_messages", resource: visit %>
 
   <%# Sans JavaScript : la question sur l'accompagnement n'apparaît qu'avec « Autre chose ». %>

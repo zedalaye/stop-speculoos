@@ -22,7 +22,15 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
       assert_equal [ "love", Time.current ], users(:alice).reload.values_at(:team, :team_chosen_at)
     end
     follow_redirect!
-    assert_select "#current-team", "Tu es dans l'équipe Love."
+    assert_select "#current-team", "Tu es dans l'équipe Love Speculoos."
+  end
+
+  test "le choix d'équipe montre le nom, le slogan et l'argument de chaque équipe" do
+    users(:alice).update_columns(team: nil, team_chosen_at: nil)
+    sign_in_as users(:alice)
+    get team_path
+    assert_select "label.team-card-stop", text: /Stop Speculoos\s+« Surprenez-moi ! »\s+Tout, sauf toujours le même biscuit\./
+    assert_select "label.team-card-love", text: /Love Speculoos\s+« Touche pas à mon speculoos ! »\s+Un café sans speculoos, c'est pas pareil\./
   end
 
   test "changement trop tôt : refus avec la date, dans les deux langues" do
@@ -95,7 +103,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     users(:alice).update_columns(team: "love")
     [ visit_path(visit), restaurant_path(restaurants(:nouveau)) ].each do |path|
       get path
-      assert_select "#visit_#{visit.id}", text: /Par alice \(équipe Stop\)/
+      assert_select "#visit_#{visit.id}", text: /Par alice \(équipe Stop Speculoos\)/
     end
     get visit_path(visits(:petit_cafe_alice))
     assert_select "#visit_#{visits(:petit_cafe_alice).id}", text: /Par alice, le/

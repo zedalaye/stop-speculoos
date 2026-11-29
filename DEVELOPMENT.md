@@ -2,11 +2,11 @@
 
 ## Vue d'ensemble du projet
 
-« Un p’tit café ? » (accroche : « Le match de la fin de repas ») note la fin du repas au restaurant, avec deux équipes : Stop veut être surprise, Love veut son speculoos. Le dépôt, la base et le module Rails gardent le nom StopSpeculoos. Le site permet aux utilisateurs de :
+« Un p’tit café ? » (accroche : « Pour ou contre le speculoos avec le café ? ») est le match du speculoos : il note la fin du repas au restaurant, avec deux équipes. Stop Speculoos veut être surprise, Love Speculoos veut son biscuit (valeurs techniques : `stop` et `love`). Le dépôt, la base et le module Rails gardent le nom StopSpeculoos. Le site permet aux utilisateurs de :
 
-- Choisir une équipe (Stop ou Love) et noter le soin reçu dans un restaurant
+- Choisir une équipe (Stop Speculoos ou Love Speculoos) et noter le soin reçu dans un restaurant
 - Visualiser une carte interactive des restaurants, avec l'équipe qui a l'avantage
-- Lire le manifeste : on met en avant ce qui est bien fait, sans retirer d'étoile à personne
+- Lire les règles du match et le compte des points
 - Partager des photos et commentaires de leurs visites
 
 **Ton du projet:** Sérieux mais léger, aucun militantisme agressif. Focus sur la qualité de la boisson chaude de fin de repas et du soin reçu.
@@ -184,7 +184,11 @@ au cache de cinq minutes près.
 - `revise(attributes, new_photos:, removed_photo_ids:)`: modification par l'auteur, garde les autres photos et renvoie la visite en modération si elle change
 
 ### Notes (`Scoring` et `Match`)
-- **Réglages** : questions, barème, poids et seuils sont tous dans `app/models/scoring.rb`.
+- **Réglages** : échelle, questions, barème, poids et seuils sont tous dans `app/models/scoring.rb`.
+- **Page des règles** (`/regles`) : elle lit ces réglages et `User::TEAM_CHANGE_DELAY`. Aucun
+  chiffre dans les clés `rules.*` ni dans la légende de la fiche (`match.legend`), vérifié par
+  `test/controllers/pages_controller_test.rb`. La légende (« plus que tout le reste ») suppose
+  que le biscuit pèse plus de la moitié, vérifié par un test.
 - **Note d'une visite** sur 10, selon son équipe : 60 % de biscuit (barème), 40 % de soin
   (moyenne des réponses, « Je ne sais pas » exclu).
 - **Visites qui comptent** (`Visit.counted`) : validées, notées, avec une équipe et au moins une
@@ -250,7 +254,7 @@ purgées chaque jour (`Reaction.orphaned`).
 - `PUT|DELETE /visits/:visit_id/reaction` et `/restaurants/:restaurant_id/reaction` → Reactions#update, destroy
 - `POST /visits/:visit_id/photos/:id/report` → PhotoReports#create
 - `/admin/photos` : photos signalées, `PATCH …/keep`, `DELETE` pour retirer
-- `GET /manifesto` → Pages#manifesto
+- `GET /regles` → Pages#rules ; `/manifesto`, l'ancienne adresse, y redirige (301)
 
 ## Configuration Requise
 
@@ -401,7 +405,12 @@ port: 5432
 ### Nom affiché et textes
 - Le nom vient de la clé `app.name` (même valeur dans `fr.yml` et `en.yml`), l'accroche de
   `app.tagline` : ne pas les recopier ailleurs. Apostrophe typographique (’) et espace
-  insécable avant le « ? ».
+  insécable avant le « ? ». `app.description` (la présentation, raccourcie) sert aux
+  métadonnées de la page et du partage.
+- Les noms des équipes viennent de `teams.names.*`, les mêmes en français et en anglais : les
+  autres textes les reçoivent (`%{team}`, `%{stop}`, `%{love}`). « Stop Speculoos » ressemble
+  à l'ancien nom du produit : `test/config/wording_test.rb` ne l'accepte que dans cette clé,
+  écrit exactement ainsi.
 - Le « ? » fait partie du nom : dans une phrase, mettre le nom entre guillemets, sans
   doubler la ponctuation ; dans un objet d'e-mail, le mettre en tête.
 - En français, on tutoie le visiteur partout. Seule exception : « On est content de vous
@@ -677,13 +686,7 @@ config/
 
 ## Prochaines Étapes Recommandées
 
-1. **Page manifeste**
-   - Controller Pages
-   - Vue manifesto avec contenu statique HTML
-   - Mise en page Tailwind
-   - Appel à l'action pour s'inscrire
-
-2. **Système de modération**
+1. **Système de modération**
    - Interface admin pour valider les restaurants
    - Filtres pour afficher uniquement le contenu modéré
 
