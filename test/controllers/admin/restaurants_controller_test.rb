@@ -46,6 +46,65 @@ class Admin::RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] input[name=version][value=?]", decision_path(:reject), @restaurant.review_version
   end
 
+  # @restaurant : « Le Pas Encore », en 43,604 / 1,444.
+  test "la file signale les restaurants au nom proche et tout près, quel que soit leur état" do
+    names = [ "LE PAS ENCORE", "le pas-encore !", "Lé  Pàs Ençore" ]
+    others = names.each_with_index.map { |name, n| restaurant(name, latitude: 43.604 + n * 0.0005, moderated: n.zero?, rejected_at: (Time.current if n == 1)) }
+    restaurant("Le Pas Encore Là", latitude: 43.604)
+    others.last.update!(moderated: true)
+
+    sign_in_as users(:diane)
+    get admin_restaurants_path
+    assert_response :success
+    assert_select duplicates, text: /Peut-être un doublon : 3 restaurants au nom proche à moins de 150 m/
+    assert_equal others.map { |other| restaurant_path(other) }, css_select("#{duplicates} a").pluck("href")
+    assert_equal %w[Validé Refusé Validé], css_select("#{duplicates} li span").map(&:text)
+    # Un avertissement seulement : la décision reste possible.
+    patch decision_path(:approve), params: { version: @restaurant.review_version }
+    assert_equal :approved, @restaurant.reload.status
+  end
+
+  test "à 150 m ou plus, ou avec un autre nom, rien n'est signalé" do
+    near = restaurant("Le Pas Encore", latitude: 43.604 + 0.00134) # 149 m
+    sign_in_as users(:diane)
+    get admin_restaurants_path
+    assert_select duplicates, text: /un restaurant au nom proche/
+    get admin_restaurants_path, headers: { "Accept-Language" => "en" }
+    assert_select duplicates, text: /Possible duplicate: a restaurant with a similar name within 150 m/
+
+    near.update!(latitude: 43.604 + 0.00136) # 151 m
+    get admin_restaurants_path
+    assert_select duplicates, count: 0
+    near.update!(latitude: 43.604, longitude: 1.4461) # 169 m vers l'est
+    get admin_restaurants_path
+    assert_select duplicates, count: 0
+    near.update!(longitude: 1.444, name: "Le Pas Encor")
+    get admin_restaurants_path
+    assert_select duplicates, count: 0
+  end
+
+  test "deux restaurants en attente se signalent l'un l'autre, en un nombre constant de requêtes" do
+    sign_in_as users(:diane)
+    get admin_restaurants_path
+    queries = count_queries { get admin_restaurants_path }
+
+    twin = restaurant("le pas encore", moderated: false, user: users(:alice))
+    3.times { |n| restaurant("Café #{n}", latitude: n, moderated: false, user: users(:alice)) }
+    assert_equal queries, count_queries { get admin_restaurants_path }
+    assert_select "#{duplicates} a[href=?]", restaurant_path(twin)
+    assert_select "#{duplicates(twin)} a[href=?]", restaurant_path(@restaurant)
+    assert_select "[id^=possible_duplicates]", 2
+  end
+
+  test "les doublons possibles ne sont montrés que dans la file des admins" do
+    restaurant("Le Pas Encore")
+    sign_in_as users(:alice)
+    [ root_path, restaurant_path(@restaurant) ].each do |path|
+      get path
+      assert_no_match(/doublon|possible_duplicates/, response.body)
+    end
+  end
+
   test "approuver publie le restaurant" do
     sign_in_as users(:diane)
     patch decision_path(:approve), params: { version: @restaurant.review_version }
@@ -106,6 +165,21 @@ class Admin::RestaurantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def count_queries(&block)
+    count = 0
+    record = ->(*, payload) { count += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) }
+    ActiveSupport::Notifications.subscribed(record, "sql.active_record", &block)
+    count
+  end
+
+  def restaurant(name, **attributes)
+    Restaurant.create!(name: name, address: "Ici", latitude: 43.604, longitude: 1.444, moderated: true, **attributes)
+  end
+
+  def duplicates(restaurant = @restaurant)
+    "#possible_duplicates_restaurant_#{restaurant.id}"
+  end
 
   def decision_path(decision)
     polymorphic_path([ :admin, @restaurant ], action: decision)

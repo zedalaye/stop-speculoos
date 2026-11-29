@@ -84,7 +84,7 @@
       <p><%= t("rules.advantage.scores") %></p>
       <p><%= t("rules.advantage.thresholds", count: Scoring::MIN_PEOPLE, gap: rules_number(Scoring::DRAW_GAP)) %></p>
       <p><%= t("rules.advantage.latest") %></p>
-      <p><%= t("rules.advantage.global") %></p>
+      <p><%= t("rules.advantage.global", count: Scoring::MIN_PEOPLE) %></p>
     </section>
 
     <% %w[promise restaurants].each do |part| %>

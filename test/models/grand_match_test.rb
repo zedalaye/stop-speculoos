@@ -47,12 +47,12 @@ class GrandMatchTest < ActiveSupport::TestCase
     counted_visit(fan, @here, **CARE_ONLY, created_at: 2.days.ago)
     counted_visit(fan, @here, **BEST, created_at: 1.day.ago)
     counted_visit(fan, @there, **CARE_ONLY)
-    counted_visit(member("love", "autre"), @here, **BEST)
+    2.times { |n| counted_visit(member("love", "autre#{n}"), @here, **BEST) }
     counted_visit(fan, @here, **CARE_ONLY, moderated: false) # en attente : la précédente reste
 
     match = Match.global
-    assert_equal 3, match.count("love")
-    assert_equal 8, match.score("love") # 10 + 4 + 10
+    assert_equal 4, match.count("love")
+    assert_equal Rational(34, 4), match.score("love") # 10 + 4 + 10 + 10
   end
 
   # Stop, « Autre chose » très bon : 10 avec 5 réponses « Énormément », 9,2 avec une des
@@ -82,6 +82,26 @@ class GrandMatchTest < ActiveSupport::TestCase
     assert_nil match.advantage
   end
 
+  test "trois avis d'une personne dans trois restaurants ne font pas une note" do
+    places = [ @here, @there, restaurants(:brasserie) ]
+    fan = member("love", "fan")
+    places.each { |place| counted_visit(fan, place, **BEST) }
+    assert_equal [ 3, nil, 2 ], love_state
+
+    counted_visit(member("love", "deux"), @here, **BEST)
+    assert_equal [ 4, nil, 1 ], love_state
+    counted_visit(member("love", "trois"), @here, **CARE_ONLY)
+    assert_equal [ 5, Rational(44, 5), 0 ], love_state # la moyenne de tous les avis
+  end
+
+  test "une personne qui change d'équipe compte dans chacune" do
+    fan = member("love", "girouette")
+    counted_visit(fan, @here, **BEST)
+    fan.update_columns(team: "stop")
+    counted_visit(fan.reload, @there)
+    assert_equal [ 2, 2 ], Scoring::TEAMS.map { |team| Match.global.missing(team) }
+  end
+
   test "aucune visite" do
     match = Match.global
     assert_not match.started?
@@ -99,6 +119,11 @@ class GrandMatchTest < ActiveSupport::TestCase
   end
 
   private
+
+  def love_state
+    match = Match.global
+    [ match.count("love"), match.score("love"), match.missing("love") ]
+  end
 
   def counts(match)
     Scoring::TEAMS.map { |team| match.count(team) }

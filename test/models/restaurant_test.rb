@@ -53,6 +53,30 @@ class RestaurantTest < ActiveSupport::TestCase
     assert_includes Restaurant.visible_to(nil), pending
   end
 
+  test "nom comparable : ni accents, ni casse, ni ponctuation, ni espaces" do
+    { "L’Œuf  à la coque !" => "loeufalacoque", "CAFÉ-BAR" => "cafebar", "Ｃａｆé Bar" => "cafebar", "喫茶店・1" => "喫茶店1", "?!" => "" }.each do |name, comparable|
+      assert_equal comparable, Restaurant.new(name: name).comparable_name, name
+    end
+  end
+
+  test "distance à vol d'oiseau, y compris de part et d'autre du 180e méridien" do
+    distance = ->(from, to) { Restaurant.new(latitude: from[0], longitude: from[1]).distance_to(Restaurant.new(latitude: to[0], longitude: to[1])) }
+    assert_equal 0, distance.([ 45, 4 ], [ 45, 4 ])
+    assert_in_delta 111_195, distance.([ 45, 4 ], [ 46, 4 ]), 1
+    assert_in_delta 78_626, distance.([ 45, 4 ], [ 45, 5 ]), 5
+    assert_in_delta 22.24, distance.([ 0, 179.9999 ], [ 0, -179.9999 ]), 0.01
+    assert_in_delta 20_015_087, distance.([ 90, 0 ], [ -90, 0 ]), 1
+  end
+
+  test "doublons possibles : une requête, et rien pour un nom sans lettre ni chiffre" do
+    nameless = Array.new(2) { valid_restaurant(name: "?!").tap(&:save!) }
+    twins = [ "Chez Paul", "chez-paul" ].map { |name| valid_restaurant(name: name).tap(&:save!) }
+    found = nil
+    assert_queries_count(1) { found = Restaurant.possible_duplicates([ *nameless, twins.first ]) }
+    assert_equal({ nameless.first.id => [], nameless.last.id => [], twins.first.id => [ twins.last ] }, found)
+    assert_equal({}, Restaurant.possible_duplicates([]))
+  end
+
   test "file d'attente : ni validés ni refusés" do
     assert_equal [ restaurants(:en_attente) ], Restaurant.pending_moderation
     restaurants(:en_attente).reject!

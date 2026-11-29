@@ -55,9 +55,9 @@ en:
     advantage:
       title: "Who has the advantage"
       scores: "Each team has its own score, the average of its reviews."
-      thresholds: "It takes %{count} reviews per team. A gap under %{gap} is a draw."
-      latest: "In a restaurant, only your latest visit counts."
-      global: "The big match averages every review that counts, across all restaurants."
+      thresholds: "It takes reviews from %{count} people per team. A gap under %{gap} is a draw."
+      latest: "In a restaurant, only your latest visit counts. An older visit that was replaced no longer counts."
+      global: "The big match averages every review that counts, across all restaurants. There too, it takes %{count} different people per team."
     promise:
       title: "Our promise"
       text: "We put the spotlight on what is done well. We take no star away from anyone, we don't score without a photo and we don't target anyone."
@@ -137,6 +137,9 @@ en:
     reviews:
       one: "1 review"
       other: "%{count} reviews"
+    waiting:
+      one: "1 more person to go"
+      other: "%{count} more people to go"
 
   # Match between the two teams in a restaurant
   match:
@@ -207,6 +210,7 @@ en:
     created_successfully: "Visit saved, pending moderation"
     updated_successfully: "Visit updated"
     deleted_successfully: "Visit deleted"
+    delete_confirm: "Are you sure? An older visit that was replaced no longer counts."
     too_many: "You have added too many visits in a short time. Please try again later."
     too_many_changes: "You have changed your visits too often in a short time. Try again later."
     photos:
@@ -285,6 +289,9 @@ en:
         other: "%{count} pending restaurants"
       added_by: "added by %{username} on %{date}"
       unknown_author: "unknown author"
+      possible_duplicates:
+        one: "Possible duplicate: a restaurant with a similar name within %{distance} m"
+        other: "Possible duplicate: %{count} restaurants with a similar name within %{distance} m"
       changed: "This restaurant has changed since the page was displayed: please review it before deciding."
       approve:
         button: "Approve"

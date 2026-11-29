@@ -12,11 +12,15 @@ class Match
   end
 
   # Le grand match, en une requête : la moyenne de toutes les visites qui comptent dans les
-  # restaurants publiés, et non une moyenne des notes des restaurants.
+  # restaurants publiés, et non une moyenne des notes des restaurants. Une personne peut y
+  # avoir plusieurs avis : le seuil porte sur les personnes.
   def self.global
-    scores = {}
-    tally(Restaurant.published.select(:id)) { |_, team, visit_scores| (scores[team] ||= []).concat(visit_scores) }
-    new(scores)
+    scores, people = {}, {}
+    tally(Restaurant.published.select(:id), :user_id) do |(user_id), team, visit_scores|
+      (scores[team] ||= []).concat(visit_scores)
+      (people[team] ||= Set.new) << user_id
+    end
+    new(scores, people.transform_values(&:size))
   end
 
   # La base regroupe les visites aux réponses identiques : chaque groupe donne la valeur
@@ -32,12 +36,14 @@ class Match
   end
   private_class_method :tally
 
-  # scores : notes des visites qui comptent, par équipe.
-  def initialize(scores)
+  # scores : notes des visites qui comptent, par équipe. people : personnes différentes, par
+  # équipe ; dans un restaurant, une personne n'a qu'un avis qui compte.
+  def initialize(scores, people = scores.transform_values(&:size))
     @scores = scores
+    @people = people
   end
 
-  # Note d'une équipe, non arrondie ; nil tant qu'il manque des avis.
+  # Note d'une équipe, non arrondie ; nil tant qu'il manque des personnes.
   def score(team)
     scores = @scores.fetch(team, [])
     Rational(scores.sum, scores.size) if missing(team).zero?
@@ -48,9 +54,9 @@ class Match
     @scores.fetch(team, []).size
   end
 
-  # Avis qui manquent à une équipe pour avoir sa note.
+  # Personnes qui manquent à une équipe pour avoir sa note.
   def missing(team)
-    [ Scoring::MIN_PEOPLE - count(team), 0 ].max
+    [ Scoring::MIN_PEOPLE - @people.fetch(team, 0), 0 ].max
   end
 
   def started?

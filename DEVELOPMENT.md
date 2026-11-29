@@ -141,6 +141,7 @@ page demandée si c'est une adresse locale.
 - comment: text (max 1000 chars)
 - moderated: boolean (default: false)
 - rejected_at: datetime (visite refusée, conservée mais non publiée)
+- replaced: boolean (une visite plus récente de la même personne dans le même restaurant a été validée : ne compte plus)
 - resubmissions: integer (renvois en modération après un refus, depuis la dernière validation)
 - revised_after_approval_at: datetime (dernière modification depuis la validation, effacée à la décision suivante)
 ```
@@ -216,15 +217,22 @@ par heure au plus, et le menu leur montre combien de contenus attendent une déc
   que le biscuit pèse plus de la moitié, vérifié par un test.
 - **Note d'une visite** sur 10, selon son équipe : 60 % de biscuit (barème), 40 % de soin
   (moyenne des réponses, « Je ne sais pas » exclu).
-- **Visites qui comptent** (`Visit.counted`) : validées, notées, avec une équipe et au moins une
-  photo. Pour chaque personne et chaque restaurant, la dernière créée, toutes équipes confondues.
-  Les visites d'avant les équipes ne comptent pas, même modifiées depuis.
-- **Note d'une équipe** : moyenne de ces visites, à partir de 3 personnes.
+- **Visites qui comptent** (`Visit.counted`) : validées, non remplacées, notées, avec une équipe et
+  au moins une photo. Pour chaque personne et chaque restaurant, la dernière créée, toutes équipes
+  confondues. Les visites d'avant les équipes ne comptent pas, même modifiées depuis.
+- **Visite remplacée** (`replaced`) : valider une visite remplace pour toujours les plus anciennes
+  (date de création) de la même personne dans le même restaurant, quel que soit leur état.
+  Supprimer, modifier ou refuser la plus récente ne les fait pas revenir ; validées ensuite, elles
+  sont publiées mais ne comptent pas. Tant que la plus récente attend sa validation, l'ancienne
+  compte. `updated_at` ne change pas : leur modération n'est pas gênée. Le tri de
+  `Visit.latest_counted` reste nécessaire pour une visite validée pendant un déploiement.
+- **Note d'une équipe** : moyenne de ces visites, à partir de 3 personnes (`Scoring::MIN_PEOPLE`).
 - **Avantage** : quand les deux notes existent ; match nul si l'écart est inférieur à 0,5.
   Calcul en fractions exactes, l'arrondi à une décimale n'est fait qu'à l'affichage.
 - **Grand match** (en tête de l'accueil) : `Match.global`, la moyenne simple de toutes les
   visites qui comptent dans les restaurants publiés (la dernière de chaque personne par
-  restaurant), et non une moyenne des notes des restaurants. Mêmes seuils et même match nul.
+  restaurant), et non une moyenne des notes des restaurants. Le seuil est le même, en personnes
+  différentes et non en avis : trois avis d'une seule personne ne font pas une note. Même match nul.
   Une requête, sans cache ; aucun restaurant ni pseudo dans ce bloc. La scène est celle de
   la fiche (`restaurants/_scene`, même glissement).
 - `Match.for` fait une seule requête pour toute la liste. `MatchesHelper` donne les mêmes textes
@@ -494,6 +502,10 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   (`Visit::MAX_RESUBMISSIONS`, remis à zéro par une validation). Vérifié par `submit` et `revise`,
   le compte verrouillé. Modifier un contenu déjà en attente reste possible.
 - La file va à tour de rôle entre les auteurs (`in_turn`)
+- La file des restaurants signale ceux qui sont peut-être des doublons : même nom, sans accents,
+  casse, ponctuation ni espaces, à moins de `Restaurant::DUPLICATE_DISTANCE` mètres, quel que soit
+  leur état (`Restaurant.possible_duplicates`). Un avertissement pour les admins, sans blocage, sans
+  e-mail et sans fusion
 - Chaque décision (validation, refus, photo gardée ou retirée, tâches `admin:*`) ajoute une ligne à
   `moderation_actions` (`ModerationAction`), dans la même transaction : admin, action, type et
   identifiant de l'objet, date. Pour une photo, l'objet est sa visite ; pour une tâche, l'admin
@@ -749,6 +761,6 @@ config/
 
 ---
 
-**Date de dernière mise à jour:** 2026-11-29
+**Date de dernière mise à jour:** 2026-11-30
 **Version Rails:** 8.1.4.1
 **Version Ruby:** 4.0.10
