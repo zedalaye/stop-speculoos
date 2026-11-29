@@ -37,6 +37,18 @@ fr:
       approved: "Validé"
       rejected: "Refusé"
 
+  # Message aux grincheux (repris dans le manifeste plus tard)
+  grumps:
+    title: "Pas de boisson chaude à la fin du repas ?"
+    body: "Alors ce match n'est pas le tien, et on t'aime quand même. Ici, on note le café, le thé, le chocolat ou l'infusion, et ce qui vient avec. Sans tasse, pas de note !"
+    under_photo: "Pas de tasse, pas de match !"
+
+  # Carte
+  map:
+    zoom_in: "Zoomer"
+    zoom_out: "Dézoomer"
+    contributors: "et ses contributeurs"
+
   # Équipes
   teams:
     mine: "Mon équipe"
@@ -44,9 +56,12 @@ fr:
       stop: "Stop"
       love: "Love"
     choose: "Choisis ton équipe"
-    choices:
-      stop: "Équipe Stop : « Surprenez-moi ! »"
-      love: "Équipe Love : « Touche pas à mon speculoos ! »"
+    titles:
+      stop: "Équipe Stop"
+      love: "Équipe Love"
+    slogans:
+      stop: "« Surprenez-moi ! »"
+      love: "« Touche pas à mon speculoos ! »"
     help: "Ton équipe apparaît à côté de ton pseudo sur tes visites."
     current: "Tu es dans l'équipe %{team}."
     change_notice:
@@ -66,13 +81,17 @@ fr:
     and: " et "
     advantage: "Avantage %{team}"
     draw: "Match nul"
+    strong_points: "Ici, on fond pour"
+    waiting:
+      one: "Encore 1 avis"
+      other: "Encore %{count} avis"
     score: "%{team} : %{score}/10"
 
   # Visits
   visits:
     title: "Visites"
     add_visit: "Ajouter une visite"
-    accompaniment: "Qu'est-ce qui accompagnait ton café, thé ou chocolat ?"
+    accompaniment: "Qu'est-ce qui accompagnait ta boisson chaude ?"
     accompaniments:
       speculoos: "Un speculoos"
       other: "Autre chose"
@@ -103,11 +122,11 @@ fr:
         statement: "Attentifs, sans en faire trop."
       ending:
         title: "La fin de repas"
-        statement: "Le café, thé ou chocolat est bon et servi avec soin."
+        statement: "La boisson chaude est bonne et servie avec soin."
     questions_notice: "Parle de l'expérience, sans nommer ni viser quelqu'un de l'équipe."
     author_with_team: "%{username} (équipe %{team})"
     comment: "Commentaire"
-    comment_placeholder: "Décrivez ce qui vous a été servi avec votre café..."
+    comment_placeholder: "Décrivez ce qui vous a été servi avec votre boisson chaude..."
     submit: "Enregistrer ma visite"
     by_on: "Par %{username}, le %{date}"
     my_visits: "Mes visites"
@@ -122,7 +141,7 @@ fr:
     too_many_changes: "Vous avez modifié vos visites trop souvent en peu de temps. Réessayez plus tard."
     photos:
       alt: "Photo %{number} de la visite"
-      add: "Photo de ton café, thé ou chocolat (obligatoire)"
+      add: "Photo de ta boisson chaude (obligatoire)"
       advice: "Montre la tasse et ce qui l'accompagne."
       current: "Photos de la visite"
       remove: "Supprimer cette photo"
@@ -150,7 +169,6 @@ fr:
       laugh: "Rire"
       surprise: "Surprise"
       sadness: "Tristesse"
-      anger: "Colère"
 
   # Signalement d'une photo
   photo_reports:
@@ -285,6 +303,7 @@ fr:
     delete: "Supprimer"
     edit: "Modifier"
     back: "Retour"
+    close: "Fermer"
     confirm: "Êtes-vous sûr ?"
 
   # Errors

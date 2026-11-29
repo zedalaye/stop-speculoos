@@ -215,7 +215,9 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   test "la fiche d'un restaurant sans visite donne le coup d'envoi" do
     get restaurant_path(restaurants(:nouveau))
     assert_response :success
-    assert_select ".match", text: "Le match n'a pas commencé. Donne le coup d'envoi !"
+    assert_select ".match .match-label.adv-pending", text: "Le match n'a pas commencé. Donne le coup d'envoi !"
+    assert_select "svg.scene[aria-hidden=true] g.rope[transform='translate(0 0)']"
+    assert_select "#team-scores, #strong-points", count: 0
     assert_select "#visits-list", count: 0
   end
 
@@ -238,6 +240,76 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     play(restaurants(:nouveau), stop: 1)
     assert_match_everywhere restaurants(:nouveau), "Le match commence : encore 2 avis Stop et 3 avis Love.", []
     assert_match_everywhere restaurants(:nouveau), "The match is starting: 2 more Stop reviews and 3 more Love reviews to go.", [], "en"
+  end
+
+  test "avantage : la corde glisse vers l'équipe en tête, avec son icône et ses couleurs" do
+    restaurant = restaurants(:nouveau)
+    play(restaurant, stop: 3, love: 3) # Stop 4,8 et Love 1,8
+    assert_gauge restaurant, "stop", "Avantage Stop", -70
+
+    play(restaurants(:petit_cafe), stop: 3)
+    play(restaurants(:petit_cafe), love: 3, accompaniment: "speculoos", enthusiasm: 3, welcome: 3, ending: 3) # Love 10
+    assert_gauge restaurants(:petit_cafe), "love", "Avantage Love", 70
+  end
+
+  test "match nul : corde au milieu, les deux notes" do
+    restaurant = restaurants(:nouveau)
+    play(restaurant, stop: 3, love: 3) # Love : trois avis à 1,8
+    play(restaurant, love: 3, accompaniment: "speculoos") # et trois à 7,8 : 4,8 comme Stop
+    assert_gauge restaurant, "draw", "Match nul", 0
+    assert_select "#team-scores .score-value", count: 2
+  end
+
+  test "ça commence : corde au milieu, la note déjà disponible et les avis qui manquent" do
+    restaurant = restaurants(:nouveau)
+    play(restaurant, stop: 2, love: 3)
+    assert_gauge restaurant, "pending", "Le match commence : encore 1 avis Stop.", 0
+    assert_select "#team-scores [data-team=stop] .score-missing", "Encore 1 avis"
+    assert_select "#team-scores [data-team=stop] .score-value", count: 0
+    assert_select "#team-scores [data-team=love] .score-value", "1,8"
+    assert_select "#team-scores [data-team=love] .score-missing", count: 0
+  end
+
+  test "points forts avant les deux notes, après l'avantage ; absents sinon" do
+    restaurant = restaurants(:nouveau)
+    play(restaurant, stop: 2, love: 1, enthusiasm: 2, welcome: 3, ending: 3, attentiveness: 3)
+    get restaurant_path(restaurant)
+    assert_equal [ "L'accueil", "Les petits soins" ], css_select("#strong-points li").map(&:text)
+    assert_select "#strong-points h3", "Ici, on fond pour"
+    assert_select ".match svg.scene ~ .match-label ~ #strong-points ~ #team-scores"
+    get restaurant_path(restaurant), headers: { "Accept-Language" => "en" }
+    assert_select "#strong-points li", "The welcome"
+
+    get restaurant_path(restaurants(:petit_cafe))
+    assert_select "#strong-points", count: 0
+  end
+
+  test "carte : une icône par état, des libellés traduits, aucun service externe" do
+    get root_path, headers: { "Accept-Language" => "en" }
+    %w[stop love draw pending hidden].each { |name| assert_select "[data-controller=map] template[data-map-target=icon][data-name=#{name}]" }
+    labels = JSON.parse(css_select("[data-controller=map]").first["data-map-labels-value"])
+    assert_equal({ "zoomIn" => "Zoom in", "zoomOut" => "Zoom out", "close" => "Close", "contributors" => "contributors" }, labels)
+  end
+
+  test "liste : icône et libellé de l'avantage, aux couleurs de l'équipe" do
+    restaurant = restaurants(:nouveau)
+    play(restaurant, stop: 3, love: 3)
+    get root_path
+    assert_select "#restaurant_#{restaurant.id} p.adv.adv-stop svg[aria-hidden=true]"
+    assert_select "#restaurant_#{restaurant.id} p.adv span", "Avantage Stop"
+    assert_select "#restaurant_#{restaurant.id} li.team-score.team-love svg[aria-hidden=true]"
+    assert_select "#restaurant_#{restaurants(:petit_cafe).id} p.adv.adv-pending svg"
+  end
+
+  test "accueil : le mot aux grincheux et les slogans des deux équipes, dans les deux langues" do
+    get root_path
+    assert_select "#grumps h2", "Pas de boisson chaude à la fin du repas ?"
+    assert_select "#grumps p", "Alors ce match n'est pas le tien, et on t'aime quand même. Ici, on note le café, le thé, le chocolat ou l'infusion, et ce qui vient avec. Sans tasse, pas de note !"
+    assert_select "#home-teams li", text: /Équipe Stop\s+« Surprenez-moi ! »/
+    assert_select "#home-teams li", text: /Équipe Love\s+« Touche pas à mon speculoos ! »/
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "#grumps h2", "No hot drink at the end of your meal?"
+    assert_no_match(/translation[ _]missing/i, response.body)
   end
 
   test "ni rouge, ni vert, ni pourcentage dans la liste, la carte et la fiche" do
@@ -278,7 +350,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "pas de requête par restaurant ni par visite" do
     play(restaurants(:nouveau), stop: 1)
-    paths = [ root_path, restaurants_path(format: :json) ]
+    paths = [ root_path, restaurants_path(format: :json), restaurant_path(restaurants(:nouveau)) ]
     paths.each { |path| get path }
     before = paths.map { |path| queries { get path } }
 
@@ -367,11 +439,24 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     match = response.parsed_body.find { |r| r["id"] == restaurant.id }.fetch("match")
     assert_equal [ label, scores ], match.values_at("label", "scores")
 
-    { root_path => "#restaurant_#{restaurant.id} .match", restaurant_path(restaurant) => ".match" }.each do |path, selector|
-      get path, headers: headers
-      assert_select "#{selector} p", label
-      assert_equal scores, css_select("#{selector} li").map(&:text)
+    get root_path, headers: headers
+    assert_select "#restaurant_#{restaurant.id} .match p.adv", label
+    assert_equal scores, css_select("#restaurant_#{restaurant.id} .match li").map { |item| item.text.squish }
+
+    get restaurant_path(restaurant), headers: headers
+    assert_select ".match .match-label", label
+    shown = css_select("#team-scores li").filter_map do |panel|
+      value = panel.at_css(".score-value")&.text
+      [ panel["data-team"], value ] if value
     end
+    assert_equal scores.map { |score| [ score[/\A\w+/].downcase, score[%r{[\d,.]+(?=/10)}] ] }, shown
+  end
+
+  def assert_gauge(restaurant, state, label, pull)
+    get restaurant_path(restaurant)
+    assert_select ".match .match-label.adv-#{state} svg[aria-hidden=true]"
+    assert_select ".match .match-label span", label
+    assert_select "svg.scene[aria-hidden=true] g.rope[transform='translate(#{pull} 0)'] [data-rope-pull-value='#{pull}']"
   end
 
   def queries(&block)

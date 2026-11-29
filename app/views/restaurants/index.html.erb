@@ -1,62 +1,70 @@
-<div class="max-w-7xl mx-auto">
-  <!-- Hero Section -->
-  <div class="bg-white rounded-lg shadow-md p-8 mb-8">
-    <h1 class="text-4xl font-bold text-gray-900 mb-4">
-      <%= t('manifesto.title') %>
-    </h1>
-    <p class="text-xl text-gray-600 mb-6">
-      <%= t('manifesto.subtitle') %>
-    </p>
-    <% unless user_signed_in? %>
-      <div class="flex gap-4">
-        <%= link_to t('nav.sign_up'), sign_up_path, class: "bg-indigo-600 text-white px-6 py-3 rounded-md font-medium hover:bg-indigo-700" %>
-        <%= link_to t('nav.manifesto'), manifesto_path, class: "bg-white text-indigo-600 border-2 border-indigo-600 px-6 py-3 rounded-md font-medium hover:bg-indigo-50" %>
-      </div>
-    <% end %>
-  </div>
-
-  <!-- Interactive Map -->
-  <div class="bg-white rounded-lg shadow-md p-8 mb-8">
-    <h2 class="text-2xl font-bold text-gray-900 mb-4">
-      <%= t('nav.map') %>
-    </h2>
-    <div
-      data-controller="map"
-      data-map-url-value="<%= restaurants_path(format: :json) %>"
-      class="h-96 rounded-lg overflow-hidden z-0">
+<% content_for :theme, "kermesse" %>
+<div class="max-w-6xl mx-auto space-y-8">
+  <div class="box flex flex-col items-start gap-5 md:flex-row md:items-center md:justify-between">
+    <div class="min-w-0 space-y-3">
+      <h1 class="title text-4xl sm:text-5xl"><%= t("manifesto.title") %></h1>
+      <p class="text-lg font-bold sm:text-xl"><%= t("manifesto.subtitle") %></p>
+      <% unless user_signed_in? %>
+        <div class="flex flex-wrap gap-3 pt-1">
+          <%= link_to t("nav.sign_up"), sign_up_path, class: "btn" %>
+          <%= link_to t("nav.manifesto"), manifesto_path, class: "btn btn-plain" %>
+        </div>
+      <% end %>
     </div>
+    <ul id="home-teams" class="grid w-full grid-cols-2 gap-3 md:w-96 md:shrink-0">
+      <% Scoring::TEAMS.each do |team| %>
+        <li class="team-panel team-<%= team %> flex flex-col items-center text-center">
+          <svg class="h-auto w-24 max-w-full rounded-full bg-white" viewBox="<%= team == "stop" ? "-4 -2 116 140" : "-13 -2 116 140" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: team %></svg>
+          <p class="mt-1 font-extrabold"><%= t("teams.titles.#{team}") %></p>
+          <p class="text-sm font-bold text-balance"><%= t("teams.slogans.#{team}") %></p>
+        </li>
+      <% end %>
+    </ul>
   </div>
 
-  <!-- Restaurants List -->
-  <div class="bg-white rounded-lg shadow-md p-8">
-    <div class="flex flex-wrap justify-between items-center gap-2 mb-6">
-      <h2 class="text-2xl font-bold text-gray-900">
-        <%= t('restaurants.title') %>
-      </h2>
+  <aside id="grumps" class="box bg-sun -rotate-[0.5deg]" aria-labelledby="grumps-title">
+    <h2 id="grumps-title" class="title text-2xl mb-1"><%= t("grumps.title") %></h2>
+    <p class="font-bold"><%= t("grumps.body") %></p>
+  </aside>
+
+  <section class="box">
+    <h2 class="title text-2xl mb-4"><%= t("nav.map") %></h2>
+    <%= tag.div class: "h-96 overflow-hidden rounded-xl border-[3px] border-ink z-0", data: {
+          controller: "map", map_url_value: restaurants_path(format: :json),
+          map_labels_value: { zoomIn: t("map.zoom_in"), zoomOut: t("map.zoom_out"), close: t("common.close"), contributors: t("map.contributors") }
+        } do %>
+      <%# Icônes des marqueurs, copiées par le contrôleur. %>
+      <% %w[stop love draw pending hidden].each do |name| %>
+        <template data-map-target="icon" data-name="<%= name %>"><%= render "shared/icon", name: name %></template>
+      <% end %>
+    <% end %>
+  </section>
+
+  <section class="box">
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+      <h2 class="title text-2xl"><%= t("restaurants.title") %></h2>
       <% if user_signed_in? %>
-        <%= link_to t('restaurants.add'), new_restaurant_path, data: { turbo_frame: "modal" }, class: "bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700" %>
+        <%= link_to t("restaurants.add"), new_restaurant_path, data: { turbo_frame: "modal" }, class: "btn" %>
       <% end %>
     </div>
 
     <% if @restaurants.any? %>
-      <div id="restaurants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div id="restaurants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <% @restaurants.each do |restaurant| %>
           <%= render "restaurant_card", restaurant: restaurant, match: @matches[restaurant.id] %>
         <% end %>
       </div>
     <% else %>
-      <div id="empty-state" class="text-center py-12">
-        <svg class="mx-auto h-12 w-12 text-gray-400 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-        </svg>
-        <h3 class="text-lg font-medium text-gray-900 mb-2"><%= t("restaurants.empty.title") %></h3>
-        <p class="text-gray-500 mb-4"><%= t("restaurants.empty.message") %></p>
+      <div id="empty-state" class="text-center py-10 space-y-3">
+        <svg class="mx-auto h-24 w-auto" viewBox="-4 0 116 136" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: "stop" %></svg>
+        <h3 class="title text-xl"><%= t("restaurants.empty.title") %></h3>
+        <p><%= t("restaurants.empty.message") %></p>
         <% if user_signed_in? %>
-          <%= link_to t('restaurants.add'), new_restaurant_path, data: { turbo_frame: "modal" }, class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700" %>
+          <%= link_to t("restaurants.add"), new_restaurant_path, data: { turbo_frame: "modal" }, class: "btn" %>
         <% else %>
-          <%= link_to t('auth.sign_up'), sign_up_path, class: "inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700" %>
+          <%= link_to t("auth.sign_up"), sign_up_path, class: "btn" %>
         <% end %>
       </div>
     <% end %>
-  </div>
+  </section>
 </div>

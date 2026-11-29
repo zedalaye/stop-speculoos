@@ -1,0 +1,37 @@
+<%# locals: (match:, strong_points:) %>
+<%# Sur la fiche : la scène, l'avantage, les points forts, puis les deux notes. Les points
+    forts passent avant les notes : un service parfait peut être mal noté par une équipe. %>
+<section class="match space-y-4" aria-labelledby="match-title">
+  <h2 id="match-title" class="sr-only"><%= t("match.title") %></h2>
+  <%= render "restaurants/scene", match: match %>
+
+  <% state = match_state(match) %>
+  <p class="match-label adv adv-<%= state %> -rotate-1 text-xl sm:text-2xl"><%= render "shared/icon", name: state %><span><%= match_label(match) %></span></p>
+
+  <% if strong_points.any? %>
+    <div id="strong-points">
+      <h3 class="title text-xl mb-2"><%= t("match.strong_points") %></h3>
+      <ul class="flex flex-wrap gap-2">
+        <% strong_points.each do |question| %>
+          <li class="chip"><%= t("visits.questions.#{question}.title") %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <% if match.started? %>
+    <ul id="team-scores" class="grid grid-cols-2 gap-3">
+      <% Scoring::TEAMS.each do |team| %>
+        <% score = match.score(team) %>
+        <li class="team-panel team-<%= team %>" data-team="<%= team %>">
+          <p class="flex flex-wrap items-center gap-x-1.5 font-extrabold"><%= render "shared/icon", name: team %><span><%= t("teams.titles.#{team}") %></span></p>
+          <% if score %>
+            <p class="title text-4xl tabular-nums"><span class="score-value"><%= match_score_value(score) %></span><span class="text-lg">/10</span></p>
+          <% else %>
+            <p class="score-missing mt-1 font-bold"><%= t("match.waiting", count: match.missing(team)) %></p>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

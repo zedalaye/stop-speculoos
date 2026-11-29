@@ -1,11 +1,13 @@
 <%# locals: (match:) %>
-<div class="match text-gray-700">
-  <p class="font-medium text-gray-900"><%= match_label(match) %></p>
-  <% scores = match_scores(match) %>
+<%# Résumé du match dans la liste. La fiche a sa propre scène (_match_board). %>
+<div class="match space-y-2">
+  <% state = match_state(match) %>
+  <p class="adv adv-<%= state %> text-base"><%= render "shared/icon", name: state %><span><%= match_label(match) %></span></p>
+  <% scores = Scoring::TEAMS.filter_map { |team| [ team, match.score(team) ] if match.score(team) } %>
   <% if scores.any? %>
-    <ul>
-      <% scores.each do |score| %>
-        <li><%= score %></li>
+    <ul class="flex flex-wrap gap-2 text-sm">
+      <% scores.zip(match_scores(match)).each do |(team, _), text| %>
+        <li class="team-score team-<%= team %>"><%= render "shared/icon", name: team %><span><%= text %></span></li>
       <% end %>
     </ul>
   <% end %>

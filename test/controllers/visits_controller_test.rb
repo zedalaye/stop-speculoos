@@ -148,15 +148,39 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   # Création
 
+  test "un visage et son libellé par réponse, aucun pour « Je ne sais pas »" do
+    sign_in_as users(:alice)
+    { "fr" => [ "Pas vraiment", "Un peu", "Beaucoup", "Énormément", "Je ne sais pas" ],
+      "en" => [ "Not really", "A little", "A lot", "Hugely", "I don't know" ] }.each do |locale, texts|
+      get new_restaurant_visit_path(@restaurant), headers: { "Accept-Language" => locale }
+      [ "accompaniment-rating", *Scoring::QUESTIONS ].each do |id|
+        labels = css_select("fieldset##{id} label")
+        expected = [ "😐 #{texts[0]}", "🙂 #{texts[1]}", "😊 #{texts[2]}", "🤩 #{texts[3]}" ]
+        expected << texts[4] unless id == "accompaniment-rating"
+        assert_equal expected, labels.map { |label| label.text.squish }
+        assert_equal 4, css_select("fieldset##{id} label span[aria-hidden=true]").size
+      end
+      assert_select "fieldset#accompaniment span[aria-hidden]", count: 0
+    end
+  end
+
+  test "sous la photo, le mot aux grincheux, à la création comme à la modification" do
+    sign_in_as users(:alice)
+    get new_restaurant_visit_path(@restaurant)
+    assert_select "#photos-help ~ #grumps-photo", "Pas de tasse, pas de match !"
+    get edit_visit_path(visits(:petit_cafe_alice)), headers: { "Accept-Language" => "en" }
+    assert_select "#grumps-photo", "No cup, no match!"
+  end
+
   test "le formulaire ne présélectionne que « Je ne sais pas », demande une photo, jamais l'état" do
     sign_in_as users(:alice)
     get new_restaurant_visit_path(@restaurant)
     assert_response :success
     assert_select "form[action=?]", restaurant_visits_path(@restaurant) do
-      assert_select "fieldset#accompaniment legend", "Qu'est-ce qui accompagnait ton café, thé ou chocolat ?"
+      assert_select "fieldset#accompaniment legend", "Qu'est-ce qui accompagnait ta boisson chaude ?"
       assert_select "input[type=radio][name='visit[accompaniment]'][required]", count: 3
       assert_select "fieldset#accompaniment-rating.hidden input[type=radio][name='visit[accompaniment_rating]']", count: 4
-      assert_select "label", "Photo de ton café, thé ou chocolat (obligatoire)"
+      assert_select "label", "Photo de ta boisson chaude (obligatoire)"
       assert_select "#photos-help", /Montre la tasse et ce qui l'accompagne\./
       Scoring::QUESTIONS.each do |question|
         assert_select "fieldset##{question} legend"

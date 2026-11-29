@@ -1,10 +1,10 @@
 <%# locals: (visit:, photo_actions: false, tally: nil) %>
 <%# Contenu d'une visite. Le commentaire est échappé. %>
-<div id="<%= dom_id(visit) %>" class="border border-gray-200 rounded-lg p-6">
+<div id="<%= dom_id(visit) %>" class="visit-card">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <%= visit_accompaniment_badge(visit) %>
     <span class="text-sm text-gray-500">
-      <%= link_to t("visits.by_on", username: visit_author(visit), date: l(visit.created_at.to_date, format: :visit)), visit, class: "hover:text-indigo-600" %>
+      <%= link_to t("visits.by_on", username: visit_author(visit), date: l(visit.created_at.to_date, format: :visit)), visit, class: "underline underline-offset-2 hover:decoration-2" %>
     </span>
   </div>
   <% if visit.comment.present? %>

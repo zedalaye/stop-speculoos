@@ -2,8 +2,6 @@ import { Controller } from "@hotwired/stimulus"
 
 // Connects to data-controller="modal"
 export default class extends Controller {
-  static targets = ["container"]
-
   connect() {
     // Prevent body scroll when modal is open
     document.body.style.overflow = "hidden"
@@ -14,11 +12,9 @@ export default class extends Controller {
     document.body.style.overflow = ""
   }
 
-  close(event) {
-    // Close if clicking on backdrop or close button
-    if (event.target === this.containerTarget || event.target.dataset.action === "modal#close") {
-      this.element.remove()
-    }
+  // Fond, croix ou « Annuler » : seuls ces éléments déclenchent l'action.
+  close() {
+    this.element.remove()
   }
 
   closeWithKeyboard(event) {

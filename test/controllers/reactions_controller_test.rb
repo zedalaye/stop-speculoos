@@ -51,19 +51,20 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
     Reaction.set(@visit, users(:alice), "❤️")
     Reaction.set(@visit, users(:diane), "❤️")
     sign_in_as users(:alice)
-    { "fr" => [ "Réactions", "Cœur, 2 réactions", "Colère, aucune réaction" ], "en" => [ "Reactions", "Heart, 2 reactions", "Anger, no reaction" ] }.each do |locale, (group, heart, anger)|
+    { "fr" => [ "Réactions", "Cœur, 2 réactions", "Tristesse, aucune réaction" ], "en" => [ "Reactions", "Heart, 2 reactions", "Sadness, no reaction" ] }.each do |locale, (group, heart, sadness)|
       [ visit_path(@visit), restaurant_path(@restaurant) ].each do |path|
         get path, headers: { "Accept-Language" => locale }
         assert_no_match(/translation[ _]missing/i, response.body)
         assert_select "#reactions_visit_#{@visit.id}[role=group][aria-label='#{group}']" do
-          assert_select "form button[type=submit]", count: 6
+          assert_select "form button[type=submit]", count: 5
           assert_select "button[aria-pressed=true]", count: 1
           assert_select "form[action='#{visit_reaction_path(@visit)}']:has(input[name=_method][value=delete]) button[aria-pressed=true][aria-label='#{heart}']"
-          assert_select "form:has(input[name=_method][value=put]):has(input[name=emoji][value='😡']) button[aria-pressed=false][aria-label='#{anger}']"
+          assert_select "form:has(input[name=_method][value=put]):has(input[name=emoji][value='😢']) button[aria-pressed=false][aria-label='#{sadness}']"
+          assert_select "input[value='😡']", count: 0
         end
       end
     end
-    assert_select "#reactions_restaurant_#{@restaurant.id} button", count: 6
+    assert_select "#reactions_restaurant_#{@restaurant.id} button", count: 5
   end
 
   test "sans compte, ou pour l'auteur de la visite : compteurs sans bouton" do
@@ -175,10 +176,10 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "❤️" ], emojis(@visit)
   end
 
-  test "seulement les six emojis, et seulement sa réaction" do
+  test "seulement les cinq emojis, et seulement sa réaction" do
     sign_in_as users(:alice)
     assert_no_difference "Reaction.count" do
-      [ "🍪", "", "👍👍", "<b>" ].each do |emoji|
+      [ "😡", "🍪", "", "👍👍", "<b>" ].each do |emoji|
         put visit_reaction_path(@visit), params: { emoji: emoji }
         assert_response :unprocessable_entity
       end

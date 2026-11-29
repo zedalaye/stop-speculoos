@@ -3,18 +3,24 @@ import * as L from "leaflet"
 
 // Connects to data-controller="map"
 export default class extends Controller {
+  static targets = ["icon"]
   static values = {
-    url: String
+    url: String,
+    labels: Object
   }
 
   connect() {
     // Initialize the map centered on France
-    this.map = L.map(this.element).setView([46.603354, 1.888334], 6)
+    this.map = L.map(this.element, { zoomControl: false }).setView([46.603354, 1.888334], 6)
+    L.control.zoom({ zoomInTitle: this.labelsValue.zoomIn, zoomOutTitle: this.labelsValue.zoomOut }).addTo(this.map)
+    this.map.on('popupopen', ({ popup }) => {
+      popup.getElement().querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', this.labelsValue.close)
+    })
     this.markers = []
 
     // Add OpenStreetMap tile layer
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ${this.escapeHtml(this.labelsValue.contributors)}`,
       maxZoom: 19
     }).addTo(this.map)
 
@@ -71,10 +77,11 @@ export default class extends Controller {
     restaurants.forEach(restaurant => {
       const { latitude, longitude, name, address, match } = restaurant
 
-      const icon = this.createIcon()
+      const icon = this.createIcon(this.stateOf(match))
 
-      // Create marker
-      const marker = L.marker([latitude, longitude], { icon })
+      // Create marker. Le titre nomme le marqueur, avec l'avantage en toutes lettres.
+      const title = match ? `${name} — ${match.label}` : name
+      const marker = L.marker([latitude, longitude], { icon, title })
         .addTo(this.map)
 
       // Store marker reference for later cleanup
@@ -83,8 +90,10 @@ export default class extends Controller {
       // Create popup content
       const popupContent = `
         <div class="text-sm">
-          <h3 class="font-bold text-base mb-1 break-words">${this.escapeHtml(name)}</h3>
-          <p class="text-gray-600 mb-2">${this.escapeHtml(address)}</p>
+          <h3 class="title text-lg mb-1">
+            <a href="/restaurants/${Number(restaurant.id)}" class="underline">${this.escapeHtml(name)}</a>
+          </h3>
+          <p class="mb-2 break-words">${this.escapeHtml(address)}</p>
           ${this.matchContent(match)}
         </div>
       `
@@ -100,26 +109,36 @@ export default class extends Controller {
     }
   }
 
-  // Note et avantage en texte, ou rien si le restaurant n'est pas publié
+  // Avantage (icône et libellé) et notes, ou rien si le restaurant n'est pas publié
   matchContent(match) {
     if (!match) return ''
 
-    const lines = [match.label, ...match.scores].map(line => `<li>${this.escapeHtml(line)}</li>`)
-    return `<ul>${lines.join('')}</ul>`
+    const state = this.stateOf(match)
+    const scores = match.scores.map(line => `<li class="font-bold">${this.escapeHtml(line)}</li>`).join('')
+    return `
+      <p class="adv adv-${state}">${this.iconSvg(state)}<span>${this.escapeHtml(match.label)}</span></p>
+      <ul class="mt-2">${scores}</ul>`
   }
 
-  createIcon() {
+  // "stop", "love" ou "draw" ; "pending" tant qu'une note manque ; "hidden" si non publié
+  stateOf(match) {
+    if (!match) return 'hidden'
+    return ['stop', 'love', 'draw'].includes(match.advantage) ? match.advantage : 'pending'
+  }
+
+  // Icône dessinée par la page (shared/_icon)
+  iconSvg(name) {
+    const template = this.iconTargets.find(target => target.dataset.name === name)
+    return template ? template.innerHTML : ''
+  }
+
+  createIcon(state) {
     return L.divIcon({
       className: 'custom-marker',
-      html: `
-        <svg width="32" height="42" viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 26 16 26s16-14 16-26c0-8.837-7.163-16-16-16z" fill="#4f46e5"/>
-          <circle cx="16" cy="16" r="6" fill="white"/>
-        </svg>
-      `,
-      iconSize: [32, 42],
-      iconAnchor: [16, 42],
-      popupAnchor: [0, -42]
+      html: `<span class="map-pin map-pin-${state}">${this.iconSvg(state)}</span>`,
+      iconSize: [36, 36],
+      iconAnchor: [18, 43],
+      popupAnchor: [0, -43]
     })
   }
 

@@ -32,7 +32,7 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-gray-50">
+  <body class="<%= content_for(:theme) || "bg-gray-50" %>">
     <%= render "shared/navigation" %>
     <%= render "shared/flash" %>
 

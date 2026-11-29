@@ -5,7 +5,7 @@ class Reaction < ApplicationRecord
 
   # Nom de chaque emoji, pour les libellés (reactions.emojis).
   EMOJIS = {
-    "👍" => :thumbs_up, "❤️" => :heart, "😄" => :laugh, "😮" => :surprise, "😢" => :sadness, "😡" => :anger
+    "👍" => :thumbs_up, "❤️" => :heart, "😄" => :laugh, "😮" => :surprise, "😢" => :sadness
   }.freeze
   ALLOWED_EMOJIS = EMOJIS.keys.freeze
 

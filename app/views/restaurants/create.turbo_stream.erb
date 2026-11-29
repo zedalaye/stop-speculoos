@@ -9,22 +9,17 @@
 
 <%# Show a success flash message %>
 <%= turbo_stream.prepend "flash-messages" do %>
-  <div class="rounded-md bg-green-50 p-4 mb-4" data-controller="flash" data-flash-auto-dismiss-value="true">
+  <div class="flash flash-notice rounded-md bg-green-50 p-4 mb-4" data-controller="flash" data-flash-auto-dismiss-value="true">
     <div class="flex">
-      <div class="flex-shrink-0">
-        <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
-          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-        </svg>
-      </div>
       <div class="ml-3">
-        <p class="text-sm font-medium text-green-800">
+        <p class="text-sm font-bold">
           <%= t('restaurants.created_successfully') %>
         </p>
       </div>
       <div class="ml-auto pl-3">
-        <button type="button" data-action="click->flash#close" class="inline-flex rounded-md bg-green-50 p-1.5 text-green-500 hover:bg-green-100">
-          <span class="sr-only">Dismiss</span>
-          <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+        <button type="button" data-action="click->flash#close" class="inline-flex rounded-md p-1.5 font-extrabold cursor-pointer">
+          <span class="sr-only"><%= t("common.close") %></span>
+          <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
           </svg>
         </button>

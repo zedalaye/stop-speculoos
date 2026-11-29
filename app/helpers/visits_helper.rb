@@ -13,13 +13,18 @@ module VisitsHelper
     Scoring::ANSWERS.each_with_index.to_h { |answer, value| [ value, t("visits.answers.#{answer}") ] }
   end
 
+  # Un visage par réponse, de la moins à la plus enthousiaste. Le libellé reste toujours
+  # visible, et « Je ne sais pas » n'a pas de visage.
+  FACES = %w[😐 🙂 😊 🤩].freeze
+
   # Boutons radio d'un fieldset, chacun dans son libellé. choices : valeur => texte.
-  def visit_radios(form, attribute, choices, **options)
+  def visit_radios(form, attribute, choices, faces: false, **options)
     labels = choices.map do |value, text|
-      radio = form.radio_button(attribute, value, **options, class: "size-4 accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600")
-      tag.label(safe_join([ radio, text ], " "), class: "flex items-center gap-2 py-1 text-gray-700 cursor-pointer")
+      radio = form.radio_button(attribute, value, **options)
+      face = tag.span(FACES[value], aria: { hidden: true }) if faces && value.is_a?(Integer)
+      tag.label(safe_join([ radio, face, tag.span(text) ].compact, " "), class: "choice")
     end
-    tag.div(safe_join(labels), class: "flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-6")
+    tag.div(safe_join(labels), class: "choices")
   end
 
   # Vignette d'une photo, à ses proportions. Les dimensions évitent que la page bouge.
