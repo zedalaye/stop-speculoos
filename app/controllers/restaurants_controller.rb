@@ -6,10 +6,9 @@ class RestaurantsController < ApplicationController
   def index
     @restaurants = Restaurant.visible_to(current_user).order(created_at: :desc)
     @matches = Match.for(@restaurants)
-    @grand_match = Match.global if request.format.html?
 
     respond_to do |format|
-      format.html
+      format.html { @grand_match = Match.global }
       format.json do
         render json: @restaurants.map { |r|
           {
@@ -53,6 +52,6 @@ class RestaurantsController < ApplicationController
   private
 
   def restaurant_params
-    params.require(:restaurant).permit(:name, :address, :latitude, :longitude)
+    params.expect(restaurant: [ :name, :address, :latitude, :longitude ])
   end
 end

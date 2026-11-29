@@ -1,0 +1,12 @@
+<%# Pour les admins : ce qui fait la note de la visite, et si elle a changé depuis sa validation. %>
+<div id="<%= dom_id(visit, :rating) %>" class="space-y-2">
+  <% if visit.revised_after_approval_at %>
+    <p class="font-bold text-red-700"><%= t("admin.visits.revised_after_approval", date: l(visit.revised_after_approval_at.to_date, format: :visit)) %></p>
+  <% end %>
+  <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm text-gray-700">
+    <% visit_rating(visit).each do |label, value| %>
+      <dt class="font-semibold"><%= label %></dt>
+      <dd><%= value %></dd>
+    <% end %>
+  </dl>
+</div>

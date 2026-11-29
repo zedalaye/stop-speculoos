@@ -50,6 +50,28 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav a[href=?]", admin_visits_path
   end
 
+  test "le menu compte, pour un admin seulement, ce qui attend une décision" do
+    PhotoReport.report(add_photo_record(visits(:petit_cafe_alice)), nil)
+    sign_in_as users(:alice)
+    get root_path
+    assert_select "nav", text: /Modération/, count: 0
+    delete sign_out_path
+
+    sign_in_as users(:diane)
+    get root_path
+    assert_select "nav a[href=?]", admin_visits_path, "Modération (3)" # une visite, un restaurant, une photo
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "nav a[href=?]", admin_visits_path, "Moderation (3)"
+
+    PhotoReport.delete_all
+    Visit.pending_moderation.each(&:approve!)
+    get root_path
+    assert_select "nav a[href=?]", admin_visits_path, "Modération (1)"
+    Restaurant.pending_moderation.each(&:approve!)
+    get root_path
+    assert_select "nav a[href=?]", admin_visits_path, "Modération"
+  end
+
   test "la file liste les seules visites en attente, la plus ancienne d'abord" do
     older = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), **rated, created_at: 1.year.ago)
     rejected = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), **rated, rejected_at: Time.current)
@@ -72,6 +94,92 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#visit_#{@visit.id} a[href=?] img[src=?]", visit_photo_path(@visit, photo, :medium), visit_photo_path(@visit, photo, :thumb)
     get visit_photo_path(@visit, photo, :medium)
     assert_response :success
+  end
+
+  test "la file et la page de la visite montrent à l'admin tout ce qui fait la note" do
+    visit = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau),
+      accompaniment: "other", accompaniment_rating: 2, enthusiasm: 3, atmosphere: 0, welcome: 1, ending: 2)
+    expected = { "Équipe de la visite" => "Stop Speculoos", "C'était bon et soigné ?" => "Beaucoup", "L'envie" => "Énormément",
+      "L'équipe" => "Pas vraiment", "L'accueil" => "Un peu", "Les petits soins" => "Je ne sais pas", "La fin de repas" => "Beaucoup",
+      "Note de la visite" => "6,8 / 10" } # 0,6 × 8 + 0,4 × 5
+
+    sign_in_as users(:diane)
+    [ admin_visits_path, visit_path(visit) ].each do |path|
+      get path
+      assert_equal expected, shown_rating(visit), path
+      get path, headers: { "Accept-Language" => "en" }
+      assert_select "#rating_visit_#{visit.id}", text: /Score of the visit\s+6[.]8/
+      assert_no_match(/translation[ _]missing/i, response.body)
+    end
+  end
+
+  test "changer une seule réponse change ce que montre la file" do
+    visit = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), accompaniment: "other", accompaniment_rating: 2,
+      **Scoring::QUESTIONS.index_with(1))
+    sign_in_as users(:diane)
+    shown = [ :accompaniment_rating, *Scoring::QUESTIONS ].map do |attribute|
+      visit.update!(attribute => 3)
+      get admin_visits_path
+      shown_rating(visit)
+    end
+    assert_equal shown.size, shown.uniq.size
+    assert_not shown.first.value?(nil)
+  end
+
+  test "une visite d'avant les équipes est signalée sans note" do
+    sign_in_as users(:diane)
+    get admin_visits_path
+    assert_equal "Aucune (visite d'avant les équipes)", shown_rating(@visit)["Équipe de la visite"]
+    assert_equal "Pas de note", shown_rating(@visit)["Note de la visite"]
+  end
+
+  test "une visite modifiée après validation est signalée jusqu'à la décision" do
+    visit = counted_visit(users(:alice), restaurants(:nouveau))
+    sign_in_as users(:diane)
+    notice = "Modifiée après validation, le #{I18n.l(Date.current, format: :visit)}"
+
+    [ :approve!, :reject! ].each do |decision|
+      visit.reload.update!(moderated: true, rejected_at: nil)
+      get visit_path(visit)
+      assert_no_match "Modifiée après validation", response.body
+
+      assert visit.revise({ ending: visit.ending.zero? ? 3 : 0 })
+      assert visit.revise({ comment: "Encore #{decision}" })
+      [ admin_visits_path, visit_path(visit) ].each do |path|
+        get path
+        assert_select "#rating_visit_#{visit.id} p", notice
+      end
+
+      visit.reload.public_send(decision)
+      assert_nil visit.reload.revised_after_approval_at
+    end
+
+    # Après un refus, l'ancienne validation ne compte plus ; sans changement, rien à signaler.
+    assert visit.revise({ ending: 2 })
+    assert_nil visit.revised_after_approval_at
+    visit.approve!
+    assert visit.revise({ ending: 2 })
+    assert_nil visit.revised_after_approval_at
+    assert visit.moderated?
+  end
+
+  test "ni l'auteur, ni un membre, ni un visiteur ne voient ces informations" do
+    visit = counted_visit(users(:alice), restaurants(:nouveau))
+    get visit_path(visit)
+    assert_select "#rating_visit_#{visit.id}", count: 0
+    sign_in_as users(:bob)
+    get visit_path(visit)
+    assert_select "#rating_visit_#{visit.id}", count: 0
+    delete sign_out_path
+
+    assert visit.revise({ ending: 3 })
+    sign_in_as users(:alice)
+    [ visit_path(visit), visits_path ].each do |path|
+      get path
+      assert_select "#visit_#{visit.id}"
+      assert_select "#rating_visit_#{visit.id}", count: 0
+      assert_no_match(/Modifiée après validation|Note de la visite/, response.body)
+    end
   end
 
   test "file vide" do
@@ -150,6 +258,12 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  # Libellé => valeur, sans rien chercher d'autre que ce qui est affiché.
+  def shown_rating(visit)
+    terms, values = %w[dt dd].map { |tag| css_select("#rating_visit_#{visit.id} #{tag}").map { |element| element.text.strip } }
+    terms.zip(values).to_h
+  end
 
   def decision_path(decision)
     polymorphic_path([ :admin, @visit ], action: decision)

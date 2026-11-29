@@ -10,7 +10,10 @@ fr:
     sign_up: "Inscription"
     sign_out: "Déconnexion"
     profile: "Mon profil"
-    moderation: "Modération"
+    moderation:
+      zero: "Modération"
+      one: "Modération (1)"
+      other: "Modération (%{count})"
 
   # Nom affiché, écrit ici seulement (même valeur dans en.yml) : apostrophe typographique et
   # espace insécable avant le « ? », qui fait partie du nom. Dans une phrase, le mettre entre
@@ -254,6 +257,11 @@ fr:
         zero: "Aucune visite en attente."
         one: "1 visite en attente"
         other: "%{count} visites en attente"
+      revised_after_approval: "Modifiée après validation, le %{date}"
+      team: "Équipe de la visite"
+      no_team: "Aucune (visite d'avant les équipes)"
+      score: "Note de la visite"
+      no_score: "Pas de note"
       changed: "Cette visite a changé depuis l'affichage de la page : relis-la avant de décider."
       approve:
         button: "Approuver"
@@ -352,6 +360,18 @@ fr:
       expiration: "Ce lien expire dans 15 minutes."
       ignore: "Si tu n'as pas demandé cette réinitialisation, ignore cet email."
 
+  # E-mails aux admins
+  admin_mailer:
+    photo_reports:
+      subject:
+        one: "%{app} 1 photo signalée"
+        other: "%{app} %{count} photos signalées"
+      greeting: "Bonjour !"
+      body:
+        one: "1 photo vient d'être signalée. Elle reste en ligne jusqu'à ta décision :"
+        other: "%{count} photos viennent d'être signalées. Elles restent en ligne jusqu'à ta décision :"
+      button: "Voir les photos signalées"
+
   # Nombres
   number:
     format:
@@ -377,6 +397,9 @@ fr:
     too_many_requests:
       title: "Trop de tentatives"
       message: "Tu as fait trop de tentatives en peu de temps. Réessaie plus tard."
+    too_many_sign_ups:
+      title: "Trop d'inscriptions en ce moment"
+      message: "Il y a trop d'inscriptions en ce moment, tu n'y es pour rien. Réessaie plus tard."
     messages:
       not_saved:
         one: "1 erreur a empêché l'enregistrement (%{resource})"

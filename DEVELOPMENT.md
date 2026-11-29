@@ -77,18 +77,27 @@ d'inscription (`PurgeUnactivatedAccountsJob`), sauf s'ils ont du contenu.
 
 **Limitation de débit** (`rate_limit`, réponse 429) :
 
-| Action | Par réseau | Par adresse e-mail |
-|---|---|---|
-| Connexion | 10 en 3 min | 20 par heure |
-| Inscription | 10 par heure | 3 par heure |
-| Mot de passe oublié | 10 par heure | 3 par heure |
-| Activation, nouveau mot de passe | 20 en 10 min | – |
+| Action | Par réseau | Par adresse e-mail et réseau | Par adresse e-mail, tous réseaux |
+|---|---|---|---|
+| Connexion | oui | oui | par heure et par jour, bien plus haut |
+| Inscription | oui | – | oui |
+| Mot de passe oublié | oui | oui | sur la durée d'un lien, plus haut |
+| Activation, nouveau mot de passe | oui | – | – |
 
-Ajout d'un restaurant ou d'une visite : 10 par heure et par compte ; modification d'une
-visite : 20. Signalement d'une photo : 10 par heure et par réseau. Affichage des photos :
-600 par minute et par réseau. Réactions : 30 par minute et par compte.
+Les valeurs sont dans les contrôleurs. Les limites sont vérifiées dans cet ordre : une requête
+refusée par l'une ne compte pas dans les suivantes, donc un seul réseau ne peut pas bloquer
+un compte pour les autres. Un nouveau mot de passe remet à zéro les essais de connexion.
 
-Un réseau est une adresse IPv4 ou un /64 IPv6. Les compteurs sont dans `Rails.cache` :
+Pour l'inscription et le mot de passe oublié, l'adresse est comptée sans son étiquette
+« +… », et un réseau IPv6 est aussi compté par /48. En plus, `EmailBudget` borne les e-mails
+de tout le site, par heure et par jour : une part pour l'inscription (refusée au-delà), une
+autre, réservée, pour le mot de passe oublié (comptée à l'envoi). Un dépassement écrit une
+ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`.
+
+Ajout d'un restaurant ou d'une visite, modification d'une visite, réactions : par compte.
+Signalement et affichage des photos : par réseau.
+
+Un réseau est une adresse IPv4 ou un /64 IPv6 (un /48 avec une adresse e-mail). Les compteurs sont dans `Rails.cache` :
 Solid Cache en production, en base et donc partagé entre processus. L'adresse du client
 vient de `X-Forwarded-For` : un proxy public devant l'application (CDN, répartiteur de
 charge) doit être déclaré dans `config.action_dispatch.trusted_proxies`, sinon tout le
@@ -130,10 +139,12 @@ page demandée si c'est une adresse locale.
 - comment: text (max 1000 chars)
 - moderated: boolean (default: false)
 - rejected_at: datetime (visite refusée, conservée mais non publiée)
+- revised_after_approval_at: datetime (dernière modification depuis la validation, effacée à la décision suivante)
 ```
 
 **États:** en attente (`moderated: false`, sans `rejected_at`), validée
-(`approve!`), refusée (`reject!`).
+(`approve!`), refusée (`reject!`). La file de modération et la page de la visite montrent aux
+admins, et à eux seuls, les réponses, la note et si la visite a été modifiée après validation.
 
 **Relations:**
 - `belongs_to :user`
@@ -176,7 +187,8 @@ en cas de panne. `PurgeOrphanPhotosJob` rattrape chaque jour ce qui n'a pas abou
 **Signalement :** un bouton sur la page de la visite, avec ou sans compte, sans motif
 (`PhotoReport`, un par photo). Les admins gardent ou retirent la photo sur `/admin/photos` ;
 ils peuvent aussi retirer toute photo depuis la page de la visite. Le retrait est immédiat,
-au cache de cinq minutes près.
+au cache de cinq minutes près. `PhotoReportsAlertJob` prévient les admins par e-mail, une fois
+par heure au plus, et le menu leur montre combien de contenus attendent une décision.
 
 **Méthodes clés:**
 - `visible_to(user)`: visites validées, plus les siennes ; tout pour un admin

@@ -1,5 +1,6 @@
-<% content_for :title, t("errors.too_many_requests.title") %>
+<%# locals: (texts:) %>
+<% content_for :title, t("#{texts}.title") %>
 <div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-8 text-center">
-  <h1 class="text-2xl font-bold text-gray-900 mb-4"><%= t("errors.too_many_requests.title") %></h1>
-  <p role="alert" class="text-gray-600"><%= t("errors.too_many_requests.message") %></p>
+  <h1 class="text-2xl font-bold text-gray-900 mb-4"><%= t("#{texts}.title") %></h1>
+  <p role="alert" class="text-gray-600"><%= t("#{texts}.message") %></p>
 </div>

@@ -3,7 +3,8 @@ class RegistrationsController < ApplicationController
 
   # La limite par adresse évite de se servir de l'inscription pour inonder quelqu'un d'e-mails.
   rate_limit name: "network", to: 10, within: 1.hour, only: :create, by: :client_network, with: :too_many_requests
-  rate_limit name: "email", to: 3, within: 1.hour, only: :create, by: -> { email_fingerprint(registration_params[:email]) }, with: :too_many_requests
+  rate_limit name: "site", to: 30, within: 1.hour, only: :create, by: :client_site, with: :too_many_requests
+  rate_limit name: "email", to: 3, within: 1.hour, only: :create, by: -> { mailbox_fingerprint(registration_params[:email]) }, with: :too_many_requests
 
   def new
     @user = User.new
@@ -15,6 +16,8 @@ class RegistrationsController < ApplicationController
     email = text_param(registration_params[:email])
 
     if User.well_formed_email?(email)
+      return too_many_requests("errors.too_many_sign_ups") unless EmailBudget.sign_up.spend
+
       SignUpJob.request(email)
       redirect_to root_path, notice: I18n.t("auth.sign_up_email_sent")
     else

@@ -3,6 +3,7 @@ class User < ApplicationRecord
 
   EMAIL_MAX_LENGTH = 254
   MAX_PASSWORD_BYTES = ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED
+  PASSWORD_RESET_DELAY = 15.minutes
   ACTIVATION_DELAY = 30.days
   TEAM_CHANGE_DELAY = 30.days
 
@@ -39,7 +40,7 @@ class User < ApplicationRecord
   after_update -> { user_sessions.delete_all }, if: :saved_change_to_password_digest?
 
   # Le sel du mot de passe est embarqué : le jeton ne sert plus une fois le mot de passe changé.
-  generates_token_for :password_reset, expires_in: 15.minutes do
+  generates_token_for :password_reset, expires_in: PASSWORD_RESET_DELAY do
     password_salt&.last(10)
   end
   generates_token_for :activation, expires_in: 24.hours do

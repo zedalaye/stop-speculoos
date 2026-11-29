@@ -4,6 +4,8 @@ class PhotoReport < ApplicationRecord
   belongs_to :photo, class_name: "ActiveStorage::Attachment"
   belongs_to :user, optional: true # première personne à signaler, si elle était connectée
 
+  after_create_commit -> { PhotoReportsAlertJob.perform_later }
+
   def self.report(photo, user)
     create_or_find_by!(photo: photo) { |report| report.user = user }
   end

@@ -10,7 +10,10 @@ en:
     sign_up: "Sign up"
     sign_out: "Sign out"
     profile: "My profile"
-    moderation: "Moderation"
+    moderation:
+      zero: "Moderation"
+      one: "Moderation (1)"
+      other: "Moderation (%{count})"
 
   # Display name, written here only (same value as in fr.yml). The "?" is part of the name:
   # quote it inside a sentence, put it first in an email subject.
@@ -255,6 +258,11 @@ en:
         zero: "No pending visit."
         one: "1 pending visit"
         other: "%{count} pending visits"
+      revised_after_approval: "Edited after approval, on %{date}"
+      team: "Team of the visit"
+      no_team: "None (visit from before the teams)"
+      score: "Score of the visit"
+      no_score: "No score"
       changed: "This visit has changed since the page was displayed: review it again before deciding."
       approve:
         button: "Approve"
@@ -353,6 +361,18 @@ en:
       expiration: "This link expires in 15 minutes."
       ignore: "If you didn't request this reset, please ignore this email."
 
+  # Emails to admins
+  admin_mailer:
+    photo_reports:
+      subject:
+        one: "%{app} 1 reported photo"
+        other: "%{app} %{count} reported photos"
+      greeting: "Hello!"
+      body:
+        one: "1 photo has just been reported. It stays online until you decide:"
+        other: "%{count} photos have just been reported. They stay online until you decide:"
+      button: "See the reported photos"
+
   # Dates
   date:
     formats:
@@ -373,6 +393,9 @@ en:
     too_many_requests:
       title: "Too many attempts"
       message: "You have made too many attempts in a short time. Please try again later."
+    too_many_sign_ups:
+      title: "Too many sign-ups right now"
+      message: "There are too many sign-ups right now, through no fault of yours. Please try again later."
     messages:
       not_saved:
         one: "1 error prevented this %{resource} from being saved"

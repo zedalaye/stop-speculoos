@@ -3,7 +3,12 @@ class SessionsController < ApplicationController
   before_action :require_authentication, only: [ :destroy ]
 
   rate_limit name: "network", to: 10, within: 3.minutes, only: :create, by: :client_network, with: :too_many_requests
-  rate_limit name: "email", to: 20, within: 1.hour, only: :create, by: -> { email_fingerprint(params[:email]) }, with: :too_many_requests
+  # Par adresse et réseau d'abord : les limites par adresse seule, bien plus hautes, ne
+  # comptent que ce qui a passé les autres. Une limite renommée l'est aussi dans
+  # clear_sign_in_limits.
+  rate_limit name: "email-network", to: 10, within: 1.hour, only: :create, by: -> { email_from_site(params[:email]) }, with: :too_many_requests
+  rate_limit name: "email-hour", to: 100, within: 1.hour, only: :create, by: -> { email_fingerprint(params[:email]) }, with: :too_many_requests
+  rate_limit name: "email-day", to: 300, within: 1.day, only: :create, by: -> { email_fingerprint(params[:email]) }, with: :too_many_requests
 
   def new
   end
