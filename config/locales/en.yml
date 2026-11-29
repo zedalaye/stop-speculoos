@@ -28,30 +28,86 @@ en:
     search_help: "Use autocomplete to find your restaurant"
     submit: "Add restaurant"
     created_successfully: "Restaurant added successfully (pending moderation)"
-    statistics: "Statistics"
-    speculoos_free: "%{percentage}% speculoos-free"
-    visits_count:
-      one: "1 approved visit"
-      other: "%{count} approved visits"
-    with_speculoos_count:
-      one: "1 with speculoos"
-      other: "%{count} with speculoos"
-    without_speculoos_count:
-      one: "1 without speculoos"
-      other: "%{count} without speculoos"
-    no_visit: "No approved visit yet."
+    empty:
+      title: "No restaurant yet"
+      message: "Be the first to add a restaurant!"
     sign_in_to_add_visit: "Sign in to add a visit"
     status:
       pending: "Pending moderation"
       approved: "Approved"
       rejected: "Rejected"
 
+  # Teams
+  teams:
+    mine: "My team"
+    names:
+      stop: "Stop"
+      love: "Love"
+    choose: "Choose your team"
+    choices:
+      stop: "Team Stop: \"Surprise me!\""
+      love: "Team Love: \"Hands off my speculoos!\""
+    help: "Your team appears next to your username on your visits."
+    current: "You are on team %{team}."
+    change_notice:
+      one: "You can change teams once a day. Your visits keep the team you were on."
+      other: "You can change teams once every %{count} days. Your visits keep the team you were on."
+    locked: "You can change teams on %{date}."
+    submit: "Choose this team"
+    chosen: "You are on team %{team}."
+    required: "Choose your team before adding a visit."
+
+  # Match between the two teams in a restaurant
+  match:
+    title: "The match"
+    not_started: "The match hasn't started. Kick it off!"
+    starting: "The match is starting: %{missing} to go."
+    missing:
+      one: "1 more %{team} review"
+      other: "%{count} more %{team} reviews"
+    and: " and "
+    advantage: "Advantage %{team}"
+    draw: "Draw"
+    score: "%{team}: %{score}/10"
+
   # Visits
   visits:
     title: "Visits"
     add_visit: "Add a visit"
-    has_speculoos: "Served with industrial speculoos"
-    no_speculoos: "Served with an alternative"
+    accompaniment: "What came with your coffee, tea or chocolate?"
+    accompaniments:
+      speculoos: "A speculoos"
+      other: "Something else"
+      nothing: "Nothing"
+    accompaniment_rating: "Was it good and made with care?"
+    served:
+      speculoos: "Served with a speculoos"
+      other: "Served with something else"
+      nothing: "Served with nothing"
+    answers:
+      not_really: "Not really"
+      a_little: "A little"
+      a_lot: "A lot"
+      hugely: "Hugely"
+    dont_know: "I don't know"
+    questions:
+      enthusiasm:
+        title: "Enthusiasm"
+        statement: "You can tell the house loves what it does."
+      atmosphere:
+        title: "The team"
+        statement: "The team seems to be in a happy mood."
+      welcome:
+        title: "The welcome"
+        statement: "They are glad to serve you."
+      attentiveness:
+        title: "The little attentions"
+        statement: "Attentive, without overdoing it."
+      ending:
+        title: "The end of the meal"
+        statement: "The coffee, tea or chocolate is good and served with care."
+    questions_notice: "Talk about the experience, without naming or targeting anyone on the team."
+    author_with_team: "%{username} (team %{team})"
     comment: "Comment"
     comment_placeholder: "Describe what was served with your coffee..."
     submit: "Save my visit"
@@ -68,7 +124,8 @@ en:
     too_many_changes: "You have changed your visits too often in a short time. Try again later."
     photos:
       alt: "Photo %{number} of the visit"
-      add: "Add photos (optional)"
+      add: "Photo of your coffee, tea or chocolate (required)"
+      advice: "Show the cup and what comes with it."
       current: "Photos of this visit"
       remove: "Delete this photo"
       help: "At most %{count} photos, JPEG, PNG or WebP, 5 MB each. The location and other information stored in the files are not kept."
@@ -175,7 +232,7 @@ en:
     sign_up: "Sign up"
     sign_out: "Sign out"
     activate_account: "Activate my account"
-    set_password_message: "Choose your username and password to activate your account"
+    set_password_message: "Choose your username, password and team to activate your account"
     reset_password: "Reset password"
     reset_password_message: "Enter your new password"
     send_reset_link: "Send reset link"
@@ -256,7 +313,12 @@ en:
         latitude: "Latitude"
         longitude: "Longitude"
       visit:
-        has_speculoos: "Speculoos served"
+        accompaniment_rating: "What came with your drink"
+        enthusiasm: "Enthusiasm"
+        atmosphere: "The team"
+        welcome: "The welcome"
+        attentiveness: "The little attentions"
+        ending: "The end of the meal"
         comment: "Comment"
         photos: "Photos"
       reaction:
@@ -281,6 +343,11 @@ en:
               too_long: "is too long (maximum is %{count} characters)"
               unacceptable: "can only contain Latin letters (accents allowed), digits and, between them, a space or one of . _ - '"
               too_similar: "is too similar to an existing username"
+            team:
+              format: "%{message}"
+              blank: "Choose your team."
+              inclusion: "Choose your team."
+              changed_too_soon: "You can change teams on %{date}."
             password:
               blank: "can't be blank"
               too_short: "is too short (minimum is %{count} characters)"
@@ -290,8 +357,25 @@ en:
               confirmation: "doesn't match password"
         visit:
           attributes:
-            has_speculoos:
-              inclusion: "must be specified"
+            base:
+              too_few_answers: "Answer at least %{count} questions."
+              accompaniment_not_rated: "Tell us whether what came with your drink was good and made with care."
+              photo_missing: "Add at least one photo of your drink."
+            accompaniment:
+              format: "%{message}"
+              inclusion: "Choose what came with your drink."
+            accompaniment_rating:
+              invalid_answer: "has an invalid answer"
+            enthusiasm:
+              invalid_answer: "has an invalid answer"
+            atmosphere:
+              invalid_answer: "has an invalid answer"
+            welcome:
+              invalid_answer: "has an invalid answer"
+            attentiveness:
+              invalid_answer: "has an invalid answer"
+            ending:
+              invalid_answer: "has an invalid answer"
             comment:
               too_long: "is too long (maximum is %{count} characters)"
             photos:

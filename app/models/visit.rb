@@ -5,6 +5,15 @@ class Visit < ApplicationRecord
   belongs_to :user
   belongs_to :restaurant
 
+  # Équipe de l'auteur à la création : ni son changement d'équipe, ni une modification de la
+  # visite ne la changent. Vide pour les visites d'avant les équipes.
+  enum :team, Scoring::TEAMS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
+  attr_readonly :team
+  before_validation -> { self.team = user&.team }, on: :create
+
+  # Ce qui accompagnait la boisson.
+  enum :accompaniment, %w[speculoos other nothing].index_by(&:itself), prefix: true, validate: true
+
   MAX_PHOTOS = 5
   MAX_PHOTOS_PER_USER = 100
 
@@ -19,12 +28,26 @@ class Visit < ApplicationRecord
   # Les formulaires envoient des fins de ligne CRLF, que la limite compterait double.
   normalizes :comment, with: ->(comment) { comment.gsub("\r\n", "\n").strip.presence }
 
-  validates :has_speculoos, inclusion: { in: [ true, false ] }
   validates :comment, length: { maximum: 1000 }, allow_blank: true
+
+  validates :team, presence: true, on: :create
+  validates :accompaniment_rating, *Scoring::QUESTIONS, numericality: { only_integer: true, in: 0...Scoring::ANSWERS.size, message: :invalid_answer }, allow_nil: true
+  before_validation -> { self.accompaniment_rating = nil unless accompaniment_other? }
+  # Vérifié quand les réponses changent : une visite d'avant les notes reste modérable, et
+  # son commentaire modifiable.
+  validate :enough_answers, :accompaniment_rated, if: -> { new_record? || rating_changed? }
 
   validate :acceptable_photos
 
   scope :recent, -> { order(created_at: :desc) }
+
+  # Visites qui comptent dans les notes : validées, notées et avec au moins une photo.
+  scope :counted, -> {
+    answers = Arel::Nodes::NamedFunction.new("num_nonnulls", Scoring::QUESTIONS.map { |question| arel_table[question] })
+    moderated.where.not(team: nil).where(answers.gteq(Scoring::MIN_ANSWERS))
+      .where("visits.accompaniment <> 'other' OR visits.accompaniment_rating IS NOT NULL")
+      .where(id: ActiveStorage::Attachment.where(record_type: "Visit", name: "photos").select(:record_id))
+  }
 
   # Une visite validée n'est publique que si son restaurant l'est aussi.
   def self.published
@@ -44,8 +67,9 @@ class Visit < ApplicationRecord
     reflect_on_attachment(:photos).named_variants
   end
 
-  # Enregistre la visite avec ses photos (fichiers reçus).
+  # Enregistre la visite avec ses photos (fichiers reçus), une au moins.
   def submit(new_photos: [])
+    return refuse_without_photo if new_photos.empty?
     return false if invalid?
 
     with_stored(new_photos) do |blobs|
@@ -55,8 +79,8 @@ class Visit < ApplicationRecord
   end
 
   # Modification par l'auteur : tout changement, photos comprises, renvoie la visite en
-  # modération. Les photos non citées dans removed_photo_ids sont gardées. Le verrou évite
-  # qu'une validation simultanée publie un contenu jamais relu.
+  # modération. Les photos non citées dans removed_photo_ids sont gardées ; il doit en rester
+  # une. Le verrou évite qu'une validation simultanée publie un contenu jamais relu.
   def revise(attributes, new_photos: [], removed_photo_ids: [])
     removed_ids = removed_photo_ids.map(&:to_s)
     kept = ->(photos) { photos.reject { |photo| removed_ids.include?(photo.id.to_s) } }
@@ -65,6 +89,8 @@ class Visit < ApplicationRecord
       with_lock do
         assign_attributes(attributes)
         remaining = kept.(photos_attachments)
+        next refuse_without_photo if remaining.empty? && blobs.empty?
+
         self.photos = remaining.map(&:blob) + blobs if blobs.any? || remaining.size < photos_attachments.size
         assign_attributes(moderated: false, rejected_at: nil) if changed? || attachment_changes.any?
         save
@@ -80,6 +106,25 @@ class Visit < ApplicationRecord
   end
 
   private
+
+  def rating_changed?
+    (Scoring::QUESTIONS + %i[accompaniment accompaniment_rating]).any? { |attribute| attribute_changed?(attribute) }
+  end
+
+  def enough_answers
+    errors.add(:base, :too_few_answers, count: Scoring::MIN_ANSWERS) if Scoring::QUESTIONS.count { |question| self[question] } < Scoring::MIN_ANSWERS
+  end
+
+  def accompaniment_rated
+    errors.add(:base, :accompaniment_not_rated) if accompaniment_other? && accompaniment_rating.nil?
+  end
+
+  # Avec les autres erreurs, pour tout dire en une fois.
+  def refuse_without_photo
+    validate
+    errors.add(:base, :photo_missing)
+    false
+  end
 
   # Stocke les photos, hors transaction, puis rend la main pour enregistrer la visite. Si
   # elle ne l'est pas, les photos sont supprimées. Les limites sont vérifiées avant ce

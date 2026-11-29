@@ -5,6 +5,7 @@ class RestaurantsController < ApplicationController
 
   def index
     @restaurants = Restaurant.visible_to(current_user).order(created_at: :desc)
+    @matches = Match.for(@restaurants)
 
     respond_to do |format|
       format.html
@@ -16,8 +17,7 @@ class RestaurantsController < ApplicationController
             address: r.address,
             latitude: r.latitude,
             longitude: r.longitude,
-            marker_color: r.marker_color,
-            speculoos_free_percentage: r.speculoos_free_percentage
+            match: helpers.match_summary(@matches[r.id])
           }
         }
       end
@@ -26,7 +26,7 @@ class RestaurantsController < ApplicationController
 
   def show
     @restaurant = Restaurant.visible_to(current_user).find(params[:id])
-    @statistics = @restaurant.visit_statistics
+    @match = Match.for([ @restaurant ])[@restaurant.id]
     @visits = @restaurant.visits.moderated.visible_to(current_user).recent.includes(:user, photos_attachments: :blob)
     @tally = Reaction::Tally.new([ @restaurant, *@visits ], current_user)
   end

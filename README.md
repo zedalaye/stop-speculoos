@@ -7,10 +7,10 @@ Un mouvement ludique pour encourager les restaurants à servir le café avec une
 Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent :
 
 - 📍 Découvrir les restaurants sur une carte interactive
-- ✅ Noter ce qui est servi avec le café (speculoos industriel ou alternative)
+- ✅ Choisir leur équipe (Stop ou Love), puis noter ce qui accompagne la boisson et le soin reçu
 - 📸 Partager des photos de leurs expériences
 - 💬 Laisser des commentaires
-- 🗺️ Visualiser les restaurants avec un code couleur (vert = jamais de speculoos, rouge = toujours des speculoos)
+- 🗺️ Voir, pour chaque restaurant, la note de chaque équipe et qui a l'avantage
 
 ## Technologies
 

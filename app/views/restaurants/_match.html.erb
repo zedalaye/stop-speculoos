@@ -1,0 +1,12 @@
+<%# locals: (match:) %>
+<div class="match text-gray-700">
+  <p class="font-medium text-gray-900"><%= match_label(match) %></p>
+  <% scores = match_scores(match) %>
+  <% if scores.any? %>
+    <ul>
+      <% scores.each do |score| %>
+        <li><%= score %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

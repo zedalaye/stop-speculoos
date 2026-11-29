@@ -1,0 +1,13 @@
+<%# locals: (f:) %>
+<fieldset>
+  <legend class="block text-sm font-medium text-gray-700 mb-2"><%= t("teams.choose") %></legend>
+  <div class="space-y-2">
+    <% Scoring::TEAMS.each do |team| %>
+      <label class="flex items-center gap-2 py-1 text-gray-900 cursor-pointer">
+        <%= f.radio_button :team, team, required: true, aria: { describedby: "team-help" }, class: "size-4 shrink-0 accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600" %>
+        <%= t("teams.choices.#{team}") %>
+      </label>
+    <% end %>
+  </div>
+  <p id="team-help" class="mt-1 text-sm text-gray-600"><%= t("teams.help") %></p>
+</fieldset>

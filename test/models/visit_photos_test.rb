@@ -137,7 +137,7 @@ class VisitPhotosTest < ActiveSupport::TestCase
   end
 
   def new_visit
-    Visit.new(user: users(:alice), restaurant: restaurants(:nouveau), has_speculoos: false)
+    Visit.new(user: users(:alice), restaurant: restaurants(:nouveau), **rated)
   end
 
   def assert_photo_error(visit, key)

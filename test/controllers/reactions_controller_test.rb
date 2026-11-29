@@ -96,7 +96,7 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
     before = paths.map { |path| queries { get path } }
 
     [ users(:alice), users(:bob) ].each do |author|
-      3.times { Visit.create!(user: author, restaurant: @restaurant, has_speculoos: false, moderated: true) }
+      3.times { Visit.create!(user: author, restaurant: @restaurant, **rated, moderated: true) }
     end
     @restaurant.visits.each { |visit| [ users(:bob), users(:diane) ].each { |user| Reaction.set(visit, user, "👍") } }
     assert_equal before, paths.map { |path| queries { get path } }
@@ -119,6 +119,7 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
 
   test "un élément qui repasse en modération garde ses réactions, masquées jusqu'à sa validation" do
     Reaction.set(@visit, users(:alice), "❤️")
+    add_photo_record(@visit)
     group = "#reactions_visit_#{@visit.id}"
 
     assert_no_difference "Reaction.count" do

@@ -17,7 +17,7 @@ class VisitPhotosS3Test < ActiveSupport::TestCase
   end
 
   test "ajout, lecture, retrait d'une photo puis suppression de la visite" do
-    visit = Visit.new(user: users(:alice), restaurant: restaurants(:nouveau), has_speculoos: false)
+    visit = Visit.new(user: users(:alice), restaurant: restaurants(:nouveau), **rated)
     on_s3 do
       assert visit.submit(new_photos: [ upload(phone_jpeg, "a.jpg"), upload ]), visit.errors.full_messages.to_sentence
       assert_equal 6, @objects.size

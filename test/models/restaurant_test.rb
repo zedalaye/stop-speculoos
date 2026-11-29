@@ -67,31 +67,6 @@ class RestaurantTest < ActiveSupport::TestCase
     assert_nil restaurants(:en_attente).reload.user
   end
 
-  test "pourcentage sans speculoos calculé sur les seules visites modérées" do
-    assert_equal 100, restaurants(:petit_cafe).speculoos_free_percentage
-    assert_equal 0, restaurants(:brasserie).speculoos_free_percentage
-    assert_equal 67, restaurants(:bistrot).speculoos_free_percentage
-  end
-
-  test "décompte des seules visites validées" do
-    assert_equal({ total: 2, with_speculoos: 0, without_speculoos: 2 }, restaurants(:petit_cafe).visit_statistics)
-    assert_equal({ total: 3, with_speculoos: 1, without_speculoos: 2 }, restaurants(:bistrot).visit_statistics)
-    assert_equal({ total: 0, with_speculoos: 0, without_speculoos: 0 }, restaurants(:nouveau).visit_statistics)
-  end
-
-  test "couleur du marqueur : vert, rouge ou orange" do
-    assert_equal "green", restaurants(:petit_cafe).marker_color
-    assert_equal "red", restaurants(:brasserie).marker_color
-    assert_equal "orange", restaurants(:bistrot).marker_color
-  end
-
-  # Comportement actuel : sans visite modérée, le restaurant apparaît en rouge
-  # (0 %), comme s'il servait toujours des speculoos.
-  test "sans visite modérée, 0 % et marqueur rouge" do
-    assert_equal 0, restaurants(:nouveau).speculoos_free_percentage
-    assert_equal "red", restaurants(:nouveau).marker_color
-  end
-
   test "supprimer un restaurant supprime ses visites et réactions" do
     assert_difference -> { Visit.count } => -3, -> { Reaction.count } => -2 do
       restaurants(:petit_cafe).destroy

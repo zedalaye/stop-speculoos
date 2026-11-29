@@ -51,8 +51,8 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "la file liste les seules visites en attente, la plus ancienne d'abord" do
-    older = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), has_speculoos: false, created_at: 1.year.ago)
-    rejected = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), has_speculoos: false, rejected_at: Time.current)
+    older = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), **rated, created_at: 1.year.ago)
+    rejected = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), **rated, rejected_at: Time.current)
 
     sign_in_as users(:diane)
     get admin_visits_path
@@ -135,7 +135,7 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "la file signale une visite dont le restaurant n'est pas publié" do
-    visit = Visit.create!(user: users(:alice), restaurant: restaurants(:en_attente), has_speculoos: false)
+    visit = Visit.create!(user: users(:alice), restaurant: restaurants(:en_attente), **rated)
     sign_in_as users(:diane)
     get admin_visits_path
     assert_select "article:has(#visit_#{visit.id})", text: /En attente de modération/

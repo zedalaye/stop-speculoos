@@ -69,10 +69,9 @@ export default class extends Controller {
     const bounds = []
 
     restaurants.forEach(restaurant => {
-      const { latitude, longitude, name, address, marker_color, speculoos_free_percentage } = restaurant
+      const { latitude, longitude, name, address, match } = restaurant
 
-      // Create a custom icon based on marker color
-      const icon = this.createColoredIcon(marker_color)
+      const icon = this.createIcon()
 
       // Create marker
       const marker = L.marker([latitude, longitude], { icon })
@@ -84,11 +83,9 @@ export default class extends Controller {
       // Create popup content
       const popupContent = `
         <div class="text-sm">
-          <h3 class="font-bold text-base mb-1">${this.escapeHtml(name)}</h3>
+          <h3 class="font-bold text-base mb-1 break-words">${this.escapeHtml(name)}</h3>
           <p class="text-gray-600 mb-2">${this.escapeHtml(address)}</p>
-          <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${this.getBadgeClass(marker_color)}">
-            ${speculoos_free_percentage}% sans speculoos
-          </span>
+          ${this.matchContent(match)}
         </div>
       `
 
@@ -103,20 +100,20 @@ export default class extends Controller {
     }
   }
 
-  createColoredIcon(color) {
-    const colors = {
-      green: '#10b981',   // emerald-500
-      orange: '#f97316',  // orange-500
-      red: '#ef4444'      // red-500
-    }
+  // Note et avantage en texte, ou rien si le restaurant n'est pas publié
+  matchContent(match) {
+    if (!match) return ''
 
-    const iconColor = colors[color] || colors.orange
+    const lines = [match.label, ...match.scores].map(line => `<li>${this.escapeHtml(line)}</li>`)
+    return `<ul>${lines.join('')}</ul>`
+  }
 
+  createIcon() {
     return L.divIcon({
       className: 'custom-marker',
       html: `
         <svg width="32" height="42" viewBox="0 0 32 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 26 16 26s16-14 16-26c0-8.837-7.163-16-16-16z" fill="${iconColor}"/>
+          <path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 26 16 26s16-14 16-26c0-8.837-7.163-16-16-16z" fill="#4f46e5"/>
           <circle cx="16" cy="16" r="6" fill="white"/>
         </svg>
       `,
@@ -124,15 +121,6 @@ export default class extends Controller {
       iconAnchor: [16, 42],
       popupAnchor: [0, -42]
     })
-  }
-
-  getBadgeClass(color) {
-    const classes = {
-      green: 'bg-green-100 text-green-800',
-      orange: 'bg-orange-100 text-orange-800',
-      red: 'bg-red-100 text-red-800'
-    }
-    return classes[color] || classes.orange
   }
 
   escapeHtml(text) {

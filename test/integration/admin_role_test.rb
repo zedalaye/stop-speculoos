@@ -14,7 +14,7 @@ class AdminRoleTest < ActionDispatch::IntegrationTest
   test "l'activation ignore admin" do
     carole = users(:carole)
     patch activate_path,
-      params: { token: carole.generate_token_for(:activation), user: { username: "carole", password: "assez-long", password_confirmation: "assez-long", admin: true } }
+      params: { token: carole.generate_token_for(:activation), user: { username: "carole", password: "assez-long", password_confirmation: "assez-long", team: "stop", admin: true } }
     assert carole.reload.activated?
     assert_not carole.admin?
   end

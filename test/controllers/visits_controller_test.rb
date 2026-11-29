@@ -148,17 +148,27 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   # Création
 
-  test "le formulaire ne présélectionne pas de réponse, propose des photos, jamais l'état" do
+  test "le formulaire ne présélectionne que « Je ne sais pas », demande une photo, jamais l'état" do
     sign_in_as users(:alice)
     get new_restaurant_visit_path(@restaurant)
     assert_response :success
     assert_select "form[action=?]", restaurant_visits_path(@restaurant) do
-      assert_select "input[type=radio][name='visit[has_speculoos]']", count: 2
-      assert_select "input[type=radio][checked]", count: 0
+      assert_select "fieldset#accompaniment legend", "Qu'est-ce qui accompagnait ton café, thé ou chocolat ?"
+      assert_select "input[type=radio][name='visit[accompaniment]'][required]", count: 3
+      assert_select "fieldset#accompaniment-rating.hidden input[type=radio][name='visit[accompaniment_rating]']", count: 4
+      assert_select "label", "Photo de ton café, thé ou chocolat (obligatoire)"
+      assert_select "#photos-help", /Montre la tasse et ce qui l'accompagne\./
+      Scoring::QUESTIONS.each do |question|
+        assert_select "fieldset##{question} legend"
+        assert_select "fieldset##{question} label input[type=radio][name='visit[#{question}]']", count: 5
+        assert_select "fieldset##{question} input[value=''][checked]", count: 1
+      end
+      assert_select "input[type=radio][checked]", count: Scoring::QUESTIONS.size
+      assert_select "form", text: /Parle de l'expérience, sans nommer ni viser quelqu'un de l'équipe\./
       assert_select "textarea[name='visit[comment]']"
       assert_select "input[type=file][multiple][name='visit[new_photos][]'][accept='image/jpeg,image/png,image/webp']"
       assert_select "input[type=file][data-direct-upload-url]", count: 0
-      assert_select "input[type=file][required]", count: 0
+      assert_select "input[type=file][required]", count: 1
       assert_select "#current-photos", count: 0
       assert_select "[name='visit[moderated]'], [name='visit[user_id]']", count: 0
     end
@@ -167,13 +177,13 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   test "création : visite de la personne connectée, en attente de modération" do
     sign_in_as users(:alice)
     assert_difference -> { users(:alice).visits.where(restaurant: @restaurant).count } do
-      post restaurant_visits_path(@restaurant), params: { visit: visit_params }
+      post restaurant_visits_path(@restaurant), params: { visit: new_visit_params }
     end
 
     visit = users(:alice).visits.recent.first
     assert_redirected_to visit_path(visit)
     assert_equal :pending, visit.status
-    assert_equal false, visit.has_speculoos
+    assert_equal [ "nothing", "stop", 3, nil ], visit.values_at(:accompaniment, :team, :enthusiasm, :atmosphere)
     assert_equal "Un carré de chocolat", visit.comment
 
     follow_redirect!
@@ -183,7 +193,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   test "création : plusieurs visites dans le même restaurant" do
     sign_in_as users(:alice)
     assert_difference -> { users(:alice).visits.where(restaurant: @restaurant).count }, 2 do
-      2.times { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
+      2.times { post restaurant_visits_path(@restaurant), params: { visit: new_visit_params } }
     end
   end
 
@@ -247,13 +257,14 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "sans libvips ou sans stockage : les photos sont refusées clairement, le reste marche" do
+  test "sans libvips ou sans stockage : la visite est refusée clairement, le reste marche" do
     sign_in_as users(:alice)
     without_vips do
       post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ fixture_file_upload("cafe.png", "image/png") ]) }
       assert_response :unprocessable_entity
       assert_select "[role=alert] li", "Photos ne peuvent pas être vérifiées pour le moment"
-      assert_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
+      get restaurant_path(@restaurant)
+      assert_response :success
     end
 
     require_vips
@@ -262,43 +273,41 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
         post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload ]) }
       end
       assert_select "[role=alert] li", "Photos ne peuvent pas être enregistrées pour le moment"
-      assert_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
     end
   end
 
-  test "création : un identifiant de blob, un texte ou une structure à la place d'un fichier sont ignorés" do
+  test "création : un identifiant de blob, un texte ou une structure ne sont pas une photo" do
     require_vips
     blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("cafe.png").open, filename: "cafe.png")
     sign_in_as users(:alice)
     [ [ blob.signed_id ], blob.signed_id, [ "" ], { a: "b" }, [ { io: "x", filename: "y" } ] ].each do |new_photos|
-      assert_difference "Visit.count" do
+      assert_no_difference "Visit.count" do
         post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: new_photos) }
       end
-      assert_not Visit.order(:id).last.photos.attached?
+      assert_select "[role=alert] li", "Ajoute au moins une photo de ta boisson."
     end
   ensure
     blob&.purge
   end
 
   test "création : état, auteur, restaurant et photos des paramètres sont ignorés" do
+    require_vips
     sign_in_as users(:alice)
     assert_difference -> { Visit.count } do
-      assert_no_difference -> { ActiveStorage::Blob.count } do
-        post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(forbidden_params) }
-      end
+      post restaurant_visits_path(@restaurant), params: { visit: new_visit_params.merge(forbidden_params) }
     end
 
     visit = Visit.order(:id).last
     assert_equal users(:alice), visit.user
     assert_equal @restaurant, visit.restaurant
     assert_equal :pending, visit.status
-    assert_not visit.photos.attached?
+    assert_equal 1, visit.photos.count
   end
 
   test "création invalide : formulaire réaffiché en français et en anglais" do
     sign_in_as users(:alice)
-    { "fr" => [ "Speculoos servi doit être renseigné", "Commentaire est trop long (maximum 1000 caractères)" ],
-      "en" => [ "Speculoos served must be specified", "Comment is too long (maximum is 1000 characters)" ] }.each do |locale, messages|
+    { "fr" => [ "Choisis ce qui accompagnait ta boisson.", "Commentaire est trop long (maximum 1000 caractères)", "Réponds à au moins 3 questions.", "Ajoute au moins une photo de ta boisson." ],
+      "en" => [ "Choose what came with your drink.", "Comment is too long (maximum is 1000 characters)", "Answer at least 3 questions.", "Add at least one photo of your drink." ] }.each do |locale, messages|
       assert_no_difference -> { Visit.count } do
         post restaurant_visits_path(@restaurant), params: { visit: { comment: "a" * 1001 } }, headers: { "Accept-Language" => locale }
       end
@@ -308,12 +317,44 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "création sans photo, ou réponses insuffisantes : refus, saisie conservée" do
+    sign_in_as users(:alice)
+    { visit_params => "Ajoute au moins une photo de ta boisson.",
+      visit_params.merge(welcome: "") => "Réponds à au moins 3 questions.",
+      visit_params.merge(accompaniment: "other") => "Dis si ce qui accompagnait ta boisson était bon et soigné." }.each do |params, message|
+      assert_no_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: params } }
+      assert_response :unprocessable_entity
+      assert_includes css_select("[role=alert] li").map(&:text), message
+      assert_select "input[name='visit[accompaniment]'][value=#{params[:accompaniment]}][checked]"
+      assert_select "input[name='visit[enthusiasm]'][value='3'][checked]"
+      assert_select "input[name='visit[atmosphere]'][value=''][checked]"
+      assert_select "textarea", "Un carré de chocolat"
+      assert_select "form", text: /choisissez-les à nouveau/
+    end
+  end
+
+  test "un compte sans équipe la choisit avant sa visite, puis revient au formulaire" do
+    users(:alice).update_columns(team: nil, team_chosen_at: nil)
+    sign_in_as users(:alice)
+    path = new_restaurant_visit_path(@restaurant)
+    get path
+    assert_redirected_to team_path
+    assert_equal "Choisis ton équipe avant d'ajouter une visite.", flash[:alert]
+    assert_no_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
+    assert_redirected_to team_path
+
+    patch team_path, params: { user: { team: "love" } }
+    assert_redirected_to path
+    follow_redirect!
+    assert_select "form[action=?]", restaurant_visits_path(@restaurant)
+  end
+
   test "création sans paramètres ou dans un restaurant inconnu" do
     sign_in_as users(:alice)
     assert_no_difference -> { Visit.count } do
       post restaurant_visits_path(@restaurant)
       assert_response :bad_request
-      post restaurant_visits_path(restaurant_id: 0), params: { visit: visit_params }
+      post restaurant_visits_path(restaurant_id: 0), params: { visit: new_visit_params }
       assert_response :not_found
     end
   end
@@ -324,14 +365,14 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     get new_restaurant_visit_path(restaurant)
     assert_response :not_found
     assert_no_difference -> { Visit.count } do
-      post restaurant_visits_path(restaurant), params: { visit: visit_params }
+      post restaurant_visits_path(restaurant), params: { visit: new_visit_params }
     end
     assert_response :not_found
     delete sign_out_path
 
     sign_in_as users(:alice)
     assert_difference -> { restaurant.visits.count } do
-      post restaurant_visits_path(restaurant), params: { visit: visit_params }
+      post restaurant_visits_path(restaurant), params: { visit: new_visit_params }
     end
   end
 
@@ -340,7 +381,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     restaurant.reject!
     sign_in_as users(:alice)
     assert_no_difference -> { Visit.count } do
-      post restaurant_visits_path(restaurant), params: { visit: visit_params }
+      post restaurant_visits_path(restaurant), params: { visit: new_visit_params }
     end
     assert_response :not_found
     get restaurant_path(restaurant)
@@ -352,8 +393,8 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
       freeze_time do
         sign_in_as users(:alice)
         assert_difference -> { users(:alice).visits.count }, 10 do
-          10.times { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
-          post restaurant_visits_path(@restaurant), params: { visit: visit_params }
+          10.times { post restaurant_visits_path(@restaurant), params: { visit: new_visit_params } }
+          post restaurant_visits_path(@restaurant), params: { visit: new_visit_params }
         end
         assert_response :too_many_requests
         assert_select "textarea[name='visit[comment]']", "Un carré de chocolat"
@@ -362,7 +403,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
         sign_in_as users(:bob)
         assert_difference -> { users(:bob).visits.count } do
-          post restaurant_visits_path(@restaurant), params: { visit: visit_params }
+          post restaurant_visits_path(@restaurant), params: { visit: new_visit_params }
         end
         delete sign_out_path
       end
@@ -370,7 +411,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
       travel 61.minutes do
         sign_in_as users(:alice)
         assert_difference -> { users(:alice).visits.count } do
-          post restaurant_visits_path(@restaurant), params: { visit: visit_params }
+          post restaurant_visits_path(@restaurant), params: { visit: new_visit_params }
         end
       end
     end
@@ -379,19 +420,20 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   # Modification
 
   test "l'auteur modifie sa visite validée, qui retourne en modération" do
+    add_photo_record(@approved)
     sign_in_as users(:alice)
     get edit_visit_path(@approved)
     assert_response :success
     assert_select "form[action=?]", visit_path(@approved) do
-      assert_select "input[type=radio][value=false][checked]"
-      assert_select "input[type=file][name='visit[new_photos][]']"
+      assert_select "input[name='visit[accompaniment]'][value=other][checked]"
+      assert_select "input[type=file][name='visit[new_photos][]']:not([required])"
     end
 
-    patch visit_path(@approved), params: { visit: { has_speculoos: true, comment: "Le speculoos est revenu" } }
+    patch visit_path(@approved), params: { visit: visit_params.merge(accompaniment: "speculoos", comment: "Le speculoos est revenu") }
     assert_redirected_to visit_path(@approved)
     @approved.reload
     assert_equal :pending, @approved.status
-    assert @approved.has_speculoos?
+    assert @approved.accompaniment_speculoos?
     assert_equal "Le speculoos est revenu", @approved.comment
 
     get restaurant_path(@approved.restaurant)
@@ -399,13 +441,15 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "enregistrer sans rien changer garde l'état de la visite" do
+    add_photo_record(@approved)
     sign_in_as users(:alice)
-    patch visit_path(@approved), params: { visit: { has_speculoos: "false", comment: @approved.comment } }
+    patch visit_path(@approved), params: { visit: unchanged }
     assert_redirected_to visit_path(@approved)
     assert_equal :approved, @approved.reload.status
   end
 
   test "l'auteur corrige sa visite refusée, qui revient dans la file" do
+    add_photo_record(@pending)
     @pending.reject!
     sign_in_as users(:bob)
     patch visit_path(@pending), params: { visit: { comment: "Corrigé" } }
@@ -435,9 +479,37 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_equal :pending, @approved.status
 
     @approved.approve!
-    patch visit_path(@approved), params: { visit: unchanged.merge(removed_photo_ids: [ kept.id ]) }
-    assert_empty @approved.reload.ordered_photos
+    patch visit_path(@approved), params: { visit: unchanged.merge(comment: "Sans photo", removed_photo_ids: [ kept.id ]) }
+    assert_response :unprocessable_entity
+    assert_select "[role=alert] li", "Ajoute au moins une photo de ta boisson."
+    assert_select "textarea", "Sans photo"
+    assert_select "#current-photos input[checked]", count: 1
+    assert_equal [ kept ], @approved.reload.ordered_photos
+    assert_equal :approved, @approved.status
+  end
+
+  test "remplacer la seule photo dans le même envoi" do
+    require_vips
+    photo = add_photos(@approved).sole
+    sign_in_as users(:alice)
+    patch visit_path(@approved), params: { visit: unchanged.merge(new_photos: [ upload ], removed_photo_ids: [ photo.id ]) }
+    assert_redirected_to visit_path(@approved)
+    assert_not_equal photo, @approved.reload.ordered_photos.sole
     assert_equal :pending, @approved.status
+  end
+
+  test "une ancienne visite sans photo se modifie en ajoutant une photo" do
+    require_vips
+    sign_in_as users(:alice)
+    get edit_visit_path(@approved)
+    assert_select "input[type=file][required]"
+    patch visit_path(@approved), params: { visit: unchanged }
+    assert_response :unprocessable_entity
+    assert_select "[role=alert] li", "Ajoute au moins une photo de ta boisson."
+
+    patch visit_path(@approved), params: { visit: unchanged.merge(new_photos: [ upload ]) }
+    assert_redirected_to visit_path(@approved)
+    assert_equal :pending, @approved.reload.status
   end
 
   test "remplacer une photo quand il y en a déjà 5" do
@@ -473,11 +545,11 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   test "changer les photos périme la décision d'un admin déjà affichée" do
     require_vips
-    photo = add_photos(@pending).sole
+    photo, _kept = add_photos(@pending, 2)
     [ { new_photos: [ upload ] }, { removed_photo_ids: [ photo.id ] } ].each do |change|
       seen = @pending.reload.review_version
       sign_in_as users(:bob)
-      patch visit_path(@pending), params: { visit: { has_speculoos: "true" }.merge(change) }
+      patch visit_path(@pending), params: { visit: { accompaniment: "speculoos" }.merge(change) }
       delete sign_out_path
       sign_in_as users(:diane)
       patch approve_admin_visit_path(@pending), params: { version: seen }
@@ -487,6 +559,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "20 modifications par heure et par personne" do
+    add_photo_record(@approved)
     with_rate_limit_store do
       freeze_time do
         sign_in_as users(:alice)
@@ -496,13 +569,14 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
         assert_response :too_many_requests
         assert_select "textarea", "de trop"
         assert_equal "n° 19", @approved.reload.comment
-        post restaurant_visits_path(@restaurant), params: { visit: visit_params }
+        post restaurant_visits_path(@restaurant), params: { visit: new_visit_params }
         assert_response :see_other
       end
     end
   end
 
   test "modification : état, auteur, restaurant et photos des paramètres sont ignorés" do
+    photo = add_photo_record(@pending)
     sign_in_as users(:bob)
     assert_no_difference -> { ActiveStorage::Blob.count } do
       patch visit_path(@pending), params: { visit: visit_params.merge(forbidden_params(user: users(:alice))) }
@@ -512,13 +586,13 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:bob), @pending.user
     assert_equal restaurants(:petit_cafe), @pending.restaurant
     assert_equal :pending, @pending.status
-    assert_not @pending.photos.attached?
+    assert_equal [ photo ], @pending.ordered_photos
   end
 
   test "modification invalide : formulaire réaffiché, visite inchangée" do
     sign_in_as users(:alice)
     assert_no_changes -> { @approved.reload.attributes } do
-      patch visit_path(@approved), params: { visit: { has_speculoos: "", comment: "x" } }
+      patch visit_path(@approved), params: { visit: { accompaniment: "", comment: "x" } }
     end
     assert_response :unprocessable_entity
     assert_select "form[action=?] [role=alert]", visit_path(@approved)
@@ -549,7 +623,13 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   private
 
   def visit_params
-    { has_speculoos: "false", comment: "Un carré de chocolat" }
+    rated(comment: "Un carré de chocolat")
+  end
+
+  # Avec sa photo, obligatoire.
+  def new_visit_params
+    require_vips
+    visit_params.merge(new_photos: [ upload ])
   end
 
   def queries(&block)
@@ -560,13 +640,13 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def unchanged
-    { has_speculoos: "false", comment: @approved.comment }
+    { accompaniment: @approved.accompaniment, comment: @approved.comment }
   end
 
   def forbidden_params(user: users(:bob))
     {
       moderated: true, rejected_at: Time.current, user_id: user.id, restaurant_id: restaurants(:bistrot).id,
-      photos: [ fixture_file_upload("cafe.png", "image/png") ]
+      team: "love", photos: [ fixture_file_upload("cafe.png", "image/png") ]
     }
   end
 end

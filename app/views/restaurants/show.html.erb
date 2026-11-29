@@ -1,28 +1,19 @@
 <% content_for :title, @restaurant.name %>
 <div class="max-w-4xl mx-auto">
   <div class="bg-white rounded-lg shadow-md p-8 mb-8">
-    <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= @restaurant.name %></h1>
+    <h1 class="text-3xl font-bold text-gray-900 mb-2 break-words"><%= @restaurant.name %></h1>
     <p class="text-gray-600 mb-6"><%= @restaurant.address %></p>
 
     <% unless @restaurant.moderated? %>
       <p id="restaurant-status" class="mb-6"><%= status_badge(@restaurant) %></p>
     <% end %>
 
-    <section id="statistics" class="mb-6">
-      <h2 class="text-xl font-bold text-gray-900 mb-2"><%= t("restaurants.statistics") %></h2>
-      <% if @statistics[:total].zero? %>
-        <p class="text-gray-500"><%= t("restaurants.no_visit") %></p>
-      <% else %>
-        <p class="text-lg font-medium text-gray-900">
-          <%= t("restaurants.speculoos_free", percentage: @restaurant.speculoos_free_percentage) %>
-        </p>
-        <ul class="text-gray-600">
-          <li><%= t("restaurants.visits_count", count: @statistics[:total]) %></li>
-          <li><%= t("restaurants.without_speculoos_count", count: @statistics[:without_speculoos]) %></li>
-          <li><%= t("restaurants.with_speculoos_count", count: @statistics[:with_speculoos]) %></li>
-        </ul>
-      <% end %>
-    </section>
+    <% if @match %>
+      <section class="mb-6">
+        <h2 class="text-xl font-bold text-gray-900 mb-2"><%= t("match.title") %></h2>
+        <%= render "match", match: @match %>
+      </section>
+    <% end %>
 
     <% if user_signed_in? && !@restaurant.rejected? %>
       <%= link_to t("visits.add_visit"), new_restaurant_visit_path(@restaurant), class: "inline-block bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700" %>

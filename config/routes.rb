@@ -19,6 +19,9 @@ Rails.application.routes.draw do
   get   "new_password", to: "password_resets#edit", as: :new_password
   patch "new_password", to: "password_resets#update"
 
+  # Mon équipe
+  resource :team, only: [ :show, :update ]
+
   # Main application routes
   resources :restaurants, only: [ :index, :show, :new, :create ] do
     resources :visits, only: [ :new, :create ]

@@ -8,6 +8,8 @@ alice:
   username_skeleton: alice
   password_digest: <%= digest %>
   activated_at: <%= 3.days.ago.to_fs(:db) %>
+  team: stop
+  team_chosen_at: <%= 3.days.ago.to_fs(:db) %>
 
 bob:
   email: bob@example.com
@@ -15,6 +17,8 @@ bob:
   username_skeleton: bob
   password_digest: <%= digest %>
   activated_at: <%= 1.day.ago.to_fs(:db) %>
+  team: love
+  team_chosen_at: <%= 1.day.ago.to_fs(:db) %>
 
 # Admin : modère les visites.
 diane:
@@ -23,6 +27,8 @@ diane:
   username_skeleton: diane
   password_digest: <%= digest %>
   activated_at: <%= 2.days.ago.to_fs(:db) %>
+  team: stop
+  team_chosen_at: <%= 2.days.ago.to_fs(:db) %>
   admin: true
 
 # Inscrit, mais n'a pas encore cliqué sur le lien d'activation (ni pseudo, ni mot de passe).
