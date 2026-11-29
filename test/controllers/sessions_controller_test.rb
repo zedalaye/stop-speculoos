@@ -10,7 +10,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   test "connexion d'un compte activé" do
     post sign_in_path, params: { email: "alice@example.com", password: FIXTURE_PASSWORD }
     assert_redirected_to root_path
-    assert_equal users(:alice).id, session[:user_id]
+    assert_equal users(:alice), signed_in_user
 
     follow_redirect!
     assert_select "nav", text: /alice/
@@ -18,19 +18,19 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
   test "l'e-mail est insensible à la casse et aux espaces à la connexion" do
     post sign_in_path, params: { email: " Alice@Example.com ", password: FIXTURE_PASSWORD }
-    assert_equal users(:alice).id, session[:user_id]
+    assert_equal users(:alice), signed_in_user
   end
 
   test "mauvais mot de passe : refus sans connexion" do
     post sign_in_path, params: { email: "alice@example.com", password: "mauvais" }
     assert_response :unprocessable_entity
-    assert_nil session[:user_id]
+    assert_nil signed_in_user
   end
 
   test "même refus pour un compte inconnu, non activé ou un mauvais mot de passe" do
     responses = %w[inconnu@example.com carole@example.com alice@example.com].map do |email|
       post sign_in_path, params: { email: email, password: "peu importe" }
-      assert_nil session[:user_id]
+      assert_nil signed_in_user
       [ response.status, flash[:alert], response.body.gsub(/name="csrf-token" content="[^"]*"/, "").gsub(/(nonce|csp-nonce" content)="[^"]*"/, "") ]
     end
     assert_equal 422, responses.first.first
@@ -49,7 +49,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     [ "", "peu importe" ].each do |password|
       post sign_in_path, params: { email: "alice@example.com", password: password }
       assert_response :unprocessable_entity
-      assert_nil session[:user_id]
+      assert_nil signed_in_user
     end
   end
 
@@ -61,7 +61,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       {} ].each do |params|
       post sign_in_path, params: params
       assert_response :unprocessable_entity
-      assert_nil session[:user_id]
+      assert_nil signed_in_user
     end
   end
 
@@ -79,6 +79,62 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     delete sign_out_path
     assert_not_equal before, session.id.to_s
     assert_empty session.to_hash.except("session_id", "flash")
+  end
+
+  test "un cookie copié ne vaut plus rien après la déconnexion" do
+    sign_in_as users(:alice)
+    stolen = cookies.to_hash
+    delete sign_out_path
+    assert_equal 0, users(:alice).user_sessions.count
+
+    stolen.each { |name, value| cookies[name] = value }
+    get visits_path
+    assert_redirected_to sign_in_path
+    assert_nil signed_in_user
+  end
+
+  test "la déconnexion ne ferme que la connexion en cours" do
+    other = UserSession.start(users(:alice))
+    sign_in_as users(:alice)
+    delete sign_out_path
+    assert UserSession.resume(other)
+  end
+
+  test "une connexion expire après 14 jours sans utilisation" do
+    sign_in_as users(:alice)
+    travel 13.days
+    get visits_path
+    assert_response :success
+    travel 13.days
+    get visits_path
+    assert_response :success
+    travel 15.days
+    get visits_path
+    assert_redirected_to sign_in_path
+  end
+
+  test "une connexion expire 60 jours après son ouverture, même utilisée" do
+    sign_in_as users(:alice)
+    5.times do
+      travel 11.days
+      get visits_path
+      assert_response :success
+    end
+    travel 6.days
+    get visits_path
+    assert_redirected_to sign_in_path
+  end
+
+  test "un compte qui n'est plus activé est déconnecté" do
+    sign_in_as users(:alice)
+    users(:alice).update_columns(activated_at: nil)
+    get visits_path
+    assert_redirected_to sign_in_path
+  end
+
+  test "le cookie ne contient pas l'identifiant du compte" do
+    sign_in_as users(:alice)
+    assert_equal %w[user_session], session.to_hash.keys - %w[session_id flash _csrf_token]
   end
 
   test "un changement de mot de passe ferme les sessions ouvertes" do
@@ -119,7 +175,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     delete sign_out_path
     assert_redirected_to root_path
-    assert_nil session[:user_id]
+    assert_nil signed_in_user
   end
 
   test "une personne connectée ne revoit pas le formulaire de connexion" do

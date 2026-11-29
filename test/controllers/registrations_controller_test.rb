@@ -18,7 +18,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     assert_not User.find_by!(email: "dora@example.com").activated?
     assert_equal I18n.t("user_mailer.activation.subject"), last_mail.subject
-    assert_nil session[:user_id]
+    assert_nil signed_in_user
   end
 
   test "adresse d'un compte en attente : nouveau lien, sans nouveau compte" do

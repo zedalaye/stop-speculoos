@@ -18,7 +18,7 @@ class ActivationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     assert @carole.reload.activated?
     assert @carole.authenticate("nouveau-mdp")
-    assert_equal @carole.id, session[:user_id]
+    assert_equal @carole, signed_in_user
   end
 
   test "le pseudo se choisit à l'activation, et doit être libre" do
@@ -26,7 +26,7 @@ class ActivationsControllerTest < ActionDispatch::IntegrationTest
       patch activate_path, params: { token: @token, user: { username: username, password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
       assert_response :unprocessable_entity
       assert_not @carole.reload.activated?
-      assert_nil session[:user_id]
+      assert_nil signed_in_user
     end
 
     patch activate_path, params: { token: @token, user: { username: " Caro ", password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
@@ -65,7 +65,7 @@ class ActivationsControllerTest < ActionDispatch::IntegrationTest
     [ "faux-jeton", "", nil, [ @token ] ].each do |token|
       patch activate_path, params: { token: token, user: { username: "carole", password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
       assert_redirected_to root_path
-      assert_nil session[:user_id]
+      assert_nil signed_in_user
     end
     assert_not @carole.reload.activated?
   end

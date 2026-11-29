@@ -86,8 +86,11 @@ vient de `X-Forwarded-For` : un proxy public devant l'application (CDN, réparti
 charge) doit être déclaré dans `config.action_dispatch.trusted_proxies`, sinon tout le
 monde partage la même limite.
 
-**Sessions :** renouvelées à la connexion et à la déconnexion. Un changement de mot de
-passe invalide les sessions ouvertes (`User#session_key`). Après connexion, retour à la
+**Sessions :** renouvelées à la connexion et à la déconnexion. Chaque connexion est une
+ligne de `user_sessions` (`UserSession`) ; le cookie n'en porte que le jeton. Elle est
+supprimée à la déconnexion et au changement de mot de passe, et expire après 14 jours
+sans utilisation ou 60 jours. Pour fermer toutes les connexions d'un compte :
+`user.user_sessions.delete_all`. Après connexion, retour à la
 page demandée si c'est une adresse locale.
 
 ### Restaurant

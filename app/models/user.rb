@@ -5,6 +5,7 @@ class User < ApplicationRecord
   MAX_PASSWORD_BYTES = ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED
   ACTIVATION_DELAY = 30.days
 
+  has_many :user_sessions, dependent: :delete_all
   has_many :visits, dependent: :destroy
   has_many :reactions, dependent: :destroy
   has_many :restaurants, dependent: :nullify
@@ -27,6 +28,9 @@ class User < ApplicationRecord
   validates :password, presence: true, on: :password_change
   # bcrypt ignore tout ce qui suit le 72e octet.
   validate -> { errors.add(:password, :too_many_bytes) if password.to_s.bytesize > MAX_PASSWORD_BYTES }
+
+  # Changer de mot de passe ferme toutes les connexions.
+  after_update -> { user_sessions.delete_all }, if: :saved_change_to_password_digest?
 
   # Le sel du mot de passe est embarqué : le jeton ne sert plus une fois le mot de passe changé.
   generates_token_for :password_reset, expires_in: 15.minutes do
@@ -59,11 +63,6 @@ class User < ApplicationRecord
     return if password.bytesize > MAX_PASSWORD_BYTES # comme un mot de passe vide, quel que soit le compte
 
     activated.authenticate_by(email: email, password: password)
-  end
-
-  # Change avec le mot de passe : les sessions ouvertes avant ne valent plus rien.
-  def session_key
-    password_salt&.last(10)
   end
 
   def activated?

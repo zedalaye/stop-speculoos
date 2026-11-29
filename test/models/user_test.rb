@@ -151,10 +151,13 @@ class UserTest < ActiveSupport::TestCase
     end
   end
 
-  test "session_key change avec le mot de passe" do
-    alice = users(:alice)
-    assert_changes(-> { alice.session_key }) { alice.update!(password: "tout-nouveau") }
-    assert_nil users(:carole).session_key
+  test "changer de mot de passe ferme les connexions du compte, et d'elles seules" do
+    tokens = [ users(:alice), users(:alice), users(:bob) ].map { |user| UserSession.start(user) }
+    users(:alice).update!(username: "alice2")
+    assert tokens.all? { |token| UserSession.resume(token) }
+
+    users(:alice).update!(password: "tout-nouveau")
+    assert_equal [ nil, nil, users(:bob) ], tokens.map { |token| UserSession.resume(token)&.user }
   end
 
   test "un compte n'est pas admin par défaut" do

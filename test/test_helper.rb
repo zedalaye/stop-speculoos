@@ -16,9 +16,14 @@ end
 FIXTURE_PASSWORD = "cafe-sans-speculoos".freeze
 
 module SignInHelper
+  # Compte connecté d'après le cookie de session, ou nil.
+  def signed_in_user
+    UserSession.resume(session[:user_session])&.user
+  end
+
   def sign_in_as(user, password: FIXTURE_PASSWORD)
     post sign_in_path, params: { email: user.email, password: password }
-    assert_equal user.id, session[:user_id], "la connexion de #{user.username} a échoué"
+    assert_equal user, signed_in_user, "la connexion de #{user.username} a échoué"
   end
 end
 

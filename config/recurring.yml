@@ -16,3 +16,6 @@ production:
   purge_unactivated_accounts:
     class: PurgeUnactivatedAccountsJob
     schedule: every day at 4am
+  purge_expired_sessions:
+    command: "UserSession.expired.delete_all"
+    schedule: every day at 4:30am

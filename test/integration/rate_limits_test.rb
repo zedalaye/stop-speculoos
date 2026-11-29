@@ -12,7 +12,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
 
         post sign_in_path, params: { email: "alice@example.com", password: FIXTURE_PASSWORD }, headers: from(@ip)
         assert_response :too_many_requests
-        assert_nil session[:user_id]
+        assert_nil signed_in_user
         assert_select "[role=alert]", I18n.t("errors.too_many_requests.message")
 
         @ip = "198.51.100.2"
