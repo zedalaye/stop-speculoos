@@ -236,6 +236,28 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_pending
   end
 
+  test "chaque décision est inscrite au journal, une décision refusée ne l'est pas" do
+    sign_in_as users(:diane)
+    version = @visit.review_version
+    patch decision_path(:approve), params: { version: version }
+    patch decision_path(:approve), params: { version: version } # double clic
+    patch decision_path(:reject), params: { version: "autre" }
+    patch decision_path(:reject), params: { version: @visit.reload.review_version }
+    restaurant = restaurants(:en_attente)
+    patch approve_admin_restaurant_path(restaurant), params: { version: restaurant.review_version }
+
+    assert_equal [ [ "approve", @visit ], [ "reject", @visit ], [ "approve", restaurant ] ], ModerationAction.order(:id).map { |line| [ line.action, line.subject ] }
+    assert_equal [ users(:diane).id ], ModerationAction.distinct.pluck(:admin_id)
+  end
+
+  test "sans journal, pas de décision" do
+    sign_in_as users(:diane)
+    %i[approve reject].each do |decision|
+      with_failing_journal { patch decision_path(decision), params: { version: @visit.review_version } }
+      assert_pending
+    end
+  end
+
   test "modérer une visite inconnue donne une 404" do
     sign_in_as users(:diane)
     patch approve_admin_visit_path(id: 0), params: { version: "x" }

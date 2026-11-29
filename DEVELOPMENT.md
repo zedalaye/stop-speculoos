@@ -479,6 +479,11 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
   l'admin doit la relire
 - Pour un compte ordinaire, les pages d'administration répondent 404
+- Chaque décision (validation, refus, photo gardée ou retirée, tâches `admin:*`) ajoute une ligne à
+  `moderation_actions` (`ModerationAction`), dans la même transaction : admin, action, type et
+  identifiant de l'objet, date. Pour une photo, l'objet est sa visite ; pour une tâche, l'admin
+  est vide. Pas de clé étrangère, donc le journal reste si l'objet ou l'admin est supprimé. Purge
+  après un an (`ModerationAction::RETENTION`). Pas d'écran : `ModerationAction.where(subject: visite)`.
 
 ### Nommer un admin
 Le compte doit être activé. À lancer sur le serveur :

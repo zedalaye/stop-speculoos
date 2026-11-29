@@ -53,6 +53,25 @@ class AdminTaskTest < ActiveSupport::TestCase
     assert_aborts("admin:reset_username", "carole@example.com", /pas encore de pseudo/)
   end
 
+  test "chaque tâche qui change un compte est inscrite au journal, sans admin" do
+    %w[admin:grant admin:grant admin:suspend admin:unsuspend admin:revoke admin:revoke admin:reset_username].each { |task| run_task(task, "alice@example.com") }
+    assert_aborts("admin:unsuspend", "alice@example.com", /n'est pas suspendu/)
+    assert_aborts("admin:suspend", "diane@example.com", /dernier admin/)
+
+    assert_equal %w[grant suspend unsuspend revoke reset_username], ModerationAction.order(:id).pluck(:action)
+    assert_equal [ [ nil, "User", users(:alice).id ] ], ModerationAction.distinct.pluck(:admin_id, :subject_type, :subject_id)
+  end
+
+  test "sans journal, une tâche ne change rien" do
+    users(:bob).update!(admin: true)
+    users(:bob).suspend!
+    assert_no_changes -> { User.order(:id).map(&:attributes) } do
+      { "admin:grant" => "alice", "admin:revoke" => "diane", "admin:suspend" => "alice", "admin:unsuspend" => "bob", "admin:reset_username" => "alice" }.each do |task, name|
+        with_failing_journal { run_task(task, "#{name}@example.com") }
+      end
+    end
+  end
+
   test "un compte inconnu ou absent est refusé par les tâches de suspension" do
     %w[admin:suspend admin:unsuspend admin:reset_username].each do |task|
       assert_aborts(task, "inconnu", /Aucun compte/)

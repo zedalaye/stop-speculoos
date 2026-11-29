@@ -154,6 +154,19 @@ module VisitHelper
   end
 end
 
+module JournalHelper
+  # Le journal ne peut pas être écrit, le temps du bloc.
+  def with_failing_journal
+    original = ModerationAction.method(:record!)
+    ModerationAction.define_singleton_method(:record!) { |*, **| raise ActiveRecord::StatementInvalid, "panne" }
+    yield
+  rescue ActiveRecord::StatementInvalid
+    # selon l'appelant ; seul compte l'état de la base
+  ensure
+    ModerationAction.define_singleton_method(:record!, original)
+  end
+end
+
 class ActiveSupport::TestCase
-  include PhotoHelper, VisitHelper, EnvHelper
+  include PhotoHelper, VisitHelper, EnvHelper, JournalHelper
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_200100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_200200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_200100) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "moderation_actions", force: :cascade do |t|
+    t.bigint "admin_id"
+    t.string "action", null: false
+    t.string "subject_type", null: false
+    t.bigint "subject_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_moderation_actions_on_created_at"
+    t.index ["subject_type", "subject_id"], name: "index_moderation_actions_on_subject_type_and_subject_id"
   end
 
   create_table "photo_reports", force: :cascade do |t|

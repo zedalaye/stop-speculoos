@@ -33,6 +33,7 @@ module ModerationQueue
     record.with_lock do
       if record.review_version == params[:version]
         yield record
+        ModerationAction.record!(action_name, record, admin: current_user)
         redirect_to({ action: :index }, status: :see_other, notice: t("admin.#{controller_name}.#{action_name}.done"))
       else
         redirect_to({ action: :index }, status: :see_other, alert: t("admin.#{controller_name}.changed"))
