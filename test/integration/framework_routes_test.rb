@@ -7,6 +7,18 @@ class FrameworkRoutesTest < ActionDispatch::IntegrationTest
     assert_empty paths.grep(%r{\A/rails/})
   end
 
+  # Les routes internes des engines ne sont pas dans « bin/rails routes ».
+  test "aucune route interne, et rien sur /cable" do
+    routes = Rails.application.routes.routes
+    assert_empty routes.select(&:internal).map { |route| route.path.spec.to_s }
+    assert_empty routes.map { |route| route.path.spec.to_s }.grep(/cable/)
+
+    get "/cable"
+    assert_response :not_found
+    get "/cable", headers: { "Connection" => "Upgrade", "Upgrade" => "websocket" }
+    assert_response :not_found
+  end
+
   test "l'envoi direct de fichier n'existe pas, connecté ou non" do
     assert_no_direct_upload
     sign_in_as users(:alice)

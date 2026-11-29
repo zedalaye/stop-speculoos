@@ -42,6 +42,9 @@ module StopSpeculoos
     # passeront par un contrôleur de l'application qui vérifie Visit.visible_to.
     config.active_storage.draw_routes = false
 
+    # Action Cable n'est pas utilisé : pas de route non plus.
+    config.action_cable.mount_path = nil
+
     # Variables nécessaires au stockage des photos sur S3 (config/storage.yml).
     config.x.photo_storage_env = %w[S3_BUCKET AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY].freeze
 
