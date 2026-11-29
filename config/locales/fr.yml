@@ -65,10 +65,27 @@ fr:
     updated_successfully: "Visite mise à jour"
     deleted_successfully: "Visite supprimée"
     too_many: "Vous avez ajouté trop de visites en peu de temps. Réessayez plus tard."
+    too_many_changes: "Vous avez modifié vos visites trop souvent en peu de temps. Réessayez plus tard."
+    photos:
+      alt: "Photo %{number} de la visite"
+      add: "Ajouter des photos (facultatif)"
+      current: "Photos de la visite"
+      remove: "Supprimer cette photo"
+      help: "%{count} photos au plus, JPEG, PNG ou WebP, 5 Mo chacune. La position et les autres informations contenues dans les fichiers ne sont pas conservées."
+      choose_again: "Si vous aviez choisi des photos, choisissez-les à nouveau."
+      heic: "Les photos au format HEIC ne sont pas acceptées : sur iPhone, choisissez « Le plus compatible » dans Réglages › Appareil photo › Formats, ou convertissez-les en JPEG."
+      too_many: "Une visite a %{count} photos au plus."
+      too_large: "Chaque photo doit faire moins de 5 Mo."
     status:
       pending: "En attente de modération"
       approved: "Validée"
       rejected: "Refusée"
+
+  # Signalement d'une photo
+  photo_reports:
+    button: "Signaler cette photo"
+    confirm: "Signaler cette photo à l'équipe ?"
+    created: "Merci, l'équipe va revoir cette photo."
 
   # Moderation
   admin:
@@ -108,6 +125,24 @@ fr:
       reject:
         button: "Refuser"
         done: "Restaurant refusé."
+    photos:
+      title: "Photos signalées"
+      tab:
+        zero: "Photos signalées"
+        one: "Photos signalées (1)"
+        other: "Photos signalées (%{count})"
+      pending_count:
+        zero: "Aucune photo signalée."
+        one: "1 photo signalée"
+        other: "%{count} photos signalées"
+      reported_by: "Signalée par %{username}, le %{date}"
+      anonymous: "une personne non connectée"
+      keep:
+        button: "Garder la photo"
+        done: "Photo gardée."
+      destroy:
+        button: "Retirer la photo"
+        done: "Photo retirée."
 
   # Authentication
   auth:
@@ -245,11 +280,14 @@ fr:
               too_long: "est trop long (maximum %{count} caractères)"
             photos:
               too_many: "sont limitées à %{count}"
+              quota: "dépassent la limite de %{count} par compte : supprimez-en d'anciennes"
+              heic: "au format HEIC ne sont pas acceptées : sur iPhone, choisissez « Le plus compatible » dans Réglages › Appareil photo › Formats, ou convertissez-les en JPEG"
               too_large: "doivent faire moins de 5 Mo chacune"
               too_many_pixels: "doivent faire moins de 25 mégapixels chacune"
               unsupported_format: "doivent être au format JPEG, PNG ou WebP, sans animation"
               invalid_image: "contiennent un fichier illisible ou endommagé"
               unverifiable: "ne peuvent pas être vérifiées pour le moment"
+              storage_unavailable: "ne peuvent pas être enregistrées pour le moment"
         restaurant:
           attributes:
             name:

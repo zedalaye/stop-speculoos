@@ -20,6 +20,8 @@
     <%= f.text_area :comment, rows: 5, maxlength: 1000, placeholder: t("visits.comment_placeholder"), class: "block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" %>
   </div>
 
+  <%= render "visits/photo_fields", f: f, visit: visit %>
+
   <p class="text-sm text-gray-500"><%= t("visits.moderation_notice") %></p>
 
   <div class="flex items-center gap-4">

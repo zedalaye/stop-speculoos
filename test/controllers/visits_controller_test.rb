@@ -120,20 +120,35 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "main", text: /pas encore ajouté de visite/
   end
 
-  test "aucune photo n'est affichée" do
-    @approved.photos.attach(io: file_fixture("cafe.png").open, filename: "cafe.png", content_type: "image/png")
+  test "les photos sont affichées en vignettes, qui mènent à la variante moyenne" do
+    require_vips
+    first, second = add_photos(@approved, 2)
     sign_in_as users(:alice)
     [ visit_path(@approved), visits_path, restaurant_path(@approved.restaurant) ].each do |path|
       get path
-      assert_response :success
-      assert_select "main img", count: 0
-      assert_no_match "cafe.png", response.body
+      assert_equal [ first, second ].map { |photo| visit_photo_path(@approved, photo, :thumb) }, css_select("#visit_#{@approved.id} img").pluck("src")
+      assert_select "a[href=?] img[alt='Photo 1 de la visite'][width='20'][height='10']", visit_photo_path(@approved, first, :medium)
+      assert_no_match(%r{/rails/active_storage}, response.body)
     end
+    get edit_visit_path(@approved)
+    assert_select "#current-photos img", count: 2
+  end
+
+  test "les photos des listes sont chargées en une fois" do
+    require_vips
+    add_photos(@approved)
+    sign_in_as users(:alice)
+    get visits_path
+    paths = [ visits_path, restaurant_path(@approved.restaurant) ]
+    before = paths.map { |path| queries { get path } }
+    add_photos(@approved, 3)
+    add_photos(visits(:petit_cafe_bob), 2)
+    assert_equal before, paths.map { |path| queries { get path } }
   end
 
   # Création
 
-  test "le formulaire ne présélectionne pas de réponse et ne demande ni photo ni état" do
+  test "le formulaire ne présélectionne pas de réponse, propose des photos, jamais l'état" do
     sign_in_as users(:alice)
     get new_restaurant_visit_path(@restaurant)
     assert_response :success
@@ -141,7 +156,10 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[type=radio][name='visit[has_speculoos]']", count: 2
       assert_select "input[type=radio][checked]", count: 0
       assert_select "textarea[name='visit[comment]']"
-      assert_select "input[type=file]", count: 0
+      assert_select "input[type=file][multiple][name='visit[new_photos][]'][accept='image/jpeg,image/png,image/webp']"
+      assert_select "input[type=file][data-direct-upload-url]", count: 0
+      assert_select "input[type=file][required]", count: 0
+      assert_select "#current-photos", count: 0
       assert_select "[name='visit[moderated]'], [name='visit[user_id]']", count: 0
     end
   end
@@ -167,6 +185,99 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_difference -> { users(:alice).visits.where(restaurant: @restaurant).count }, 2 do
       2.times { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
     end
+  end
+
+  test "création avec des photos" do
+    require_vips
+    sign_in_as users(:alice)
+    post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload, upload(phone_jpeg, "a.jpg") ]) }
+
+    visit = users(:alice).visits.recent.first
+    assert_redirected_to visit_path(visit)
+    assert_equal :pending, visit.status
+    assert_equal 2, visit.photos.count
+    visit.photos.each { |photo| assert_equal "image/webp", photo.content_type }
+  end
+
+  test "création : 5 photos au plus, rien n'est enregistré au-delà" do
+    require_vips
+    sign_in_as users(:alice)
+    assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
+      post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: Array.new(6) { upload }) }
+    end
+    assert_response :unprocessable_entity
+    assert_select "[role=alert] li", "Photos sont limitées à 5"
+    assert_select "textarea[name='visit[comment]']", "Un carré de chocolat"
+
+    assert_difference "Visit.count" do
+      post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: Array.new(5) { upload }) }
+    end
+  end
+
+  test "création : photo refusée, ni visite ni fichier, saisie réaffichée" do
+    require_vips
+    sign_in_as users(:alice)
+    assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
+      post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload, fixture_file_upload("notes.txt", "image/png") ]) }
+    end
+    assert_response :unprocessable_entity
+    assert_select "[role=alert] li", /JPEG, PNG ou WebP/
+    assert_select "textarea[name='visit[comment]']", "Un carré de chocolat"
+    assert_select "form", text: /choisissez-les à nouveau/
+  end
+
+  test "création : une photo HEIC est refusée avec une explication" do
+    require_vips
+    sign_in_as users(:alice)
+    heic = "\0\0\0\x18ftypheic\0\0\0\0mif1heic"
+    { "fr" => /au format HEIC.*« Le plus compatible »/, "en" => /in HEIC format.*"Most Compatible"/ }.each do |locale, message|
+      assert_no_difference "Visit.count" do
+        post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(heic, "IMG_1.HEIC", "image/heic") ]) }, headers: { "Accept-Language" => locale }
+      end
+      assert_select "[role=alert] li", message
+    end
+  end
+
+  test "création : visite invalide, les photos ne sont même pas stockées" do
+    require_vips
+    sign_in_as users(:alice)
+    assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
+      post restaurant_visits_path(@restaurant), params: { visit: { comment: "x", new_photos: [ upload ] } }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "sans libvips ou sans stockage : les photos sont refusées clairement, le reste marche" do
+    sign_in_as users(:alice)
+    without_vips do
+      post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ fixture_file_upload("cafe.png", "image/png") ]) }
+      assert_response :unprocessable_entity
+      assert_select "[role=alert] li", "Photos ne peuvent pas être vérifiées pour le moment"
+      assert_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
+    end
+
+    require_vips
+    with_method(ActiveStorage::Service::DiskService, :upload, ->(*, **) { raise ActiveStorage::Error, "panne" }) do
+      assert_no_difference("Visit.count") do
+        post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload ]) }
+      end
+      assert_select "[role=alert] li", "Photos ne peuvent pas être enregistrées pour le moment"
+      assert_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
+    end
+  end
+
+  test "création : un identifiant de blob, un texte ou une structure à la place d'un fichier sont ignorés" do
+    require_vips
+    blob = ActiveStorage::Blob.create_and_upload!(io: file_fixture("cafe.png").open, filename: "cafe.png")
+    sign_in_as users(:alice)
+    [ [ blob.signed_id ], blob.signed_id, [ "" ], { a: "b" }, [ { io: "x", filename: "y" } ] ].each do |new_photos|
+      assert_difference "Visit.count" do
+        post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: new_photos) }
+      end
+      assert_not Visit.order(:id).last.photos.attached?
+    end
+  ensure
+    blob&.purge
   end
 
   test "création : état, auteur, restaurant et photos des paramètres sont ignorés" do
@@ -273,7 +384,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action=?]", visit_path(@approved) do
       assert_select "input[type=radio][value=false][checked]"
-      assert_select "input[type=file]", count: 0
+      assert_select "input[type=file][name='visit[new_photos][]']"
     end
 
     patch visit_path(@approved), params: { visit: { has_speculoos: true, comment: "Le speculoos est revenu" } }
@@ -299,6 +410,96 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:bob)
     patch visit_path(@pending), params: { visit: { comment: "Corrigé" } }
     assert_includes Visit.pending_moderation, @pending.reload
+  end
+
+  test "ajouter une photo garde les autres et renvoie la visite en modération" do
+    require_vips
+    existing = add_photos(@approved, 2)
+    sign_in_as users(:alice)
+    get edit_visit_path(@approved)
+    existing.each { |photo| assert_select "#current-photos input[type=checkbox][value=?]:not([checked])", photo.id.to_s }
+
+    patch visit_path(@approved), params: { visit: unchanged.merge(new_photos: [ upload ]) }
+    assert_redirected_to visit_path(@approved)
+    assert_equal :pending, @approved.reload.status
+    assert_equal existing.map(&:id), @approved.ordered_photos.map(&:id).first(2)
+    assert_equal 3, @approved.photos.count
+  end
+
+  test "retirer une photo garde les autres et renvoie la visite en modération" do
+    require_vips
+    removed, kept = add_photos(@approved, 2)
+    sign_in_as users(:alice)
+    patch visit_path(@approved), params: { visit: unchanged.merge(removed_photo_ids: [ removed.id ]) }
+    assert_equal [ kept ], @approved.reload.ordered_photos
+    assert_equal :pending, @approved.status
+
+    @approved.approve!
+    patch visit_path(@approved), params: { visit: unchanged.merge(removed_photo_ids: [ kept.id ]) }
+    assert_empty @approved.reload.ordered_photos
+    assert_equal :pending, @approved.status
+  end
+
+  test "remplacer une photo quand il y en a déjà 5" do
+    require_vips
+    photos = add_photos(@approved, 5)
+    sign_in_as users(:alice)
+    patch visit_path(@approved), params: { visit: unchanged.merge(comment: "Nouveau", new_photos: [ upload ]) }
+    assert_response :unprocessable_entity
+    assert_select "[role=alert] li", "Photos sont limitées à 5"
+    assert_select "textarea", "Nouveau"
+    assert_select "#current-photos input[type=checkbox]", count: 5
+    assert_equal :approved, @approved.reload.status
+
+    patch visit_path(@approved), params: { visit: unchanged.merge(new_photos: [ upload ], removed_photo_ids: [ photos.first.id ]) }
+    assert_redirected_to visit_path(@approved)
+    assert_equal 5, @approved.reload.photos.count
+    assert_not_includes @approved.ordered_photos, photos.first
+  end
+
+  test "on ne retire que les photos de sa visite" do
+    require_vips
+    foreign = add_photos(visits(:petit_cafe_bob)).sole
+    own = add_photos(@approved).sole
+    sign_in_as users(:alice)
+    [ [ foreign.id ], [ "0" ], "x", { a: "b" } ].each do |ids|
+      patch visit_path(@approved), params: { visit: unchanged.merge(removed_photo_ids: ids) }
+      assert_redirected_to visit_path(@approved)
+    end
+    assert_equal :approved, @approved.reload.status
+    assert_equal [ own ], @approved.ordered_photos
+    assert_equal [ foreign ], visits(:petit_cafe_bob).ordered_photos
+  end
+
+  test "changer les photos périme la décision d'un admin déjà affichée" do
+    require_vips
+    photo = add_photos(@pending).sole
+    [ { new_photos: [ upload ] }, { removed_photo_ids: [ photo.id ] } ].each do |change|
+      seen = @pending.reload.review_version
+      sign_in_as users(:bob)
+      patch visit_path(@pending), params: { visit: { has_speculoos: "true" }.merge(change) }
+      delete sign_out_path
+      sign_in_as users(:diane)
+      patch approve_admin_visit_path(@pending), params: { version: seen }
+      assert_equal :pending, @pending.reload.status
+      delete sign_out_path
+    end
+  end
+
+  test "20 modifications par heure et par personne" do
+    with_rate_limit_store do
+      freeze_time do
+        sign_in_as users(:alice)
+        20.times { |n| patch visit_path(@approved), params: { visit: unchanged.merge(comment: "n° #{n}") } }
+        assert_redirected_to visit_path(@approved)
+        patch visit_path(@approved), params: { visit: unchanged.merge(comment: "de trop") }
+        assert_response :too_many_requests
+        assert_select "textarea", "de trop"
+        assert_equal "n° 19", @approved.reload.comment
+        post restaurant_visits_path(@restaurant), params: { visit: visit_params }
+        assert_response :see_other
+      end
+    end
   end
 
   test "modification : état, auteur, restaurant et photos des paramètres sont ignorés" do
@@ -349,6 +550,17 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   def visit_params
     { has_speculoos: "false", comment: "Un carré de chocolat" }
+  end
+
+  def queries(&block)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+    count
+  end
+
+  def unchanged
+    { has_speculoos: "false", comment: @approved.comment }
   end
 
   def forbidden_params(user: users(:bob))

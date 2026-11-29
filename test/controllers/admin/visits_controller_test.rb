@@ -64,6 +64,16 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] input[name=version][value=?]", decision_path(:reject), @visit.review_version
   end
 
+  test "les photos des visites en attente sont visibles dans la file" do
+    require_vips
+    photo = add_photos(@visit).sole
+    sign_in_as users(:diane)
+    get admin_visits_path
+    assert_select "#visit_#{@visit.id} a[href=?] img[src=?]", visit_photo_path(@visit, photo, :medium), visit_photo_path(@visit, photo, :thumb)
+    get visit_photo_path(@visit, photo, :medium)
+    assert_response :success
+  end
+
   test "file vide" do
     @visit.reject!
     sign_in_as users(:diane)

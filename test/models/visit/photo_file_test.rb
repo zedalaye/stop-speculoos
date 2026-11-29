@@ -1,0 +1,145 @@
+require "test_helper"
+
+class Visit::PhotoFileTest < ActiveSupport::TestCase
+  setup { require_vips }
+
+  test "accepte JPEG, PNG et WebP, conservés en WebP" do
+    %w[.jpg .png .webp].each do |extension|
+      result = sanitize(image.write_to_buffer(extension))
+      assert_equal [ 20, 10 ], [ result.width, result.height ]
+      assert_equal %w[VP8], riff_chunks(result.bytes)
+    end
+  end
+
+  test "photo de téléphone : orientation appliquée, aucune métadonnée conservée" do
+    original = phone_jpeg
+    fields = decode_bytes(original).get_fields
+    assert_includes fields, "exif-ifd3-GPSLatitude", "l'image de départ doit être géolocalisée"
+    %w[xmp-data iptc-data icc-profile-data].each { |field| assert_includes fields, field }
+    %w[Telephone XMP IPTC octets].each { |text| assert_includes original, text.b }
+
+    result = sanitize(original)
+    assert_equal [ 30, 60 ], [ result.width, result.height ]
+    assert_equal [ 30, 60 ], decode(result).size
+    assert_empty decode(result).get_fields.grep(/exif|xmp|iptc|icc|orientation|profile/)
+    assert_no_match(/exif|gps|xmp|iptc|iccp|secret|telephone/i, result.bytes)
+    assert_equal result.bytes.bytesize, result.bytes[4, 4].unpack1("V") + 8, "rien ne suit l'image"
+    assert_equal %w[VP8], riff_chunks(result.bytes), "un seul bloc : l'image"
+  end
+
+  test "toutes les orientations EXIF sont appliquées" do
+    # Moitié gauche blanche, moitié droite noire.
+    picture = (Vips::Image.black(20, 20, bands: 3) + 255).join(Vips::Image.black(20, 20, bands: 3), :horizontal).cast(:uchar)
+    white_side = { 1 => :left, 2 => :right, 3 => :right, 4 => :left, 5 => :top, 6 => :top, 7 => :bottom, 8 => :bottom }
+    white_side.each do |orientation, side|
+      tagged = picture.mutate { |i| i.set_type!(GObject::GINT_TYPE, "orientation", orientation) }
+      result = decode(sanitize(tagged.write_to_buffer(".jpg")))
+      width, height = result.size
+      points = { left: [ 2, height / 2 ], right: [ width - 3, height / 2 ], top: [ width / 2, 2 ], bottom: [ width / 2, height - 3 ] }
+      assert_operator result.getpoint(*points.fetch(side)).first, :>, 200, "orientation #{orientation}"
+    end
+  end
+
+  test "un profil de couleurs est converti en sRGB avant d'être retiré" do
+    red = (image(64, 64) + [ 255, 0, 0 ]).cast(:uchar).copy(interpretation: :srgb)
+    in_p3 = red.icc_transform("p3", input_profile: "srgb").jpegsave_buffer(Q: 100)
+    assert_operator decode_bytes(in_p3).getpoint(30, 30).first, :<, 240, "le rouge sRGB doit différer en P3"
+
+    pixel = decode(sanitize(in_p3)).getpoint(30, 30)
+    [ 255, 0, 0 ].zip(pixel).each { |expected, actual| assert_in_delta expected, actual, 8 }
+  end
+
+  test "niveaux de gris, transparence, 16 bits et CMJN sont lisibles ensuite" do
+    gray = Vips::Image.gaussnoise(32, 32).cast(:uchar)
+    [
+      gray.write_to_buffer(".jpg"),
+      gray.bandjoin([ gray, gray, gray ]).copy(interpretation: :srgb).write_to_buffer(".png"),
+      (gray.cast(:ushort) * 257).cast(:ushort).copy(interpretation: :grey16).write_to_buffer(".png"),
+      gray.bandjoin([ gray, gray, gray ]).copy(interpretation: :cmyk).write_to_buffer(".jpg")
+    ].each { |bytes| assert_equal :srgb, decode(sanitize(bytes)).interpretation }
+  end
+
+  test "une grande photo est réduite" do
+    result = sanitize(image(4000, 3000).write_to_buffer(".jpg"))
+    assert_equal [ 2048, 1536 ], [ result.width, result.height ]
+  end
+
+  test "refuse un contenu qui n'est pas une image acceptée" do
+    svg = %(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>1</script></svg>)
+    [ "du texte", svg, "GIF89a\x01\x00\x01\x00\x00\x00\x00;", "%PDF-1.7\n", "II*\0" ].each do |content|
+      assert_rejected :unsupported_format, content
+    end
+    assert_rejected :invalid_image, ""
+  end
+
+  test "reconnaît le HEIC des iPhone, pour l'expliquer" do
+    %w[heic heix mif1].each { |brand| assert_rejected :heic, "\0\0\0\x18ftyp#{brand}\0\0\0\0mif1heic" }
+    assert_rejected :unsupported_format, "\0\0\0\x18ftypavif\0\0\0\0"
+  end
+
+  test "refuse une signature d'image sans image derrière" do
+    assert_rejected :invalid_image, "\x89PNG\r\n\x1A\n<html></html>".b
+    assert_rejected :invalid_image, "\xFF\xD8\xFF\xE0<html></html>".b
+    assert_rejected :invalid_image, "RIFF\x10\x00\x00\x00WEBP<html></html>".b
+  end
+
+  test "refuse une image tronquée" do
+    noise = Vips::Image.gaussnoise(300, 300).cast(:uchar)
+    %w[.jpg .png .webp].each do |extension|
+      bytes = noise.write_to_buffer(extension)
+      assert_rejected :invalid_image, bytes.byteslice(0, bytes.bytesize / 2)
+    end
+  end
+
+  test "limite le nombre de pixels, même pour un petit fichier" do
+    bytes = Vips::Image.black(5001, 5000).write_to_buffer(".png")
+    assert_operator bytes.bytesize, :<, 1.megabyte
+    assert_rejected :too_many_pixels, bytes
+
+    assert_equal 2048, sanitize(Vips::Image.black(5000, 5000).write_to_buffer(".png")).width
+  end
+
+  test "limite la taille" do
+    assert_rejected :too_large, image.write_to_buffer(".png") + "\0" * 5.megabytes
+  end
+
+  test "refuse une image animée" do
+    frames = Vips::Image.black(10, 10).join(Vips::Image.black(10, 10) + 200, :vertical).cast(:uchar)
+      .mutate { |i| i.set_type!(GObject::GINT_TYPE, "page-height", 10) }
+    assert_rejected :unsupported_format, frames.webpsave_buffer
+  end
+
+  test "sans libvips, tout est refusé" do
+    without_vips { assert_rejected :unverifiable, "du texte" }
+  end
+
+  private
+
+  def sanitize(bytes)
+    Visit::PhotoFile.new(StringIO.new(bytes)).sanitized
+  end
+
+  def assert_rejected(key, bytes)
+    error = assert_raises(Visit::PhotoFile::Rejected) { sanitize(bytes) }
+    assert_equal key, error.key
+  end
+
+  def decode(result)
+    decode_bytes(result.bytes)
+  end
+
+  def decode_bytes(bytes)
+    Vips::Image.new_from_buffer(bytes, "")
+  end
+
+  # Noms des blocs d'un fichier WebP, sans les espaces de « VP8 ».
+  def riff_chunks(bytes)
+    names, position = [], 12
+    while position < bytes.bytesize
+      names << bytes[position, 4].strip
+      size = bytes[position + 4, 4].unpack1("V")
+      position += 8 + size + size % 2
+    end
+    names
+  end
+end

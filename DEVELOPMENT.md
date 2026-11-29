@@ -19,7 +19,7 @@
 - **Base de données:** PostgreSQL (via Docker, port 5432)
 - **Authentification:** Maison avec `has_secure_password` et `generate_token_for`
 - **Emails:** Resend via SMTP (production), letter_opener_web (développement)
-- **Storage:** ActiveStorage (local en dev, prévu pour cloud en prod)
+- **Storage:** ActiveStorage (disque en dev et en test, S3 en production)
 - **Cache:** SolidCache (Rails 8)
 - **Jobs:** SolidQueue (Rails 8)
 
@@ -78,7 +78,9 @@ d'inscription (`PurgeUnactivatedAccountsJob`), sauf s'ils ont du contenu.
 | Mot de passe oublié | 10 par heure | 3 par heure |
 | Activation, nouveau mot de passe | 20 en 10 min | – |
 
-Ajout d'un restaurant ou d'une visite : 10 par heure et par compte.
+Ajout d'un restaurant ou d'une visite : 10 par heure et par compte ; modification d'une
+visite : 20. Signalement d'une photo : 10 par heure et par réseau. Affichage des photos :
+600 par minute et par réseau.
 
 Un réseau est une adresse IPv4 ou un /64 IPv6. Les compteurs sont dans `Rails.cache` :
 Solid Cache en production, en base et donc partagé entre processus. L'adresse du client
@@ -130,21 +132,41 @@ page demandée si c'est une adresse locale.
 - `belongs_to :user`
 - `belongs_to :restaurant`
 - `has_many :reactions` (polymorphic)
-- `has_many_attached :photos` (max 5, JPEG/PNG/WebP, 5 Mo et 25 mégapixels chacune) : ni saisie ni affichage pour l'instant
+- `has_many_attached :photos` (max 5 par visite, 100 par compte)
 
-**Photos :** `Visit::PhotoCheck` décode chaque photo avec libvips, sans se fier au type
-annoncé. Sans libvips (paquet `libvips42t64`, ou `libvips42` avant Ubuntu 24.04), toute
-photo est refusée et le reste de l'application fonctionne ; en local, les tests concernés
-sont passés (`skip`), en CI ils échouent.
+**Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 5 Mo et
+25 mégapixels chacune.
+
+- `Visit::PhotoFile` décode chaque fichier avec libvips, sans se fier au type annoncé, et le
+  réencode en WebP : orientation appliquée, sRGB, 2048 pixels au plus, aucune métadonnée
+  (EXIF, position GPS, XMP). **Le fichier reçu n'est jamais conservé**, son nom non plus.
+- `Visit::PhotoBatch` stocke l'image et ses variantes avant l'enregistrement de la visite,
+  hors transaction. `Visit` n'accepte que ces images.
+- HEIC (iPhone) : refusé avec la marche à suivre. Safari convertit en JPEG les photos
+  choisies dans la photothèque, car le champ n'annonce que JPEG, PNG et WebP.
+- Sans libvips (paquet `libvips42t64`, ou `libvips42` avant Ubuntu 24.04), toute photo est
+  refusée et le reste de l'application fonctionne ; en local, les tests concernés sont
+  passés (`skip`), en CI ils échouent.
+
+**Affichage :** `GET /visits/:visit_id/photos/:id/(thumb|medium)` (`VisitPhotosController`),
+pour qui peut voir la visite (`Visit.visible_to`). Seules les variantes sont servies :
+`:thumb` (400 pixels) et `:medium` (1200), en WebP. Visite publiée : cache public de cinq
+minutes ; sinon, privé et revérifié à chaque fois. Un navigateur qui a déjà la photo reçoit
+un 304, sans lecture sur S3.
+
+**Suppression :** une photo retirée, ou dont la visite, le compte ou le restaurant est
+supprimé, passe par `PurgePhotoJob`, qui supprime ses fichiers puis ses lignes et réessaie
+en cas de panne. `PurgeOrphanPhotosJob` rattrape chaque jour ce qui n'a pas abouti.
+
+**Signalement :** un bouton sur la page de la visite, avec ou sans compte, sans motif
+(`PhotoReport`, un par photo). Les admins gardent ou retirent la photo sur `/admin/photos` ;
+ils peuvent aussi retirer toute photo depuis la page de la visite. Le retrait est immédiat,
+au cache de cinq minutes près.
 
 **Méthodes clés:**
 - `visible_to(user)`: visites validées, plus les siennes ; tout pour un admin
-- `revise(attributes)`: modification par l'auteur, renvoie la visite en modération si elle change
-
-**Variants photos** (WebP, orientation appliquée, sans métadonnées ; l'original garde les
-siennes, ne pas le publier) **:**
-- `:thumb` (200x200)
-- `:medium` (800x600)
+- `submit(new_photos:)`: enregistre une nouvelle visite avec ses photos
+- `revise(attributes, new_photos:, removed_photo_ids:)`: modification par l'auteur, garde les autres photos et renvoie la visite en modération si elle change
 
 ### Reaction
 ```ruby
@@ -183,6 +205,8 @@ siennes, ne pas le publier) **:**
 - `GET /admin/visits` → Admin::Visits#index (file de modération, admins seulement)
 - `PATCH /admin/visits/:id/approve` et `/reject` → décision de l'admin
 - `/admin/restaurants` : mêmes actions pour les restaurants
+- `POST /visits/:visit_id/photos/:id/report` → PhotoReports#create
+- `/admin/photos` : photos signalées, `PATCH …/keep`, `DELETE` pour retirer
 - `GET /manifesto` → Pages#manifesto
 
 ## Configuration Requise
@@ -294,10 +318,11 @@ port: 5432
    - Mise à jour en temps réel de la carte et liste via Turbo Streams
    - Traductions FR/EN pour les formulaires et validations
 
-7. **Visites (sans photo) et modération**
+7. **Visites, photos et modération**
    - Controller Visits : plusieurs visites par personne et par restaurant
    - Publication après validation par un admin (`/admin/visits`)
    - Liste « mes visites », avec l'état de chacune
+   - Photos facultatives, sur S3 en production, signalement et retrait
 
 ### 🚧 À Faire
 
@@ -305,7 +330,6 @@ port: 5432
    - Actions edit et update pour modifier un restaurant
 
 2. **Système de Visites**
-   - Photos (upload, affichage, stockage S3 en région UE)
    - Pagination des listes de visites
 
 3. **Réactions Polymorphiques**
@@ -320,13 +344,11 @@ port: 5432
    - Mise en page Tailwind
 
 5. **Système de Modération**
-   - Validation manuelle des photos
    - API d'IA pour modération auto (OpenAI/Claude)
 
 6. **Cache & Performance**
    - Cache des calculs de `speculoos_free_percentage`
    - Fragment caching pour la carte
-   - CDN pour ActiveStorage (Cloudinary/S3)
    - Optimisation des requêtes N+1
 
 7. **Mobile & UX**
@@ -399,6 +421,12 @@ DATABASE_URL=postgresql://user:password@host:port/database
 # Jobs (e-mails d'inscription et de mot de passe) : lancer Solid Queue dans Puma
 SOLID_QUEUE_IN_PUMA=1
 
+# Photos (S3, voir la section Photos)
+S3_BUCKET=...
+AWS_REGION=eu-north-1
+AWS_ACCESS_KEY_ID=...
+AWS_SECRET_ACCESS_KEY=...
+
 # Rails
 RAILS_ENV=production
 RAILS_MASTER_KEY=your_master_key  # voir config/master.key
@@ -426,22 +454,82 @@ lancer `bin/jobs` dans un processus à part.
   cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la console du navigateur.
   Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
 
-### ActiveStorage en production
+### Photos
 
 Les routes d'Active Storage ne sont pas dessinées (`config.active_storage.draw_routes = false`) :
-elles ne connaissent ni la connexion ni la modération. Quand les photos arriveront dans
-l'interface, les servir par un contrôleur qui passe par `Visit.visible_to(current_user)`.
+elles ne connaissent ni la connexion ni la modération.
 
-Par défaut, le projet utilise le stockage local. Pour la production, configurez un service cloud dans `config/storage.yml` :
-- Amazon S3
-- Google Cloud Storage
-- Azure Storage
-- Cloudinary
+**Variables Hatchbox** (`config/storage.yml`) : `S3_BUCKET`, `AWS_REGION` (`eu-north-1`),
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. Le nom du bucket ne figure dans aucun fichier
+du dépôt. S'il manque une variable, l'application démarre (et `assets:precompile` passe), un
+avertissement est écrit dans les logs, et les photos sont refusées ; l'erreur nomme les
+variables manquantes, jamais leur valeur.
 
-Puis modifiez `config/environments/production.rb` :
-```ruby
-config.active_storage.service = :amazon  # ou :google, :azure, etc.
+**Bucket** : privé, « Block Public Access » activé, sans CORS (pas d'envoi direct). Versions
+désactivées, ou avec une règle qui expire les anciennes versions : sinon une photo
+supprimée y resterait. L'utilisateur IAM n'a besoin que de :
+
+| Action | Sur |
+|---|---|
+| `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` | les objets du bucket (`arn:aws:s3:::NOM/*`) |
+| `s3:ListBucket` | le bucket (`arn:aws:s3:::NOM`) |
+
+**Créer la clé** (à faire une fois, par le propriétaire du compte AWS) :
+
+1. Console AWS → IAM → Users → l'utilisateur de l'application → Security credentials →
+   Create access key → « Application running outside AWS ».
+2. Copier les deux valeurs directement dans les variables Hatchbox, avec `S3_BUCKET` et
+   `AWS_REGION`. Ne pas garder le fichier CSV, ne les mettre ni dans un `.env`, ni dans le
+   dépôt, ni dans un message.
+3. Redéployer, puis vérifier sur le serveur :
+   `bin/rails runner 'p ActiveStorage::Blob.service.exist?("verification")'` doit répondre
+   `false`. Une erreur `Forbidden` désigne les droits ou la clé, `NoSuchBucket` ou une
+   redirection le nom ou la région.
+4. Ajouter une photo à une visite, l'afficher, la retirer.
+
+Pour changer de clé : en créer une seconde, remplacer les variables, redéployer, vérifier,
+puis désactiver et supprimer l'ancienne. En cas de fuite, la désactiver d'abord.
+
+**libvips** : à installer sur chaque serveur web (`apt-get install libvips42t64`, ou
+`libvips42` avant Ubuntu 24.04), puis redémarrer l'application.
+`bin/rails runner 'p Visit::PhotoFile.vips_available?'` doit répondre `true`.
+
+**Charge** : le réencodage se fait pendant la requête, une image à la fois par processus :
+0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 2 s et environ 200 Mo de mémoire
+pour les plus grosses acceptées (`VIPS_CONCURRENCY=1` ou `2` limite les deux sur un petit
+serveur). L'affichage passe par l'application : chaque photo occupe un thread Puma le temps
+d'une lecture sur S3 (quelques dizaines de millisecondes), là où une redirection vers une
+adresse S3 signée ne coûterait rien, mais resterait valable après un retrait. Avec les 3
+threads par défaut, compter 30 à 60 photos par seconde et par processus, et les pages sont
+servies par ces mêmes threads. Si cela devient une gêne : `WEB_CONCURRENCY` ou
+`RAILS_MAX_THREADS`, puis un CDN qui respecte `Cache-Control`.
+
+**Taille des requêtes** : Puma refuse (413) au-delà de 30 Mo (`config/puma.rb`), soit 5
+photos de 5 Mo ; le formulaire vérifie nombre et taille avant l'envoi. Caddy, le proxy de
+Hatchbox, n'a pas de limite par défaut. Pour couper plus tôt, dans le bloc du site, si
+Hatchbox permet de le modifier :
+
 ```
+request_body {
+    max_size 30MB
+}
+```
+
+Une limite plus basse ailleurs (CDN, autre proxy) doit laisser passer 26 Mo.
+
+**Sauvegardes** : la base et le bucket vont ensemble, et la sauvegarde de la base ne contient
+pas les photos. Copier le bucket ailleurs (réplication, AWS Backup ou `aws s3 sync` avec une
+autre clé, en lecture seule). Après une restauration de la base, les photos supprimées
+depuis la sauvegarde sont introuvables (404), et les fichiers ajoutés depuis restent sur S3
+sans que l'application les connaisse. Une copie garde les photos supprimées : lui donner une
+durée de conservation courte.
+
+**Coûts** (ordres de grandeur, à vérifier sur <https://aws.amazon.com/s3/pricing/>) : une
+photo et ses variantes pèsent 0,2 à 1 Mo, soit moins de 0,03 $ par mois pour 1000 photos.
+Un ajout fait 7 requêtes S3 par photo, un affichage une seule : quelques centimes pour
+100 000 affichages. Le poste à surveiller est le trafic sortant de S3 vers le serveur (environ
+0,09 $ par Go au-delà de la part gratuite), d'où le cache de cinq minutes, la limite par
+réseau et le refus des affichages depuis d'autres sites. Prévoir une alerte AWS Budgets.
 
 ## Commandes Utiles
 
@@ -479,7 +567,8 @@ app/
 │   ├── registrations_controller.rb
 │   ├── restaurants_controller.rb (index avec JSON API, show, new, create)
 │   ├── sessions_controller.rb
-│   └── visits_controller.rb (visites de l'utilisateur, sans photo)
+│   ├── visit_photos_controller.rb (affichage des photos)
+│   └── visits_controller.rb (visites de l'utilisateur)
 ├── javascript/
 │   └── controllers/
 │       ├── flash_controller.js (auto-dismiss flash messages)
@@ -489,7 +578,8 @@ app/
 ├── models/
 │   ├── user.rb (activation workflow)
 │   ├── restaurant.rb (marker_color, speculoos_free_percentage)
-│   ├── visit.rb (photos validation)
+│   ├── visit.rb
+│   ├── visit/ (photos : vérification, réencodage, stockage)
 │   └── reaction.rb (ALLOWED_EMOJIS)
 ├── mailers/
 │   └── user_mailer.rb (activation, password_reset)
@@ -519,23 +609,19 @@ config/
 
 ## Prochaines Étapes Recommandées
 
-1. **Système de visites**
-   - Upload de photos (max 5, validations taille/format)
-   - Galerie photos
-
-2. **Système de réactions**
+1. **Système de réactions**
    - Controller Reactions (create, destroy)
    - Boutons réactions avec emojis (👍 ❤️ 😄 😮 😢 😡)
    - Afficher compteurs sur restaurants et visites
    - UI pour voir qui a réagi
 
-3. **Page manifeste**
+2. **Page manifeste**
    - Controller Pages
    - Vue manifesto avec contenu statique HTML
    - Mise en page Tailwind
    - Appel à l'action pour s'inscrire
 
-4. **Système de modération**
+3. **Système de modération**
    - Interface admin pour valider les restaurants
    - Filtres pour afficher uniquement le contenu modéré
 
@@ -548,6 +634,6 @@ config/
 
 ---
 
-**Date de dernière mise à jour:** 2026-01-23
+**Date de dernière mise à jour:** 2026-11-29
 **Version Rails:** 8.1.4.1
 **Version Ruby:** 4.0.10

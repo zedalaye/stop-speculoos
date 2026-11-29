@@ -19,3 +19,6 @@ production:
   purge_expired_sessions:
     command: "UserSession.expired.delete_all"
     schedule: every day at 4:30am
+  purge_orphan_photos:
+    class: PurgeOrphanPhotosJob
+    schedule: every day at 5am

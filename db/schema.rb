@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_233000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "photo_reports", force: :cascade do |t|
+    t.bigint "photo_id", null: false
+    t.bigint "user_id"
+    t.datetime "created_at", null: false
+    t.index ["photo_id"], name: "index_photo_reports_on_photo_id", unique: true
+    t.index ["user_id"], name: "index_photo_reports_on_user_id"
   end
 
   create_table "reactions", force: :cascade do |t|
@@ -278,6 +286,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_233000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "photo_reports", "active_storage_attachments", column: "photo_id", on_delete: :cascade
+  add_foreign_key "photo_reports", "users", on_delete: :nullify
   add_foreign_key "reactions", "users"
   add_foreign_key "restaurants", "users", on_delete: :nullify
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade

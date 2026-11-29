@@ -3,4 +3,6 @@
     <%= link_to t("admin.#{model.model_name.plural}.tab", count: model.pending_moderation.count), path,
       class: "font-medium text-indigo-600 hover:text-indigo-500 #{'underline' if current_page?(path)}" %>
   <% end %>
+  <%= link_to t("admin.photos.tab", count: PhotoReport.count), admin_photos_path,
+    class: "font-medium text-indigo-600 hover:text-indigo-500 #{'underline' if current_page?(admin_photos_path)}" %>
 </nav>

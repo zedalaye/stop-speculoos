@@ -29,6 +29,10 @@ Rails.application.routes.draw do
     resources :reactions, only: [ :create, :destroy ]
   end
 
+  # Photos : uniquement des variantes, selon Visit.visible_to
+  get "visits/:visit_id/photos/:id/:variant", to: "visit_photos#show", as: :visit_photo, constraints: { variant: /thumb|medium/ }
+  post "visits/:visit_id/photos/:id/report", to: "photo_reports#create", as: :visit_photo_report
+
   # Modération des visites et des restaurants, réservée aux admins
   namespace :admin do
     resources :visits, :restaurants, only: :index do
@@ -36,6 +40,10 @@ Rails.application.routes.draw do
         patch :approve
         patch :reject
       end
+    end
+
+    resources :photos, only: [ :index, :destroy ] do
+      patch :keep, on: :member
     end
   end
 
