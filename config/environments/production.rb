@@ -21,8 +21,9 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # Photos sur S3 (config/storage.yml). S'il manque une variable, le reste de l'application
+  # fonctionne et seules les photos échouent, avec un message qui la nomme.
+  config.active_storage.service = :amazon
 
   # Hatchbox (Caddy) termine le TLS et redirige déjà HTTP vers HTTPS : tout ce qui arrive
   # ici est traité comme du HTTPS, avec HSTS et des cookies « secure ». HSTS sans les

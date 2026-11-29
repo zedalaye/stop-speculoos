@@ -45,6 +45,8 @@ gem "image_processing", "~> 2.2"
 # Rails). require: false : Active Storage la charge lui-même au démarrage et se contente d'un
 # avertissement si libvips manque, alors que Bundler planterait. À installer sur le serveur.
 gem "ruby-vips", require: false
+# Photos sur S3 en production ; Active Storage la charge lui-même quand ce stockage sert.
+gem "aws-sdk-s3", require: false
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

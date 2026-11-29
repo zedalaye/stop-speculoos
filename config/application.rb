@@ -27,7 +27,7 @@ module StopSpeculoos
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks])
+    config.autoload_lib(ignore: %w[assets tasks active_storage])
 
     # Configuration for the application, engines, and railties goes here.
     #
@@ -41,6 +41,9 @@ module StopSpeculoos
     # variantes) : elles ne vérifient ni la connexion ni la modération. Les photos
     # passeront par un contrôleur de l'application qui vérifie Visit.visible_to.
     config.active_storage.draw_routes = false
+
+    # Variables nécessaires au stockage des photos sur S3 (config/storage.yml).
+    config.x.photo_storage_env = %w[S3_BUCKET AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY].freeze
 
     # i18n configuration
     config.i18n.available_locales = [ :en, :fr ]
