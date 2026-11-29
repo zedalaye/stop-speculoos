@@ -88,6 +88,12 @@ Les valeurs sont dans les contrôleurs. Les limites sont vérifiées dans cet or
 refusée par l'une ne compte pas dans les suivantes, donc un seul réseau ne peut pas bloquer
 un compte pour les autres. Un nouveau mot de passe remet à zéro les essais de connexion.
 
+Pour l'inscription et le mot de passe oublié, l'adresse est comptée sans son étiquette
+« +… », et un réseau IPv6 est aussi compté par /48. En plus, `EmailBudget` borne les e-mails
+de tout le site, par heure et par jour : une part pour l'inscription (refusée au-delà), une
+autre, réservée, pour le mot de passe oublié (comptée à l'envoi). Un dépassement écrit une
+ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`.
+
 Ajout d'un restaurant ou d'une visite, modification d'une visite, réactions : par compte.
 Signalement et affichage des photos : par réseau.
 

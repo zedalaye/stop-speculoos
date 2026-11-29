@@ -382,6 +382,9 @@ fr:
     too_many_requests:
       title: "Trop de tentatives"
       message: "Tu as fait trop de tentatives en peu de temps. Réessaie plus tard."
+    too_many_sign_ups:
+      title: "Trop d'inscriptions en ce moment"
+      message: "Il y a trop d'inscriptions en ce moment, tu n'y es pour rien. Réessaie plus tard."
     messages:
       not_saved:
         one: "1 erreur a empêché l'enregistrement (%{resource})"

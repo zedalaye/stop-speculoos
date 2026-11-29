@@ -19,9 +19,19 @@ module RequestLimits
     client_network(48)
   end
 
+  # Comme email_fingerprint, sans l'étiquette « +… » : la boîte où arrivent les e-mails. Pour
+  # les limites seulement, jamais pour retrouver un compte.
+  def mailbox_fingerprint(email)
+    email_fingerprint(text_param(email).sub(/\A([^@+]+)\+[^@]*(?=@)/, '\1'))
+  end
+
   # Une adresse e-mail depuis un réseau : ce qui vient d'ailleurs compte à part.
   def email_from_site(email)
     "#{email_fingerprint(email)}:#{client_site}"
+  end
+
+  def mailbox_from_site(email)
+    "#{mailbox_fingerprint(email)}:#{client_site}"
   end
 
   # Empreinte de l'adresse saisie, que le compte existe ou non ; l'adresse
@@ -38,7 +48,8 @@ module RequestLimits
     end
   end
 
-  def too_many_requests
-    render "shared/too_many_requests", formats: :html, status: :too_many_requests
+  # texts : clé des textes à afficher.
+  def too_many_requests(texts = "errors.too_many_requests")
+    render "shared/too_many_requests", formats: :html, status: :too_many_requests, locals: { texts: texts }
   end
 end

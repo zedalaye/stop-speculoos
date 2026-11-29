@@ -378,6 +378,9 @@ en:
     too_many_requests:
       title: "Too many attempts"
       message: "You have made too many attempts in a short time. Please try again later."
+    too_many_sign_ups:
+      title: "Too many sign-ups right now"
+      message: "There are too many sign-ups right now, through no fault of yours. Please try again later."
     messages:
       not_saved:
         one: "1 error prevented this %{resource} from being saved"

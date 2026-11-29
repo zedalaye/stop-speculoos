@@ -41,6 +41,17 @@ module RateLimitHelper
   end
 end
 
+module EnvHelper
+  # Variables d'environnement, le temps du bloc.
+  def with_env(variables)
+    before = variables.to_h { |name, _| [ name, ENV[name] ] }
+    ENV.update(variables)
+    yield
+  ensure
+    ENV.update(before)
+  end
+end
+
 class ActionDispatch::IntegrationTest
   include RateLimitHelper
   include SignInHelper
@@ -133,5 +144,5 @@ module VisitHelper
 end
 
 class ActiveSupport::TestCase
-  include PhotoHelper, VisitHelper
+  include PhotoHelper, VisitHelper, EnvHelper
 end

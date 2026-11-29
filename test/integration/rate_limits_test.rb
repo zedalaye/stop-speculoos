@@ -151,6 +151,101 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     assert_enqueued_jobs 9, only: SignUpJob
   end
 
+  test "inscription et mot de passe oublié : les étiquettes d'une adresse e-mail comptent ensemble" do
+    with_rate_limit_store do
+      assert_limited_to(3) do |n|
+        @ip = "198.51.100.#{n}"
+        sign_up([ "dora@example.com", "Dora+1@example.com", "dora+a+b@example.com", "dora+x@example.com" ][n - 1])
+      end
+      sign_up("dora@autre.example.com")
+      assert_redirected_to root_path
+
+      assert_limited_to(3) { |n| ask_password_reset("alice+#{n}@example.com") }
+    end
+  end
+
+  test "une étiquette reste une autre adresse pour les comptes" do
+    perform_enqueued_jobs { sign_up("alice+1@example.com") }
+    assert User.exists?(email: "alice+1@example.com")
+    post sign_in_path, params: { email: "alice+1@example.com", password: FIXTURE_PASSWORD }
+    assert_nil signed_in_user
+  end
+
+  test "inscription et mot de passe oublié : un grand réseau IPv6 a aussi sa limite" do
+    [ ->(n) { sign_up("dora#{n}@example.com") }, ->(n) { ask_password_reset("dora#{n}@example.com") } ].each do |request|
+      with_rate_limit_store do
+        with_env("SIGN_UP_EMAILS_PER_HOUR" => "1000", "SIGN_UP_EMAILS_PER_DAY" => "1000") do
+          assert_limited_to(30) do |n|
+            @ip = "2001:db8:1:#{n}::1"
+            request.call(n)
+          end
+          @ip = "2001:db8:2::1"
+          request.call(1000)
+          assert_redirected_to root_path
+        end
+      end
+    end
+  end
+
+  test "inscription : plafond pour tout le site, que le compte existe ou non" do
+    with_rate_limit_store do
+      with_env("SIGN_UP_EMAILS_PER_HOUR" => "2", "SIGN_UP_EMAILS_PER_DAY" => "3") do
+        freeze_time do
+          2.times { |n| sign_up_from_network(n, "dora#{n}@example.com") }
+          assert_redirected_to root_path
+
+          bodies = %w[dora@example.com carole@example.com alice@example.com].each_with_index.map do |email, n|
+            sign_up_from_network(10 + n, email)
+            assert_response :too_many_requests
+            assert_select "[role=alert]", I18n.t("errors.too_many_sign_ups.message")
+            css_select("main").to_s
+          end
+          assert_equal 1, bodies.uniq.size
+          sign_up_from_network(20, "pas-un-email")
+          assert_response :unprocessable_entity
+
+          travel 61.minutes
+          sign_up_from_network(1, "dora@example.com")
+          assert_redirected_to root_path
+          sign_up_from_network(1, "dora@example.com")
+          assert_response :too_many_requests
+        end
+        assert_enqueued_jobs 3, only: SignUpJob
+      end
+    end
+  end
+
+  test "une inscription refusée par une limite ne compte pas dans le plafond du site" do
+    with_rate_limit_store do
+      with_env("SIGN_UP_EMAILS_PER_HOUR" => "4") do
+        10.times { sign_up("dora@example.com") }
+        sign_up("pas-un-email")
+        assert_response :too_many_requests
+        sign_up_from_network(2, "eve@example.com")
+        assert_redirected_to root_path
+      end
+    end
+  end
+
+  test "mot de passe oublié : sa part est réservée, et seuls les vrais envois comptent" do
+    with_rate_limit_store do
+      with_env("SIGN_UP_EMAILS_PER_HOUR" => "1", "PASSWORD_RESET_EMAILS_PER_HOUR" => "2") do
+        2.times { |n| sign_up_from_network(n, "dora#{n}@example.com") }
+        assert_response :too_many_requests
+
+        sent = %w[inconnu@example.com carole@example.com alice@example.com bob@example.com diane@example.com].map.with_index do |email, n|
+          @ip = "198.51.100.#{10 + n}"
+          count = ActionMailer::Base.deliveries.size
+          perform_enqueued_jobs(only: PasswordResetJob) { ask_password_reset(email) }
+          assert_redirected_to root_path
+          assert_equal I18n.t("auth.password_reset_email_sent"), flash[:notice]
+          ActionMailer::Base.deliveries.size - count
+        end
+        assert_equal [ 0, 0, 1, 1, 0 ], sent
+      end
+    end
+  end
+
   test "mot de passe oublié : 10 par réseau et par heure" do
     with_rate_limit_store do
       assert_limited_to(10) { |n| ask_password_reset("inconnu#{n}@example.com") }
@@ -244,6 +339,11 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
 
   def sign_up(email)
     post sign_up_path, params: { user: { email: email } }, headers: from(@ip)
+  end
+
+  def sign_up_from_network(number, email)
+    @ip = "198.51.100.#{number}"
+    sign_up(email)
   end
 
   def ask_password_reset(email)
