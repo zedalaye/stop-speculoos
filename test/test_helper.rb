@@ -34,9 +34,10 @@ module RateLimitHelper
     memory = ActiveSupport::Cache::MemoryStore.new
     store = ApplicationController.cache_store
     store.define_singleton_method(:increment) { |key, amount, **options| memory.increment(key, amount * step, **options) }
+    store.define_singleton_method(:delete) { |key, *| memory.delete(key) }
     yield
   ensure
-    store.singleton_class.remove_method(:increment)
+    store.singleton_class.remove_method(:increment, :delete)
   end
 end
 

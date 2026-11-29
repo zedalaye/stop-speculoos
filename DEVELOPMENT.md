@@ -77,18 +77,21 @@ d'inscription (`PurgeUnactivatedAccountsJob`), sauf s'ils ont du contenu.
 
 **Limitation de débit** (`rate_limit`, réponse 429) :
 
-| Action | Par réseau | Par adresse e-mail |
-|---|---|---|
-| Connexion | 10 en 3 min | 20 par heure |
-| Inscription | 10 par heure | 3 par heure |
-| Mot de passe oublié | 10 par heure | 3 par heure |
-| Activation, nouveau mot de passe | 20 en 10 min | – |
+| Action | Par réseau | Par adresse e-mail et réseau | Par adresse e-mail, tous réseaux |
+|---|---|---|---|
+| Connexion | oui | oui | par heure et par jour, bien plus haut |
+| Inscription | oui | – | oui |
+| Mot de passe oublié | oui | oui | sur la durée d'un lien, plus haut |
+| Activation, nouveau mot de passe | oui | – | – |
 
-Ajout d'un restaurant ou d'une visite : 10 par heure et par compte ; modification d'une
-visite : 20. Signalement d'une photo : 10 par heure et par réseau. Affichage des photos :
-600 par minute et par réseau. Réactions : 30 par minute et par compte.
+Les valeurs sont dans les contrôleurs. Les limites sont vérifiées dans cet ordre : une requête
+refusée par l'une ne compte pas dans les suivantes, donc un seul réseau ne peut pas bloquer
+un compte pour les autres. Un nouveau mot de passe remet à zéro les essais de connexion.
 
-Un réseau est une adresse IPv4 ou un /64 IPv6. Les compteurs sont dans `Rails.cache` :
+Ajout d'un restaurant ou d'une visite, modification d'une visite, réactions : par compte.
+Signalement et affichage des photos : par réseau.
+
+Un réseau est une adresse IPv4 ou un /64 IPv6 (un /48 avec une adresse e-mail). Les compteurs sont dans `Rails.cache` :
 Solid Cache en production, en base et donc partagé entre processus. L'adresse du client
 vient de `X-Forwarded-For` : un proxy public devant l'application (CDN, répartiteur de
 charge) doit être déclaré dans `config.action_dispatch.trusted_proxies`, sinon tout le
