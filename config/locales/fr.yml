@@ -5,7 +5,7 @@ fr:
   nav:
     home: "Accueil"
     map: "Carte"
-    manifesto: "Manifeste"
+    rules: "Règles"
     sign_in: "Connexion"
     sign_up: "Inscription"
     sign_out: "Déconnexion"
@@ -17,25 +17,51 @@ fr:
   # guillemets ; dans un objet d'e-mail, en tête.
   app:
     name: "Un p’tit café\u00a0?"
-    tagline: "Le match de la fin de repas."
+    tagline: "Pour ou contre le speculoos avec le café\u00a0?"
+    # Description de la page (moteurs de recherche et partage) : la présentation, raccourcie.
+    description: "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Choisis ton équipe."
 
-  # Manifeste
-  manifesto:
-    intro: "Un bon repas se termine souvent par une tasse. C'est là qu'on voit si la maison aime ce qu'elle fait."
+  # Règles. Aucun chiffre ici : poids, barème, seuils et délai sont lus dans le code
+  # (Scoring, User), et un test le vérifie.
+  rules:
+    title: "Les règles du match"
+    match:
+      title: "Le match"
+      text: "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. %{stop} veut être surprise. %{love} veut son biscuit. Les deux ont raison, et aucune ne gagne contre un restaurant."
+    play:
+      title: "Comment jouer"
+      team:
+        one: "Choisis ton équipe. Tu peux en changer une fois par jour."
+        other: "Choisis ton équipe. Tu peux en changer tous les %{count} jours."
+      photo: "Après le repas, prends en photo ta tasse et ce qui l'accompagne. Sans photo, pas de note."
+      answers: "Réponds aux questions."
+      moderation: "L'équipe de modération valide ta visite."
     points:
-      look:
-        title: "Ce qu'on regarde"
-        text: "l'envie du patron ou de la patronne, l'équipe, l'accueil, les petits soins, la boisson et ce qui l'accompagne."
-      teams:
-        title: "Deux équipes"
-        text: "Stop veut être surprise. Love veut son speculoos. Les deux ont raison, et aucune ne gagne contre un restaurant."
-      promise:
-        title: "Notre promesse"
-        text: "on met en avant ce qui est bien fait. On ne retire d'étoile à personne, on ne note pas sans photo et on ne vise personne."
-      restaurants:
-        title: "Aux restaurants"
-        text: "une madeleine maison, un speculoos choisi, un café servi avec le sourire\u00a0: tout peut faire gagner un match."
-    point_html: "<strong>%{title}</strong>\u00a0: %{text}"
+      title: "Les points"
+      scale: "Chaque visite reçoit une note sur %{scale}, selon ton équipe."
+      weights: "Ce qui accompagne ta boisson compte pour %{biscuit}\u00a0%, le soin pour %{care}\u00a0%."
+      caption: "Les points de ce qui accompagne ta boisson, sur %{scale}"
+      served: "Avec ta boisson"
+      other: "Autre chose, selon «\u00a0%{question}\u00a0»"
+    care:
+      title: "Le soin"
+      questions: "Les %{count} questions, notées de «\u00a0%{first}\u00a0» à «\u00a0%{last}\u00a0»\u00a0:"
+      minimum: "«\u00a0%{dont_know}\u00a0» ne compte pas. Il faut au moins %{count} réponses."
+    example:
+      title: "Un exemple"
+      text: "Un speculoos et un service parfait\u00a0: %{love_score} chez %{love}, %{stop_score} chez %{stop}."
+    advantage:
+      title: "Qui a l'avantage"
+      scores: "Chaque équipe a sa note, la moyenne de ses avis."
+      thresholds: "Il faut %{count} avis par équipe. Moins de %{gap} d'écart, c'est match nul."
+      latest: "Dans un restaurant, seule ta dernière visite compte."
+      global: "Le grand match fait la moyenne de tous les avis qui comptent, tous restaurants réunis."
+    promise:
+      title: "Notre promesse"
+      text: "On met en avant ce qui est bien fait. On ne retire d'étoile à personne, on ne note pas sans photo et on ne vise personne."
+    restaurants:
+      title: "Aux restaurants"
+      text: "Une madeleine maison, un speculoos choisi, un café servi avec le sourire\u00a0: tout peut faire gagner un match."
     no_hot_drink:
       title: "Et si tu ne prends pas de boisson chaude\u00a0?"
       text: "Ce match n'est pas le tien, et on t'aime quand même."
@@ -75,16 +101,17 @@ fr:
   # Équipes
   teams:
     mine: "Mon équipe"
+    # Noms des équipes, écrits ici seulement : les autres textes les reçoivent.
     names:
-      stop: "Stop"
-      love: "Love"
+      stop: "Stop Speculoos"
+      love: "Love Speculoos"
     choose: "Choisis ton équipe"
-    titles:
-      stop: "Équipe Stop"
-      love: "Équipe Love"
     slogans:
       stop: "« Surprenez-moi ! »"
       love: "« Touche pas à mon speculoos ! »"
+    pitches:
+      stop: "Tout, sauf toujours le même biscuit."
+      love: "Un café sans speculoos, c'est pas pareil."
     help: "Ton équipe apparaît à côté de ton pseudo sur tes visites."
     current: "Tu es dans l'équipe %{team}."
     change_notice:
@@ -98,9 +125,10 @@ fr:
   # Accueil
   home:
     pick_team: "Je choisis mon équipe"
+    presentation: "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Choisis ton équipe, note tes fins de repas au restaurant, et voyons qui l'emporte."
   grand_match:
     title: "Le grand match"
-    subtitle: "Toutes les tasses, tous les restaurants."
+    subtitle: "Speculoos ou autre chose avec le café\u00a0? Toutes les tasses, tous les restaurants."
     leading: "%{team} mène le grand match\u00a0!"
     draw: "Match nul, tout reste à jouer\u00a0!"
     starting: "Le grand match commence\u00a0!"
@@ -117,6 +145,8 @@ fr:
     and: " et "
     advantage: "Avantage %{team}"
     draw: "Match nul"
+    legend: "Les deux équipes notent le même restaurant. Le speculoos, ou ce qui le remplace, compte plus que tout le reste."
+    points_link: "Comment sont comptés les points\u00a0?"
     strong_points: "Ici, on fond pour"
     waiting:
       one: "Encore 1 avis"
@@ -126,6 +156,7 @@ fr:
   visits:
     title: "Visites"
     add_visit: "Ajouter une visite"
+    rating_for: "Tu notes pour l'équipe %{team}."
     accompaniment: "Qu'est-ce qui accompagnait ta boisson chaude ?"
     accompaniments:
       speculoos: "Un speculoos"

@@ -1,4 +1,4 @@
 class PagesController < ApplicationController
-  def manifesto
+  def rules
   end
 end

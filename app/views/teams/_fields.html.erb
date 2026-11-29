@@ -6,8 +6,9 @@
       <label class="team-card team-card-<%= team %>">
         <svg class="h-auto w-24 max-w-full" viewBox="<%= team == "stop" ? "-4 0 116 136" : "-13 0 116 136" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: team %></svg>
         <%= f.radio_button :team, team, required: true, aria: { describedby: "team-help" } %>
-        <span class="font-extrabold"><%= t("teams.titles.#{team}") %></span>
-        <span class="text-sm text-balance"><%= t("teams.slogans.#{team}") %></span>
+        <span class="font-extrabold text-balance"><%= t("teams.names.#{team}") %></span>
+        <span class="text-sm font-bold text-balance"><%= t("teams.slogans.#{team}") %></span>
+        <span class="text-sm text-balance"><%= t("teams.pitches.#{team}") %></span>
       </label>
     <% end %>
   </div>

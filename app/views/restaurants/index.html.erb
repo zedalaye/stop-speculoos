@@ -1,33 +1,31 @@
 <% content_for :theme, "kermesse" %>
 <div class="max-w-6xl mx-auto -mt-4 flex flex-col gap-8">
-  <%# Le titre de la page (h1) précède « Le grand match » (h2) dans le HTML ; order-first
-      garde le grand match en haut de l'écran. Il n'a ni lien ni bouton : l'ordre du clavier
-      reste celui de l'écran. %>
-  <div class="box flex flex-col items-start gap-5 md:flex-row md:items-center md:justify-between">
-    <div class="min-w-0 space-y-3">
-      <h1 class="title text-4xl sm:text-5xl"><%= t("app.name") %></h1>
-      <p class="text-lg font-bold sm:text-xl"><%= t("app.tagline") %></p>
-      <% unless user_signed_in? %>
-        <div class="flex flex-wrap gap-3 pt-1">
-          <%= link_to t("home.pick_team"), sign_up_path, class: "btn" %>
-          <%= link_to t("nav.manifesto"), manifesto_path, class: "btn btn-plain" %>
-        </div>
-      <% end %>
-    </div>
-    <ul id="home-teams" class="grid w-full grid-cols-2 gap-3 md:w-96 md:shrink-0">
-      <% Scoring::TEAMS.each do |team| %>
-        <li class="team-panel team-<%= team %> flex flex-col items-center text-center">
-          <svg class="h-auto w-24 max-w-full rounded-full bg-white" viewBox="<%= team == "stop" ? "-4 -2 116 140" : "-13 -2 116 140" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: team %></svg>
-          <p class="mt-1 font-extrabold"><%= t("teams.titles.#{team}") %></p>
-          <p class="text-sm font-bold text-balance"><%= t("teams.slogans.#{team}") %></p>
-        </li>
-      <% end %>
-    </ul>
+  <%# Non connecté, la présentation et le bouton se lisent sans défiler, avant le grand
+      match. %>
+  <div id="home-intro" class="box space-y-3">
+    <h1 class="title text-4xl sm:text-5xl"><%= t("app.name") %></h1>
+    <p id="tagline" class="text-lg font-extrabold text-balance sm:text-2xl"><%= t("app.tagline") %></p>
+    <% unless user_signed_in? %>
+      <p id="presentation" class="max-w-3xl sm:text-lg"><%= t("home.presentation") %></p>
+      <div class="flex flex-wrap gap-3 pt-1">
+        <%= link_to t("home.pick_team"), sign_up_path, class: "btn" %>
+        <%= link_to t("nav.rules"), rules_path, class: "btn btn-plain" %>
+      </div>
+    <% end %>
   </div>
 
-  <div class="order-first">
-    <%= render "grand_match", match: @grand_match %>
-  </div>
+  <%= render "grand_match", match: @grand_match %>
+
+  <ul id="home-teams" class="box grid grid-cols-2 gap-3">
+    <% Scoring::TEAMS.each do |team| %>
+      <li class="team-panel team-<%= team %> flex flex-col items-center text-center">
+        <svg class="h-auto w-24 max-w-full rounded-full bg-white" viewBox="<%= team == "stop" ? "-4 -2 116 140" : "-13 -2 116 140" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: team %></svg>
+        <p class="mt-1 font-extrabold text-balance"><%= t("teams.names.#{team}") %></p>
+        <p class="text-sm font-bold text-balance"><%= t("teams.slogans.#{team}") %></p>
+        <p class="mt-1 text-sm text-balance"><%= t("teams.pitches.#{team}") %></p>
+      </li>
+    <% end %>
+  </ul>
 
   <aside id="grumps" class="box bg-sun -rotate-[0.5deg]" aria-labelledby="grumps-title">
     <h2 id="grumps-title" class="title text-2xl mb-1"><%= t("grumps.title") %></h2>

@@ -51,7 +51,9 @@ Rails.application.routes.draw do
   end
 
   # Static pages
-  get "manifesto", to: "pages#manifesto"
+  get "regles", to: "pages#rules", as: :rules
+  # Ancienne adresse de la page : redirection définitive (301).
+  get "manifesto", to: redirect("/regles")
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.

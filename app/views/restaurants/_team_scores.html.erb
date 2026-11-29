@@ -4,7 +4,7 @@
   <% Scoring::TEAMS.each do |team| %>
     <% score = match.score(team) %>
     <li class="team-panel team-<%= team %>" data-team="<%= team %>">
-      <p class="flex flex-wrap items-center gap-x-1.5 font-extrabold"><%= render "shared/icon", name: team %><span><%= t("teams.titles.#{team}") %></span></p>
+      <p class="flex flex-wrap items-center gap-x-1.5 font-extrabold"><%= render "shared/icon", name: team %><span><%= t("teams.names.#{team}") %></span></p>
       <% if score %>
         <p class="title text-4xl tabular-nums"><span class="score-value"><%= match_score_value(score) %></span><span class="text-lg">/10</span></p>
         <% if with_counts %>

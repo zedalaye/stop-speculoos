@@ -22,7 +22,7 @@ class ScoringTest < ActiveSupport::TestCase
   test "chaque question, réponse et équipe a ses textes, dans les deux langues" do
     keys = Scoring::QUESTIONS.flat_map { |question| [ "visits.questions.#{question}.title", "visits.questions.#{question}.statement", "activerecord.attributes.visit.#{question}" ] }
     keys += Scoring::ANSWERS.map { |answer| "visits.answers.#{answer}" }
-    keys += Scoring::TEAMS.flat_map { |team| [ "teams.names.#{team}", "teams.titles.#{team}", "teams.slogans.#{team}" ] }
+    keys += Scoring::TEAMS.flat_map { |team| [ "teams.names.#{team}", "teams.slogans.#{team}", "teams.pitches.#{team}" ] }
     keys += Visit.accompaniments.keys.flat_map { |accompaniment| [ "visits.accompaniments.#{accompaniment}", "visits.served.#{accompaniment}" ] }
     I18n.available_locales.each { |locale| keys.each { |key| assert I18n.exists?(key, locale), "#{locale} #{key}" } }
   end

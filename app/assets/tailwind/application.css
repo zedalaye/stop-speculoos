@@ -92,6 +92,19 @@
   .team-stop { background: var(--color-stop); color: #fff; }
   .team-love { background: var(--color-love); color: var(--color-ink); }
 
+  /* Barème de la page des règles. Colonnes fixes : il tient à 360 px de large. */
+  .points-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+  .points-table caption { text-align: left; font-weight: 700; margin-bottom: 0.5rem; }
+  .points-table :is(th, td) { border: 2px solid var(--color-ink); padding: 0.4rem 0.3rem; overflow-wrap: break-word; }
+  .points-table th { text-align: left; font-weight: 800; }
+  .points-table thead th { vertical-align: bottom; font-size: 0.875rem; }
+  .points-table thead th:first-child { width: 40%; }
+  .points-table .points-team { text-align: center; }
+  .points-table .points-team .icon { width: 1.5rem; height: 1.5rem; margin-inline: auto; }
+  .points-table th[scope="rowgroup"] { background: var(--color-sun); }
+  .points-table .points-answer { padding-left: 0.6rem; font-weight: 700; }
+  .points-table td { text-align: center; font-family: var(--font-title); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
   .chip { border: 2px solid var(--color-ink); border-radius: 999px; padding: 0.15rem 0.8rem; font-weight: 800; background: var(--color-candy-soft); }
 
   .scene { display: block; width: 100%; height: auto; border: 3px solid var(--color-ink); border-radius: 14px; background: var(--color-sky); }

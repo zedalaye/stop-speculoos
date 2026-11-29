@@ -22,4 +22,9 @@
   <% if match.started? %>
     <%= render "restaurants/team_scores", match: match, id: "team-scores" %>
   <% end %>
+
+  <div id="match-legend" class="space-y-1 text-sm">
+    <p><%= t("match.legend") %></p>
+    <p><%= link_to t("match.points_link"), rules_path(anchor: "points"), class: "link" %></p>
+  </div>
 </section>

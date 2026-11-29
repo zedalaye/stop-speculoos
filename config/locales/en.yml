@@ -5,7 +5,7 @@ en:
   nav:
     home: "Home"
     map: "Map"
-    manifesto: "Manifesto"
+    rules: "Rules"
     sign_in: "Sign in"
     sign_up: "Sign up"
     sign_out: "Sign out"
@@ -16,25 +16,51 @@ en:
   # quote it inside a sentence, put it first in an email subject.
   app:
     name: "Un p’tit café\u00a0?"
-    tagline: "The end-of-meal match."
+    tagline: "For or against speculoos with your coffee?"
+    # Page description (search engines and sharing): the presentation, shortened.
+    description: "Some love their speculoos with their coffee, others dream of something else. Pick your team."
 
-  # Manifesto
-  manifesto:
-    intro: "A good meal often ends with a cup. That's when you can tell whether the house loves what it does."
+  # Rules. No figures here: weights, scale, thresholds and delay are read from the code
+  # (Scoring, User), and a test checks it.
+  rules:
+    title: "The match rules"
+    match:
+      title: "The match"
+      text: "Some love their speculoos with their coffee, others dream of something else. %{stop} wants to be surprised. %{love} wants its biscuit. Both are right, and neither one wins against a restaurant."
+    play:
+      title: "How to play"
+      team:
+        one: "Choose your team. You can change it once a day."
+        other: "Choose your team. You can change it once every %{count} days."
+      photo: "After the meal, take a photo of your cup and what comes with it. No photo, no score."
+      answers: "Answer the questions."
+      moderation: "The moderation team approves your visit."
     points:
-      look:
-        title: "What we look at"
-        text: "the owner's enthusiasm, the team, the welcome, the little attentions, the drink and what comes with it."
-      teams:
-        title: "Two teams"
-        text: "Stop wants to be surprised. Love wants its speculoos. Both are right, and neither one wins against a restaurant."
-      promise:
-        title: "Our promise"
-        text: "we put the spotlight on what is done well. We take no star away from anyone, we don't score without a photo and we don't target anyone."
-      restaurants:
-        title: "To restaurants"
-        text: "a homemade madeleine, a speculoos chosen on purpose, a coffee served with a smile: any of them can win a match."
-    point_html: "<strong>%{title}</strong>: %{text}"
+      title: "The points"
+      scale: "Each visit gets a score out of %{scale}, according to your team."
+      weights: "What comes with your drink counts for %{biscuit}%, the care for %{care}%."
+      caption: "Points for what comes with your drink, out of %{scale}"
+      served: "With your drink"
+      other: "Something else, according to \"%{question}\""
+    care:
+      title: "The care"
+      questions: "The %{count} questions, rated from \"%{first}\" to \"%{last}\":"
+      minimum: "\"%{dont_know}\" does not count. At least %{count} answers are needed."
+    example:
+      title: "An example"
+      text: "A speculoos and perfect service: %{love_score} for %{love}, %{stop_score} for %{stop}."
+    advantage:
+      title: "Who has the advantage"
+      scores: "Each team has its own score, the average of its reviews."
+      thresholds: "It takes %{count} reviews per team. A gap under %{gap} is a draw."
+      latest: "In a restaurant, only your latest visit counts."
+      global: "The big match averages every review that counts, across all restaurants."
+    promise:
+      title: "Our promise"
+      text: "We put the spotlight on what is done well. We take no star away from anyone, we don't score without a photo and we don't target anyone."
+    restaurants:
+      title: "To restaurants"
+      text: "A homemade madeleine, a speculoos chosen on purpose, a coffee served with a smile: any of them can win a match."
     no_hot_drink:
       title: "What if you don't have a hot drink?"
       text: "Then this match isn't yours, and we love you anyway."
@@ -74,16 +100,17 @@ en:
   # Teams
   teams:
     mine: "My team"
+    # Noms des équipes, écrits ici seulement : les autres textes les reçoivent.
     names:
-      stop: "Stop"
-      love: "Love"
+      stop: "Stop Speculoos"
+      love: "Love Speculoos"
     choose: "Choose your team"
-    titles:
-      stop: "Team Stop"
-      love: "Team Love"
     slogans:
       stop: "\"Surprise me!\""
       love: "\"Hands off my speculoos!\""
+    pitches:
+      stop: "Anything but the same old biscuit."
+      love: "Coffee without a speculoos just isn't the same."
     help: "Your team appears next to your username on your visits."
     current: "You are on team %{team}."
     change_notice:
@@ -97,9 +124,10 @@ en:
   # Home
   home:
     pick_team: "Pick my team"
+    presentation: "Some love their speculoos with their coffee, others dream of something else. Pick your team, rate how your restaurant meals end, and let's see who wins."
   grand_match:
     title: "The big match"
-    subtitle: "Every cup, every restaurant."
+    subtitle: "Speculoos or something else with your coffee? Every cup, every restaurant."
     leading: "%{team} leads the big match!"
     draw: "All square, still everything to play for!"
     starting: "The big match is kicking off!"
@@ -118,6 +146,8 @@ en:
     and: " and "
     advantage: "Advantage %{team}"
     draw: "Draw"
+    legend: "Both teams rate the same restaurant. The speculoos, or whatever replaces it, counts more than everything else."
+    points_link: "How are points counted?"
     strong_points: "What wins hearts here"
     waiting:
       one: "1 more review to go"
@@ -127,6 +157,7 @@ en:
   visits:
     title: "Visits"
     add_visit: "Add a visit"
+    rating_for: "You are rating for team %{team}."
     accompaniment: "What came with your hot drink?"
     accompaniments:
       speculoos: "A speculoos"

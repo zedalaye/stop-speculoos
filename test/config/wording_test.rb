@@ -17,6 +17,11 @@ class WordingTest < ActionDispatch::IntegrationTest
   # L'équipe Stop et le speculoos, séparément, restent.
   OLD_NAME = /stop(?:[[:space:]_-]|&nbsp;)*(?:(?:aux?|the|les?)(?:[[:space:]_-]|&nbsp;)+)?sp[eé]c?ulo+s/i
 
+  # Une équipe s'appelle « Stop Speculoos » : écrit exactement ainsi dans sa seule clé, que
+  # les autres textes reçoivent. Partout ailleurs, c'est toujours l'ancien nom.
+  TEAM_NAME_KEY = "teams.names.stop".freeze
+  TEAM_NAME = "Stop Speculoos".freeze
+
   # Tout ce qui peut s'afficher ou partir par e-mail.
   SHOWN_FILES = "{app/{views,mailers,helpers,controllers,models,jobs,javascript},public}/**/*.{rb,erb,js,html,json,svg,txt}".freeze
 
@@ -51,7 +56,9 @@ class WordingTest < ActionDispatch::IntegrationTest
     assert_empty found.map { |file| file.relative_path_from(Rails.root).to_s }
 
     %i[fr en].each do |locale|
-      assert_empty translations(locale).select { |_, text| text.match?(OLD_NAME) }.keys, locale
+      texts = translations(locale)
+      assert_equal TEAM_NAME, texts.fetch(TEAM_NAME_KEY), locale
+      assert_empty texts.except(TEAM_NAME_KEY).select { |_, text| text.match?(OLD_NAME) }.keys, locale
     end
   end
 
@@ -77,15 +84,29 @@ class WordingTest < ActionDispatch::IntegrationTest
     assert_select "title", NAME
     assert_select "meta[name=application-name][content=?]", NAME
     assert_select "nav .title", NAME
-    assert_no_match OLD_NAME, response.body
+    # L'ancien nom n'est ni dans l'en-tête du document ni dans la navigation ; dans la page,
+    # il ne reste que le nom de l'équipe, écrit exactement.
+    %w[head nav].each { |part| assert_no_match OLD_NAME, css_select(part).to_s }
+    assert_no_match OLD_NAME, response.body.gsub(TEAM_NAME, "")
 
     get sign_in_path, headers: { "Accept-Language" => "en" }
     assert_select "title", NAME
     assert_select "nav .title", NAME
   end
 
+  test "description de la page, pour les moteurs de recherche et le partage" do
+    { "fr" => "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Choisis ton équipe.",
+      "en" => "Some love their speculoos with their coffee, others dream of something else. Pick your team." }.each do |locale, description|
+      get root_path, headers: { "Accept-Language" => locale }
+      assert_select "head meta[name=description][content=?]", description
+      assert_select "head meta[property='og:description'][content=?]", description
+      assert_select "head meta[property='og:title'][content=?]", NAME
+      assert_select "head meta[property='og:site_name'][content=?]", NAME
+    end
+  end
+
   test "manifeste PWA : le nom et l'accroche, en JSON sans entité HTML" do
-    { fr: "Le match de la fin de repas.", en: "The end-of-meal match." }.each do |locale, tagline|
+    { fr: "Pour ou contre le speculoos avec le café\u00a0?", en: "For or against speculoos with your coffee?" }.each do |locale, tagline|
       json = I18n.with_locale(locale) { ApplicationController.render(template: "pwa/manifest", formats: :json, layout: false) }
       assert_equal [ NAME, tagline ], JSON.parse(json).values_at("name", "description")
     end
