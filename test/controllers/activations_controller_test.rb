@@ -22,7 +22,7 @@ class ActivationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "le pseudo se choisit à l'activation, et doit être libre" do
-    [ "", "ab", "Alice" ].each do |username|
+    [ "", "ab", "Alice", "a1ice", "аlice" ].each do |username|
       patch activate_path, params: { token: @token, user: { username: username, password: "nouveau-mdp", password_confirmation: "nouveau-mdp" } }
       assert_response :unprocessable_entity
       assert_not @carole.reload.activated?

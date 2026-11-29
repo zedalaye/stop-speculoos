@@ -228,10 +228,13 @@ en:
               taken: "has already been taken"
               too_short: "is too short (minimum is %{count} characters)"
               too_long: "is too long (maximum is %{count} characters)"
+              unacceptable: "can only contain Latin letters (accents allowed), digits and, between them, a space or one of . _ - '"
+              too_similar: "is too similar to an existing username"
             password:
               blank: "can't be blank"
               too_short: "is too short (minimum is %{count} characters)"
               confirmation: "doesn't match confirmation"
+              too_many_bytes: "is too long (maximum is 72 bytes, or 72 characters without accents)"
             password_confirmation:
               confirmation: "doesn't match password"
         visit:

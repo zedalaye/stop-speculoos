@@ -5,12 +5,14 @@
 alice:
   email: alice@example.com
   username: alice
+  username_skeleton: alice
   password_digest: <%= digest %>
   activated_at: <%= 3.days.ago.to_fs(:db) %>
 
 bob:
   email: bob@example.com
   username: bob
+  username_skeleton: bob
   password_digest: <%= digest %>
   activated_at: <%= 1.day.ago.to_fs(:db) %>
 
@@ -18,6 +20,7 @@ bob:
 diane:
   email: diane@example.com
   username: diane
+  username_skeleton: diane
   password_digest: <%= digest %>
   activated_at: <%= 2.days.ago.to_fs(:db) %>
   admin: true

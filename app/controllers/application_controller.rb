@@ -8,12 +8,13 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
-  before_action :set_locale
+  around_action :use_locale
 
   private
 
-  def set_locale
-    I18n.locale = extract_locale_from_accept_language_header || I18n.default_locale
+  # Le temps de la requête seulement : la langue ne reste pas sur le processus.
+  def use_locale(&)
+    I18n.with_locale(extract_locale_from_accept_language_header || I18n.default_locale, &)
   end
 
   # Première langue de l'en-tête Accept-Language, si elle est prise en charge ;

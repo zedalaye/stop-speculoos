@@ -2,6 +2,7 @@ class User < ApplicationRecord
   has_secure_password validations: false  # We'll handle password validation manually
 
   EMAIL_MAX_LENGTH = 254
+  MAX_PASSWORD_BYTES = ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED
   ACTIVATION_DELAY = 30.days
 
   has_many :visits, dependent: :destroy
@@ -10,17 +11,22 @@ class User < ApplicationRecord
   has_many :visited_restaurants, through: :visits, source: :restaurant
 
   normalizes :email, with: ->(email) { email.strip.downcase }
-  normalizes :username, with: ->(username) { username.strip.downcase }
+  normalizes :username, with: ->(username) { Username.normalize(username) }
 
   validates :email, presence: true, uniqueness: { case_sensitive: false }, length: { maximum: EMAIL_MAX_LENGTH }, format: { with: URI::MailTo::EMAIL_REGEXP }
   # Le pseudo se choisit à l'activation : demandé à l'inscription, sa disponibilité
   # révélerait si l'adresse saisie avait déjà un compte.
   validates :username, presence: true, if: :activated?
   validates :username, uniqueness: { case_sensitive: false }, length: { minimum: 3, maximum: 20 }, allow_blank: true
+  # Vérifié quand le pseudo change : un ancien pseudo ne bloque pas son compte.
+  validate :username_characters, :username_distinct, if: -> { username.present? && username_changed? }
+  before_save -> { self.username_skeleton = username.presence && Username.skeleton(username) }, if: :username_changed?
   # has_secure_password sans ses validations : on remet la confirmation, et la
   # présence du mot de passe quand on le définit (activation, réinitialisation).
   validates :password, length: { minimum: 8 }, confirmation: true, if: -> { password.present? }
   validates :password, presence: true, on: :password_change
+  # bcrypt ignore tout ce qui suit le 72e octet.
+  validate -> { errors.add(:password, :too_many_bytes) if password.to_s.bytesize > MAX_PASSWORD_BYTES }
 
   # Le sel du mot de passe est embarqué : le jeton ne sert plus une fois le mot de passe changé.
   generates_token_for :password_reset, expires_in: 15.minutes do
@@ -50,6 +56,8 @@ class User < ApplicationRecord
   # Compte activé correspondant, ou nil. Un mot de passe est haché dans tous les cas
   # (authenticate_by) : le temps de réponse ne dit pas si le compte existe.
   def self.authenticate_activated(email:, password:)
+    return if password.bytesize > MAX_PASSWORD_BYTES # comme un mot de passe vide, quel que soit le compte
+
     activated.authenticate_by(email: email, password: password)
   end
 
@@ -60,5 +68,19 @@ class User < ApplicationRecord
 
   def activated?
     activated_at.present?
+  end
+
+  private
+
+  def username_characters
+    errors.add(:username, :unacceptable) unless Username.acceptable?(username)
+  end
+
+  def username_distinct
+    return if errors.include?(:username)
+
+    if User.where.not(id: id).exists?(username_skeleton: Username.skeleton(username))
+      errors.add(:username, :too_similar)
+    end
   end
 end

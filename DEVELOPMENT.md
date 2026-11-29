@@ -38,7 +38,8 @@
 ### User
 ```ruby
 - email: string (unique, required)
-- username: string (unique, 3-20 chars, choisi à l'activation)
+- username: string (unique, 3-20 chars, choisi à l'activation ; lettres latines, accents acceptés)
+- username_skeleton: string (unique ; refuse les pseudos ressemblants : sans accents ni séparateurs, 0 = o, 1 = l)
 - password_digest: string (nullable jusqu'à activation)
 - activated_at: datetime
 - admin: boolean (default: false, jamais attribuable par un formulaire)
