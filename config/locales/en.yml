@@ -65,6 +65,15 @@ en:
     updated_successfully: "Visit updated"
     deleted_successfully: "Visit deleted"
     too_many: "You have added too many visits in a short time. Please try again later."
+    too_many_changes: "You have changed your visits too often in a short time. Try again later."
+    photos:
+      add: "Add photos (optional)"
+      current: "Photos of this visit"
+      remove: "Delete this photo"
+      help: "At most %{count} photos, JPEG, PNG or WebP, 5 MB each. The location and other information stored in the files are not kept."
+      choose_again: "If you had chosen photos, please choose them again."
+      too_many: "A visit has at most %{count} photos."
+      too_large: "Each photo must be less than 5 MB."
     status:
       pending: "Pending moderation"
       approved: "Approved"

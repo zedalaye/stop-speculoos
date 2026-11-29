@@ -7,7 +7,8 @@ class Visit::PhotoFile
   MAX_PIXELS = 25_000_000
   MAX_SIDE = 2048 # plus grand côté de l'image conservée
 
-  CONTENT_TYPE = "image/webp"
+  ACCEPTED_TYPES = %w[image/jpeg image/png image/webp].freeze # pour le formulaire
+  CONTENT_TYPE = "image/webp" # des images conservées
 
   # key : clé d'erreur (activerecord.errors…visit.attributes.photos).
   class Rejected < StandardError

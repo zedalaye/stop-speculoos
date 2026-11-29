@@ -94,20 +94,20 @@ class VisitTest < ActiveSupport::TestCase
 
   test "revise renvoie en modération une visite validée ou refusée, si elle change" do
     visit = visits(:petit_cafe_alice)
-    assert visit.revise(comment: visit.comment)
+    assert visit.revise({ comment: visit.comment })
     assert_equal :approved, visit.reload.status
 
-    assert visit.revise(comment: "Finalement, rien")
+    assert visit.revise({ comment: "Finalement, rien" })
     assert_equal :pending, visit.reload.status
 
     visit.reject!
-    assert visit.revise(has_speculoos: true)
+    assert visit.revise({ has_speculoos: true })
     assert_equal :pending, visit.reload.status
   end
 
   test "revise invalide ne change rien" do
     visit = visits(:petit_cafe_alice)
-    assert_not visit.revise(comment: "a" * 1001)
+    assert_not visit.revise({ comment: "a" * 1001 })
     assert_equal :approved, visit.reload.status
   end
 
@@ -115,7 +115,7 @@ class VisitTest < ActiveSupport::TestCase
     loaded_by_author = visits(:petit_cafe_en_attente)
     Visit.find(loaded_by_author.id).approve!
 
-    assert loaded_by_author.revise(comment: "Contenu jamais relu")
+    assert loaded_by_author.revise({ comment: "Contenu jamais relu" })
     assert_equal :pending, loaded_by_author.reload.status
   end
 end

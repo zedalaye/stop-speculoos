@@ -65,6 +65,15 @@ fr:
     updated_successfully: "Visite mise à jour"
     deleted_successfully: "Visite supprimée"
     too_many: "Vous avez ajouté trop de visites en peu de temps. Réessayez plus tard."
+    too_many_changes: "Vous avez modifié vos visites trop souvent en peu de temps. Réessayez plus tard."
+    photos:
+      add: "Ajouter des photos (facultatif)"
+      current: "Photos de la visite"
+      remove: "Supprimer cette photo"
+      help: "%{count} photos au plus, JPEG, PNG ou WebP, 5 Mo chacune. La position et les autres informations contenues dans les fichiers ne sont pas conservées."
+      choose_again: "Si vous aviez choisi des photos, choisissez-les à nouveau."
+      too_many: "Une visite a %{count} photos au plus."
+      too_large: "Chaque photo doit faire moins de 5 Mo."
     status:
       pending: "En attente de modération"
       approved: "Validée"
