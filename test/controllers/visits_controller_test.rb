@@ -278,6 +278,46 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form", text: /choisis-les à nouveau/
   end
 
+  test "création et modification : une photo déjà utilisée est refusée clairement, dans les deux langues" do
+    require_vips
+    bytes = different_image
+    sign_in_as users(:alice)
+    post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(bytes) ]) }
+    existing = users(:alice).visits.recent.first
+    assert_redirected_to visit_path(existing)
+
+    { "fr" => [ /déjà mise dans une autre de tes visites/, /deux fois la même image/ ], "en" => [ /already used in another of your visits/, /the same image twice/ ] }.each do |locale, messages|
+      [ [ upload(bytes) ], Array.new(2) { upload(image.write_to_buffer(".png")) } ].zip(messages).each do |photos, message|
+        assert_no_difference "Visit.count" do
+          post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: photos) }, headers: { "Accept-Language" => locale }
+        end
+        assert_response :unprocessable_entity
+        assert_select "[role=alert] li", message
+        patch visit_path(@approved), params: { visit: unchanged.merge(new_photos: photos.each(&:rewind)) }, headers: { "Accept-Language" => locale }
+        assert_response :unprocessable_entity
+        assert_select "[role=alert] li", message
+      end
+    end
+  end
+
+  test "création : la photo d'un autre compte ne change rien à la réponse" do
+    require_vips
+    bytes = different_image
+    sign_in_as users(:bob)
+    post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(bytes) ]) }
+    delete sign_out_path
+
+    sign_in_as users(:alice)
+    pages = [ bytes, different_image ].map do |photo|
+      post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(photo) ]) }
+      visit = users(:alice).visits.order(:id).last
+      assert_redirected_to visit_path(visit)
+      follow_redirect!
+      css_select("main").to_html.gsub(%r{(visits/|visit_|photos/)\d+}, '\1')
+    end
+    assert_equal(*pages)
+  end
+
   test "création : une photo HEIC est refusée avec une explication" do
     require_vips
     sign_in_as users(:alice)

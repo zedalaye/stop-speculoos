@@ -72,6 +72,22 @@ class Visit < ApplicationRecord
     moderated? && restaurant.moderated?
   end
 
+  # Pour les admins seulement : visites d'autres comptes qui ont une photo identique (même
+  # empreinte), quel que soit leur état. Identifiant de visite => ces visites. Deux requêtes
+  # et leurs associations, quel que soit le nombre de photos.
+  def self.sharing_photos(visits)
+    checksums = visits.to_h { |visit| [ visit.id, visit.photos_attachments.map { |photo| photo.blob.checksum } ] }
+    copies = ActiveStorage::Attachment.where(record_type: "Visit", name: "photos").joins(:blob)
+      .where(active_storage_blobs: { checksum: checksums.values.flatten.uniq })
+      .pluck("active_storage_blobs.checksum", :record_id).group_by(&:first).transform_values { |rows| rows.map(&:last) }
+    found = where(id: copies.values.select(&:many?).flatten.uniq).includes(:user, :restaurant).index_by(&:id)
+
+    visits.to_h do |visit|
+      others = found.values_at(*copies.values_at(*checksums[visit.id]).flatten.uniq).compact
+      [ visit.id, others.reject { |other| other.user_id == visit.user_id }.sort_by(&:id) ]
+    end
+  end
+
   # Note sur Scoring::SCALE, non arrondie ; nil sans équipe ou sans assez de réponses.
   def score
     answers = Scoring::QUESTIONS.map { |question| self[question] }
@@ -193,14 +209,28 @@ class Visit < ApplicationRecord
     error = limit_exceeded(change.attachments.size) if change.attachments.any?(&:new_record?)
     add_photo_error(error) if error
     add_photo_error(:invalid_image) unless change.blobs.all? { |blob| PhotoBatch.sanitized?(blob) }
+    refuse_copies(*change.attachments.partition(&:new_record?))
+  end
+
+  # Une photo ajoutée n'est la copie exacte ni d'une autre photo de la visite, ni d'une photo
+  # d'une autre visite du compte, quel que soit son état. Les photos déjà en place ne sont pas
+  # vérifiées. submit et revise verrouillent le compte : deux envois simultanés ne passent pas.
+  def refuse_copies(added, kept)
+    added, kept = [ added, kept ].map { |photos| photos.map { |photo| photo.blob.checksum } }
+    add_photo_error(:repeated) if added.uniq.size < added.size || added.intersect?(kept)
+    add_photo_error(:already_used) if other_photos.joins(:blob).exists?(active_storage_blobs: { checksum: added })
+  end
+
+  # Photos des autres visites du compte.
+  def other_photos
+    ActiveStorage::Attachment.where(record_type: "Visit", record_id: user.visits.where.not(id: id).select(:id))
   end
 
   # Clé d'erreur si la visite ne peut pas avoir autant de photos.
   def limit_exceeded(count)
     return :too_many if count > MAX_PHOTOS
 
-    others = ActiveStorage::Attachment.where(record_type: "Visit", record_id: user.visits.where.not(id: id).select(:id)).count
-    :quota if others + count > MAX_PHOTOS_PER_USER
+    :quota if other_photos.count + count > MAX_PHOTOS_PER_USER
   end
 
   def add_photo_error(key)

@@ -1,0 +1,14 @@
+<%# Pour les admins : visites d'autres comptes qui ont une photo identique. %>
+<% if others.any? %>
+  <div id="<%= dom_id(visit, :sharing_photos) %>" class="text-sm">
+    <p class="font-bold text-red-700"><%= t("admin.visits.photo_already_used", count: others.size) %></p>
+    <ul class="list-disc pl-5">
+      <% others.each do |other| %>
+        <li>
+          <%= link_to other.restaurant.name, other, class: "font-medium text-indigo-600 hover:text-indigo-500" %>
+          <%= t("visits.by_on", username: other.user.username, date: l(other.created_at.to_date, format: :visit)) %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

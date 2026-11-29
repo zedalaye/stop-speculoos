@@ -258,6 +258,9 @@ fr:
         one: "1 visite en attente"
         other: "%{count} visites en attente"
       revised_after_approval: "Modifiée après validation, le %{date}"
+      photo_already_used:
+        one: "Photo déjà utilisée dans une autre visite"
+        other: "Photo déjà utilisée dans %{count} autres visites"
       team: "Équipe de la visite"
       no_team: "Aucune (visite d'avant les équipes)"
       score: "Note de la visite"
@@ -495,6 +498,8 @@ fr:
             photos:
               too_many: "sont limitées à %{count}"
               quota: "dépassent la limite de %{count} par compte : supprimes-en d'anciennes"
+              repeated: "contiennent deux fois la même image : n'en garde qu'une"
+              already_used: "contiennent une image que tu as déjà mise dans une autre de tes visites : choisis-en une autre"
               heic: "au format HEIC ne sont pas acceptées : sur iPhone, choisis « Le plus compatible » dans Réglages › Appareil photo › Formats, ou convertis-les en JPEG"
               too_large: "doivent faire moins de 5 Mo chacune"
               too_many_pixels: "doivent faire moins de 25 mégapixels chacune"

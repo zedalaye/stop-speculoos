@@ -42,7 +42,7 @@ class VisitPhotosTest < ActiveSupport::TestCase
 
   test "les messages existent dans les deux langues" do
     I18n.available_locales.each do |locale|
-      %i[too_many quota heic too_large too_many_pixels unsupported_format invalid_image unverifiable storage_unavailable].each do |key|
+      %i[too_many quota repeated already_used heic too_large too_many_pixels unsupported_format invalid_image unverifiable storage_unavailable].each do |key|
         assert I18n.exists?("activerecord.errors.models.visit.attributes.photos.#{key}", locale), "#{locale} #{key}"
       end
     end

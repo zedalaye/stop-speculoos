@@ -259,6 +259,9 @@ en:
         one: "1 pending visit"
         other: "%{count} pending visits"
       revised_after_approval: "Edited after approval, on %{date}"
+      photo_already_used:
+        one: "Photo already used in another visit"
+        other: "Photo already used in %{count} other visits"
       team: "Team of the visit"
       no_team: "None (visit from before the teams)"
       score: "Score of the visit"
@@ -491,6 +494,8 @@ en:
             photos:
               too_many: "are limited to %{count}"
               quota: "exceed the limit of %{count} per account: delete some older ones"
+              repeated: "include the same image twice: keep only one"
+              already_used: "include an image you already used in another of your visits: choose another one"
               heic: "in HEIC format are not accepted: on iPhone, choose \"Most Compatible\" in Settings › Camera › Formats, or convert them to JPEG"
               too_large: "must be less than 5 MB each"
               too_many_pixels: "must be less than 25 megapixels each"

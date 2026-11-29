@@ -27,6 +27,18 @@ class Visit::PhotoFileTest < ActiveSupport::TestCase
     assert_equal %w[VP8], riff_chunks(result.bytes), "un seul bloc : l'image"
   end
 
+  # Les copies d'une photo se reconnaissent à l'empreinte de l'image conservée.
+  test "le même fichier donne toujours les mêmes octets" do
+    noise = Vips::Image.gaussnoise(2500, 1800, seed: 1).gaussblur(3).cast(:uchar)
+    photo = noise.bandjoin([ noise.rot180, noise ]).copy(interpretation: :srgb)
+    files = [ photo.jpegsave_buffer(profile: "p3"), photo.webpsave_buffer, different_image, phone_jpeg ]
+    files.each do |bytes|
+      results = Array.new(3) { Thread.new { sanitize(bytes).bytes } }.map(&:value)
+      assert_equal 1, results.uniq.size
+    end
+    assert_equal files.size, files.map { |bytes| sanitize(bytes).bytes }.uniq.size
+  end
+
   test "toutes les orientations EXIF sont appliquées" do
     # Moitié gauche blanche, moitié droite noire.
     picture = (Vips::Image.black(20, 20, bands: 3) + 255).join(Vips::Image.black(20, 20, bands: 3), :horizontal).cast(:uchar)

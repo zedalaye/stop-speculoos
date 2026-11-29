@@ -2,14 +2,17 @@ require "test_helper"
 
 # De vrais envois simultanés, chacun avec sa connexion : sans transaction autour du test.
 class PendingLimitRaceTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   self.use_transactional_tests = false
 
   setup { @alice = users(:alice) }
 
   # Les fixtures sont rechargées avant le test suivant ; pas les photos.
   teardown do
-    ActiveStorage::Attachment.delete_all
-    ActiveStorage::Blob.delete_all
+    ActiveStorage::Attachment.where(record_type: "Visit").delete_all
+    perform_enqueued_jobs { ActiveStorage::Blob.unattached.ids.each { |id| PurgePhotoJob.perform_later(id) } }
+    assert_empty ActiveStorage::Blob.all
   end
 
   test "restaurants, visites modifiées : le plafond tient si tout arrive ensemble" do
@@ -23,6 +26,21 @@ class PendingLimitRaceTest < ActiveSupport::TestCase
     )
     assert_equal 1, results.count(true), results.inspect
     assert_equal Moderatable::MAX_PENDING, @alice.pending_submissions_count
+  end
+
+  test "la même photo envoyée dans plusieurs visites à la fois : une seule la garde" do
+    require_vips
+    bytes = different_image
+    existing = @alice.visits.moderated.first
+    add_photo_record(existing)
+
+    results = at_once(
+      *Array.new(2) { -> { slow_to_insert(User.find(@alice.id).visits.new(restaurant: restaurants(:nouveau), **rated)).submit(new_photos: [ upload(bytes) ]) } },
+      -> { slow_to_insert(Visit.find(existing.id)).revise({}, new_photos: [ upload(bytes) ]) }
+    )
+    assert_equal 1, results.count(true), results.inspect
+    checksums = ActiveStorage::Attachment.where(record_type: "Visit").joins(:blob).pluck("active_storage_blobs.checksum")
+    assert_equal checksums.uniq, checksums
   end
 
   test "le décompte voit ce qu'une autre requête vient d'envoyer, malgré le cache de requêtes" do
@@ -54,6 +72,12 @@ class PendingLimitRaceTest < ActiveSupport::TestCase
   def slowly(record)
     record.define_singleton_method(:save) { |**options| sleep 0.2; super(**options) }
     record
+  end
+
+  # La même chose entre la vérification des photos et l'enregistrement.
+  def slow_to_insert(visit)
+    visit.define_singleton_method(:refuse_copies) { |*photos| super(*photos); sleep 0.5 }
+    visit
   end
 
   def at_once(*actions)

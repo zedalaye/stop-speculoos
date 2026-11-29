@@ -108,7 +108,13 @@ module PhotoHelper
     tagged.jpegsave_buffer(profile: "p3") + "octets secrets"
   end
 
-  def upload(bytes = image.write_to_buffer(".png"), name = "photo.png", type = "image/png")
+  # Une image différente à chaque fois, pour les tests qui en envoient plusieurs.
+  def different_image
+    @different_images = @different_images.to_i + 1
+    Vips::Image.gaussnoise(20, 10, seed: @different_images).cast(:uchar).write_to_buffer(".png")
+  end
+
+  def upload(bytes = different_image, name = "photo.png", type = "image/png")
     file = Tempfile.new([ "photo", File.extname(name) ], binmode: true)
     file.write(bytes)
     file.rewind
@@ -125,8 +131,8 @@ module PhotoHelper
   end
 
   # Photo sans fichier, pour les tests qui ne la lisent pas : libvips est inutile.
-  def add_photo_record(visit)
-    blob = ActiveStorage::Blob.create!(key: SecureRandom.hex, filename: "photo.webp", content_type: "image/webp", byte_size: 1, checksum: "x",
+  def add_photo_record(visit, checksum: SecureRandom.base64)
+    blob = ActiveStorage::Blob.create!(key: SecureRandom.hex, filename: "photo.webp", content_type: "image/webp", byte_size: 1, checksum: checksum,
       service_name: ActiveStorage::Blob.service.name, metadata: { Visit::PhotoBatch::MARK => true, identified: true, analyzed: true, width: 20, height: 10 })
     ActiveStorage::Attachment.insert!({ name: "photos", record_type: "Visit", record_id: visit.id, blob_id: blob.id })
     visit.reload.ordered_photos.last
