@@ -95,9 +95,10 @@ autre, réservée, pour le mot de passe oublié (comptée à l'envoi). Un dépas
 ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`.
 
 Ajout d'un restaurant ou d'une visite, modification d'une visite, réactions : par compte.
-Signalement et affichage des photos : par réseau.
+Signalement des photos : par réseau. Affichage : par réseau, par minute et sur plusieurs heures.
 
-Un réseau est une adresse IPv4 ou un /64 IPv6 (un /48 avec une adresse e-mail). Les compteurs sont dans `Rails.cache` :
+Un réseau est une adresse IPv4 ou un /64 IPv6 (un /48 avec une adresse e-mail, ou pour l'affichage
+des photos sur plusieurs heures). Les compteurs sont dans `Rails.cache` :
 Solid Cache en production, en base et donc partagé entre processus. L'adresse du client
 vient de `X-Forwarded-For` : un proxy public devant l'application (CDN, répartiteur de
 charge) doit être déclaré dans `config.action_dispatch.trusted_proxies`, sinon tout le
@@ -617,7 +618,7 @@ durée de conservation courte.
 photo et ses variantes pèsent 0,2 à 1 Mo, soit moins de 0,03 $ par mois pour 1000 photos.
 Un ajout fait 7 requêtes S3 par photo, un affichage une seule : quelques centimes pour
 100 000 affichages. Le poste à surveiller est le trafic sortant de S3 vers le serveur (environ
-0,09 $ par Go au-delà de la part gratuite), d'où le cache de cinq minutes, la limite par
+0,09 $ par Go au-delà de la part gratuite), d'où le cache de cinq minutes, les limites par
 réseau et le refus des affichages depuis d'autres sites. Prévoir une alerte AWS Budgets.
 
 ## Commandes Utiles

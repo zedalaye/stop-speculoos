@@ -167,6 +167,46 @@ class VisitPhotosControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "10 000 photos en six heures et par réseau, un /48 en IPv6" do
+    site = ->(number) { { "REMOTE_ADDR" => "2001:db8:1:#{number}::1" } }
+    with_rate_limit_store(step: 500) do
+      freeze_time do
+        20.times do |number|
+          get visit_photo_path(@visit, @photo, :thumb), headers: site.(number)
+          assert_response :success
+        end
+        get visit_photo_path(@visit, @photo, :thumb), headers: site.(20)
+        assert_response :too_many_requests
+        get visit_photo_path(@visit, @photo, :thumb), headers: { "REMOTE_ADDR" => "2001:db8:2::1" }
+        assert_response :success
+      end
+
+      travel 5.hours + 59.minutes do
+        get visit_photo_path(@visit, @photo, :thumb), headers: site.(20)
+        assert_response :too_many_requests
+      end
+      travel 6.hours + 1.minute do
+        get visit_photo_path(@visit, @photo, :thumb), headers: site.(20)
+        assert_response :success
+      end
+    end
+  end
+
+  test "une adresse IPv4 qui reste sous la limite par minute atteint celle de six heures" do
+    with_rate_limit_store(step: 500) do
+      20.times do |minute|
+        travel minute.minutes + minute.seconds do
+          get visit_photo_path(@visit, @photo, :thumb)
+          assert_response :success
+        end
+      end
+      travel 30.minutes do
+        get visit_photo_path(@visit, @photo, :thumb)
+        assert_response :too_many_requests
+      end
+    end
+  end
+
   private
 
   def assert_unavailable

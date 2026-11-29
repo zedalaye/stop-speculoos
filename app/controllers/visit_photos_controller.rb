@@ -8,7 +8,9 @@ class VisitPhotosController < ApplicationController
   # Pas de cookie sur une réponse qui peut être gardée dans un cache public.
   before_action -> { request.session_options[:skip] = true }
 
-  rate_limit to: 600, within: 1.minute, by: -> { client_network }, with: -> { head :too_many_requests }
+  # Pour les pointes, puis pour le trafic dans la durée.
+  rate_limit name: "minute", to: 600, within: 1.minute, by: :client_network, with: -> { head :too_many_requests }
+  rate_limit name: "hours", to: 10_000, within: 6.hours, by: :client_site, with: -> { head :too_many_requests }
 
   rescue_from ActiveStorage::FileNotFoundError, with: -> { head :not_found }
 
