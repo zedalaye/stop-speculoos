@@ -6,6 +6,7 @@ class RestaurantsController < ApplicationController
   def index
     @restaurants = Restaurant.visible_to(current_user).order(created_at: :desc)
     @matches = Match.for(@restaurants)
+    @grand_match = Match.global if request.format.html?
 
     respond_to do |format|
       format.html

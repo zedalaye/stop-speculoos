@@ -72,6 +72,19 @@ en:
     chosen: "You are on team %{team}."
     required: "Choose your team before adding a visit."
 
+  # Home
+  home:
+    pick_team: "Pick my team"
+  grand_match:
+    title: "The big match"
+    subtitle: "Every cup, every restaurant."
+    leading: "%{team} leads the big match!"
+    draw: "All square, still everything to play for!"
+    starting: "The big match is kicking off!"
+    reviews:
+      one: "1 review"
+      other: "%{count} reviews"
+
   # Match between the two teams in a restaurant
   match:
     title: "The match"

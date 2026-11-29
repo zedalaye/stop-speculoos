@@ -10,6 +10,15 @@ module MatchesHelper
     end
   end
 
+  # Tendance du grand match. Les avis qui manquent sont écrits dans l'équipe concernée.
+  def grand_match_label(match)
+    case match.advantage
+    when "draw" then t("grand_match.draw")
+    when nil then t("grand_match.starting")
+    else t("grand_match.leading", team: t("teams.names.#{match.advantage}"))
+    end
+  end
+
   # Notes déjà disponibles, arrondies pour l'affichage seulement.
   def match_scores(match)
     Scoring::TEAMS.filter_map do |team|

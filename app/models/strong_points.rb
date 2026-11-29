@@ -9,10 +9,8 @@ class StrongPoints
   # Les visites qui comptent sont celles de Match : pour chaque personne, sa dernière.
   def self.for(restaurants)
     ids = restaurants.select(&:published?).map(&:id)
-    latest = Visit.counted.where(restaurant_id: ids).select("DISTINCT ON (visits.restaurant_id, visits.user_id) visits.*")
-      .order(:restaurant_id, :user_id, created_at: :desc, id: :desc)
     columns = Scoring::QUESTIONS.flat_map { |question| [ Visit.arel_table[question].count, Visit.arel_table[question].sum ] }
-    rows = Visit.from(latest, :visits).group(:restaurant_id).pluck(:restaurant_id, *columns)
+    rows = Visit.from(Visit.latest_counted(ids), :visits).group(:restaurant_id).pluck(:restaurant_id, *columns)
     totals = rows.to_h { |restaurant_id, *values| [ restaurant_id, values.each_slice(2).to_a ] }
 
     ids.index_with { |id| best(totals.fetch(id, [])) }

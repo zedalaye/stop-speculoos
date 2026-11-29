@@ -193,6 +193,11 @@ au cache de cinq minutes près.
 - **Note d'une équipe** : moyenne de ces visites, à partir de 3 personnes.
 - **Avantage** : quand les deux notes existent ; match nul si l'écart est inférieur à 0,5.
   Calcul en fractions exactes, l'arrondi à une décimale n'est fait qu'à l'affichage.
+- **Grand match** (en tête de l'accueil) : `Match.global`, la moyenne simple de toutes les
+  visites qui comptent dans les restaurants publiés (la dernière de chaque personne par
+  restaurant), et non une moyenne des notes des restaurants. Mêmes seuils et même match nul.
+  Une requête, sans cache ; aucun restaurant ni pseudo dans ce bloc. La scène est celle de
+  la fiche (`restaurants/_scene`, même glissement).
 - `Match.for` fait une seule requête pour toute la liste. `MatchesHelper` donne les mêmes textes
   à la carte (JSON), à la liste et à la fiche. Le JSON n'a ni pseudo ni réponse individuelle.
 

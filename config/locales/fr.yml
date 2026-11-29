@@ -72,6 +72,19 @@ fr:
     chosen: "Tu es dans l'équipe %{team}."
     required: "Choisis ton équipe avant d'ajouter une visite."
 
+  # Accueil
+  home:
+    pick_team: "Je choisis mon équipe"
+  grand_match:
+    title: "Le grand match"
+    subtitle: "Toutes les tasses, tous les restaurants."
+    leading: "%{team} mène le grand match\u00a0!"
+    draw: "Match nul, tout reste à jouer\u00a0!"
+    starting: "Le grand match commence\u00a0!"
+    reviews:
+      one: "1 avis"
+      other: "%{count} avis"
+
   # Match entre les deux équipes dans un restaurant
   match:
     title: "Le match"

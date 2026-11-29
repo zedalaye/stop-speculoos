@@ -49,6 +49,13 @@ class Visit < ApplicationRecord
       .where(id: ActiveStorage::Attachment.where(record_type: "Visit", name: "photos").select(:record_id))
   }
 
+  # Celles des notes, dans les restaurants cités : pour chaque personne et chaque
+  # restaurant, la dernière créée qui compte, toutes équipes confondues.
+  def self.latest_counted(restaurant_ids)
+    counted.where(restaurant_id: restaurant_ids).select("DISTINCT ON (visits.restaurant_id, visits.user_id) visits.*")
+      .order(:restaurant_id, :user_id, created_at: :desc, id: :desc)
+  end
+
   # Une visite validée n'est publique que si son restaurant l'est aussi.
   def self.published
     moderated.where(restaurant_id: Restaurant.published.select(:id))
