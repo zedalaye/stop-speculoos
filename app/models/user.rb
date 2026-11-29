@@ -25,7 +25,7 @@ class User < ApplicationRecord
   validates :username, presence: true, if: :activated?
   validates :username, uniqueness: { case_sensitive: false }, length: { minimum: 3, maximum: 20 }, allow_blank: true
   # Vérifié quand le pseudo change : un ancien pseudo ne bloque pas son compte.
-  validate :username_characters, :username_distinct, if: -> { username.present? && username_changed? }
+  validate :username_characters, :username_available, :username_distinct, if: -> { username.present? && username_changed? }
   before_save -> { self.username_skeleton = username.presence && Username.skeleton(username) }, if: :username_changed?
   # has_secure_password sans ses validations : on remet la confirmation, et la
   # présence du mot de passe quand on le définit (activation, réinitialisation).
@@ -146,6 +146,10 @@ class User < ApplicationRecord
 
   def username_characters
     errors.add(:username, :unacceptable) unless Username.acceptable?(username)
+  end
+
+  def username_available
+    errors.add(:username, :reserved) if Username.reserved?(username)
   end
 
   def username_distinct

@@ -105,14 +105,14 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "pseudos acceptés, accents français compris" do
-    [ "andré", "Léa-Marie", "noël", "françois", "cœur", "d'artagnan", "jean paul", "max_2000", "j.r.r", "ünal", "strauß", "łukasz", "île" ].each do |username|
+    [ "andré", "Léa-Marie", "noël", "françois", "cœur", "d'artagnan", "jean paul", "max_2000", "ünal", "strauß", "łukasz", "île" ].each do |username|
       user = valid_user(username: username)
       assert user.valid?, "#{username} : #{user.errors.full_messages.to_sentence}"
     end
   end
 
   test "pseudos refusés : autres alphabets, caractères invisibles, signes" do
-    [ "аlice2", "bоb", "ΑΒΓ", "日本語", "bo\u200Bbby", "bo\u202Ebby", "a\u0336bc", "bob\u00ADby", "ılker", "bobby!", "<b>bob</b>", "bob@x", "bob  ..", "-bob", "bob.", "bo\nbby", "😀😀😀" ].each do |username|
+    [ "аlice2", "bоb", "ΑΒΓ", "日本語", "bo\u200Bbby", "bo\u202Ebby", "a\u0336bc", "bob\u00ADby", "ılker", "bobby!", "<b>bob</b>", "bob@x", "bob  ..", "j.r.r", "k.fe", "cafe.com", "-bob", "bob.", "bo\nbby", "😀😀😀" ].each do |username|
       user = valid_user(username: username)
       assert_not user.valid?, username.inspect
       assert user.errors.of_kind?(:username, :unacceptable), username.inspect
@@ -128,7 +128,7 @@ class UserTest < ActiveSupport::TestCase
 
   test "pseudos trop ressemblants à un pseudo existant" do
     valid_user(email: "noel@example.com", username: "Noël 10").save!
-    %w[a1ice alicé al.ice a-l-i-c-e ali_ce b0b noel1o noël-lo].each do |username|
+    %w[a1ice alicé a-l-i-c-e ali_ce b0b noel1o noël-lo noelio].each do |username|
       user = valid_user(username: username)
       assert_not user.valid?, username
       assert_equal [ "Pseudo ressemble trop à un pseudo existant" ], user.errors.full_messages
@@ -139,10 +139,40 @@ class UserTest < ActiveSupport::TestCase
   test "un compte garde son pseudo, et un ancien pseudo ne bloque pas le compte" do
     alice = users(:alice)
     assert alice.update(username: "Alicé")
-    assert_equal "alice", alice.username_skeleton
+    assert_equal Username.skeleton("alice"), alice.username_skeleton
 
-    alice.update_columns(username: "old!name", username_skeleton: nil)
-    assert alice.reload.update(password: "tout-nouveau")
+    [ "old!name", "j.r.r", "admin" ].each do |username|
+      alice.update_columns(username: username, username_skeleton: nil)
+      assert alice.reload.update(password: "tout-nouveau-#{username}"), username
+      assert_equal username, alice.reload.username
+    end
+  end
+
+  test "i, l et 1, rn et m, vv et w se confondent, dans les deux sens" do
+    [ %w[pierre p1erre plerre], %w[marne mame], %w[william vvilliam wi11iam], %w[vwa vvva wva], %w[rnarie marie] ].each do |usernames|
+      usernames.permutation(2) do |existing, lookalike|
+        other = valid_user(email: "autre@example.com", username: existing).tap(&:save!)
+        user = valid_user(username: lookalike)
+        assert_not user.valid?, "#{lookalike} avec #{existing}"
+        assert user.errors.of_kind?(:username, :too_similar)
+        other.destroy!
+      end
+    end
+  end
+
+  test "pseudos réservés, et ce qui leur ressemble" do
+    %w[admin Admin ADM1N adrnin àdmin ad_min moderation modération rnoderation modo équipe equipe equ1pe lequipe
+       support aide contact k-fe kfe un-ptit-café stop-speculoos].each do |username|
+      { fr: "Pseudo n'est pas disponible", en: "Username is not available" }.each do |locale, message|
+        I18n.with_locale(locale) do
+          user = valid_user(username: username)
+          assert_not user.valid?, username
+          assert_equal [ message ], user.errors.full_messages, username
+        end
+      end
+    end
+    %w[administre badminton teamo supporter caféine speculoos membre2 kofi].each { |username| assert valid_user(username: username).valid?, username }
+    assert_empty Username::RESERVED.reject { |name| Username.reserved?(name) }
   end
 
   test "la base refuse aussi deux pseudos de même squelette" do

@@ -452,7 +452,8 @@ fr:
               taken: "est déjà utilisé"
               too_short: "est trop court (minimum %{count} caractères)"
               too_long: "est trop long (maximum %{count} caractères)"
-              unacceptable: "ne peut contenir que des lettres latines (accents acceptés), des chiffres et, entre deux, un espace ou un des signes . _ - '"
+              unacceptable: "ne peut contenir que des lettres latines (accents acceptés), des chiffres et, entre deux, un espace ou un des signes _ - '"
+              reserved: "n'est pas disponible"
               too_similar: "ressemble trop à un pseudo existant"
             team:
               format: "%{message}"
