@@ -113,11 +113,11 @@ Pour les développeurs, consultez [DEVELOPMENT.md](DEVELOPMENT.md) qui contient 
 - Modèles de données (User, Restaurant, Visit, Reaction)
 - i18n (FR/EN)
 - Templates d'emails
-- Fiche restaurant, visites (sans photo), modération des visites et des restaurants
+- Fiche restaurant, visites et leurs photos, modération des visites et des restaurants
 
 🚧 **En cours:**
 - Interface restaurants et carte interactive
-- Photos des visites et réactions
+- Réactions
 - Page manifeste
 
 ## Licence
