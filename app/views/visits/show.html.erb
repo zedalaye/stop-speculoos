@@ -2,10 +2,13 @@
 <% author = current_user == @visit.user %>
 <% admin = current_user&.admin? %>
 <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-8 space-y-6">
-  <h1 class="text-3xl font-bold text-gray-900"><%= link_to @visit.restaurant.name, @visit.restaurant, class: "hover:text-indigo-600" %></h1>
+  <h1 class="text-3xl font-bold text-gray-900"><%= visit_restaurant_link(@visit) %></h1>
 
   <% if author || admin %>
-    <p id="visit-status"><%= visit_status_badge(@visit) %></p>
+    <p id="visit-status"><%= status_badge(@visit) %></p>
+    <% unless @visit.restaurant.moderated? %>
+      <p id="restaurant-status" class="text-sm text-gray-500"><%= t("visits.restaurant_not_public") %></p>
+    <% end %>
   <% end %>
 
   <%= render "visit", visit: @visit %>
@@ -19,6 +22,6 @@
   <% end %>
 
   <% if admin %>
-    <%= render "admin/visits/actions", visit: @visit %>
+    <%= render "admin/shared/actions", record: @visit %>
   <% end %>
 </div>

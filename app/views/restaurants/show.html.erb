@@ -4,6 +4,10 @@
     <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= @restaurant.name %></h1>
     <p class="text-gray-600 mb-6"><%= @restaurant.address %></p>
 
+    <% unless @restaurant.moderated? %>
+      <p id="restaurant-status" class="mb-6"><%= status_badge(@restaurant) %></p>
+    <% end %>
+
     <section id="statistics" class="mb-6">
       <h2 class="text-xl font-bold text-gray-900 mb-2"><%= t("restaurants.statistics") %></h2>
       <% if @statistics[:total].zero? %>
@@ -20,10 +24,14 @@
       <% end %>
     </section>
 
-    <% if user_signed_in? %>
+    <% if user_signed_in? && !@restaurant.rejected? %>
       <%= link_to t("visits.add_visit"), new_restaurant_visit_path(@restaurant), class: "inline-block bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700" %>
-    <% else %>
+    <% elsif !user_signed_in? %>
       <%= link_to t("restaurants.sign_in_to_add_visit"), sign_in_path, class: "font-medium text-indigo-600 hover:text-indigo-500" %>
+    <% end %>
+
+    <% if current_user&.admin? %>
+      <div class="mt-6"><%= render "admin/shared/actions", record: @restaurant %></div>
     <% end %>
   </div>
 

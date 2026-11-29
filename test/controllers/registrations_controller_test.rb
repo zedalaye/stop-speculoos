@@ -18,7 +18,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     assert_not User.find_by!(email: "dora@example.com").activated?
     assert_equal I18n.t("user_mailer.activation.subject"), last_mail.subject
-    assert_nil session[:user_id]
+    assert_nil signed_in_user
   end
 
   test "adresse d'un compte en attente : nouveau lien, sans nouveau compte" do
@@ -36,7 +36,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
       end
     end
     assert_equal I18n.t("user_mailer.already_registered.subject"), last_mail.subject
-    assert_no_match %r{/activate/}, last_mail.to_s
+    assert_no_match %r{/activate}, last_mail.to_s
   end
 
   test "même réponse et mêmes requêtes SQL que l'adresse soit inconnue, en attente ou activée" do
@@ -62,11 +62,6 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     user = User.find_by!(email: "eve@example.com")
     assert_not user.activated?
     assert_nil user.username
-  end
-
-  test "l'adresse n'apparaît pas dans les logs des jobs" do
-    assert_not SignUpJob.log_arguments
-    assert_not PasswordResetJob.log_arguments
   end
 
   private

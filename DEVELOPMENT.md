@@ -38,7 +38,8 @@
 ### User
 ```ruby
 - email: string (unique, required)
-- username: string (unique, 3-20 chars, choisi à l'activation)
+- username: string (unique, 3-20 chars, choisi à l'activation ; lettres latines, accents acceptés)
+- username_skeleton: string (unique ; refuse les pseudos ressemblants : sans accents ni séparateurs, 0 = o, 1 = l)
 - password_digest: string (nullable jusqu'à activation)
 - activated_at: datetime
 - admin: boolean (default: false, jamais attribuable par un formulaire)
@@ -62,8 +63,11 @@
 **Confidentialité des comptes :** connexion, inscription et mot de passe oublié répondent
 pareil que le compte existe ou non. L'inscription et le mot de passe oublié ne consultent
 pas les comptes pendant la requête : `SignUpJob` et `PasswordResetJob` s'en chargent
-(Solid Queue doit donc tourner). S'inscrire avec l'adresse d'un compte activé lui envoie
+(Solid Queue doit donc tourner). Leur argument est l'adresse chiffrée (`SealedEmail`). S'inscrire avec l'adresse d'un compte activé lui envoie
 un e-mail `already_registered` ; avec celle d'un compte en attente, un nouveau lien.
+
+**Comptes jamais activés :** supprimés chaque nuit après 30 jours sans nouvelle demande
+d'inscription (`PurgeUnactivatedAccountsJob`), sauf s'ils ont du contenu.
 
 **Limitation de débit** (`rate_limit`, réponse 429) :
 
@@ -82,8 +86,11 @@ vient de `X-Forwarded-For` : un proxy public devant l'application (CDN, réparti
 charge) doit être déclaré dans `config.action_dispatch.trusted_proxies`, sinon tout le
 monde partage la même limite.
 
-**Sessions :** renouvelées à la connexion et à la déconnexion. Un changement de mot de
-passe invalide les sessions ouvertes (`User#session_key`). Après connexion, retour à la
+**Sessions :** renouvelées à la connexion et à la déconnexion. Chaque connexion est une
+ligne de `user_sessions` (`UserSession`) ; le cookie n'en porte que le jeton. Elle est
+supprimée à la déconnexion et au changement de mot de passe, et expire après 14 jours
+sans utilisation ou 60 jours. Pour fermer toutes les connexions d'un compte :
+`user.user_sessions.delete_all`. Après connexion, retour à la
 page demandée si c'est une adresse locale.
 
 ### Restaurant
@@ -93,6 +100,8 @@ page demandée si c'est une adresse locale.
 - latitude: decimal(10,6)
 - longitude: decimal(10,6)
 - moderated: boolean (default: false)
+- rejected_at: datetime (restaurant refusé, conservé mais non publié)
+- user_id: auteur (facultatif : inconnu pour les restaurants d'avant cette colonne)
 ```
 
 **Relations:**
@@ -156,12 +165,12 @@ siennes, ne pas le publier) **:**
 - `DELETE /sign_out` → Sessions#destroy
 - `GET /sign_up` → Registrations#new
 - `POST /sign_up` → Registrations#create
-- `GET /activate/:token` → Activations#edit
-- `PATCH /activate/:token` → Activations#update
+- `GET /activate` → Activations#edit (jeton dans le fragment de l'adresse, jamais envoyé au serveur)
+- `PATCH /activate` → Activations#update
 - `GET /password_resets/new` → PasswordResets#new
 - `POST /password_resets` → PasswordResets#create
-- `GET /password_resets/:token/edit` → PasswordResets#edit
-- `PATCH /password_resets/:token` → PasswordResets#update
+- `GET /new_password` → PasswordResets#edit
+- `PATCH /new_password` → PasswordResets#update
 
 ### Application (à créer)
 - `GET /` → Restaurants#index (carte + liste)
@@ -173,6 +182,7 @@ siennes, ne pas le publier) **:**
 - `/visits/:id` → Visits#edit, update, destroy (auteur seulement, sinon 404)
 - `GET /admin/visits` → Admin::Visits#index (file de modération, admins seulement)
 - `PATCH /admin/visits/:id/approve` et `/reject` → décision de l'admin
+- `/admin/restaurants` : mêmes actions pour les restaurants
 - `GET /manifesto` → Pages#manifesto
 
 ## Configuration Requise
@@ -293,7 +303,6 @@ port: 5432
 
 1. **Restaurants - Fonctionnalités avancées**
    - Actions edit et update pour modifier un restaurant
-   - Système de modération des restaurants
 
 2. **Système de Visites**
    - Photos (upload, affichage, stockage S3 en région UE)
@@ -311,7 +320,7 @@ port: 5432
    - Mise en page Tailwind
 
 5. **Système de Modération**
-   - Validation manuelle des restaurants et des photos
+   - Validation manuelle des photos
    - API d'IA pour modération auto (OpenAI/Claude)
 
 6. **Cache & Performance**
@@ -332,16 +341,25 @@ port: 5432
 - Plus léger et adapté aux besoins précis du projet
 - Workflow d'activation custom (email → définir password)
 
+### Leaflet hébergé ici
+`vendor/javascript/leaflet.js` et `vendor/assets/leaflet/` (licence BSD-2-Clause jointe)
+viennent du paquet npm `leaflet` 1.9.4 (`dist/leaflet-src.esm.js`, `leaflet.css`,
+`images/`), dont l'empreinte a été vérifiée. Pour changer de version : remplacer les
+fichiers, le numéro dans `config/importmap.rb` et les empreintes de
+`test/integration/content_security_policy_test.rb`.
+
 ### Pourquoi Leaflet.js plutôt que Google Maps?
 - Open source et gratuit
 - Léger et performant
 - Google Maps API sera utilisé uniquement pour autocomplete/geocoding
 
 ### Structure de modération
-- `moderated: false` par défaut sur Restaurant et Visit
-- Seuls les contenus modérés apparaissent publiquement
+- `moderated: false` par défaut sur Restaurant et Visit (concern `Moderatable`)
+- Seuls les contenus modérés apparaissent publiquement ; l'auteur et les admins voient aussi les autres
+- Une visite n'est publique que si son restaurant l'est ; on n'ajoute de visite qu'à un restaurant qu'on peut voir et qui n'est pas refusé
 - Évite spam et contenu inapproprié
-- Les visites sont validées ou refusées à la main sur `/admin/visits`. La décision
+- Les visites et les restaurants sont validés ou refusés à la main sur `/admin/visits` et
+  `/admin/restaurants`. La décision
   porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
   l'admin doit la relire
 - Pour un compte ordinaire, les pages d'administration répondent 404
@@ -403,7 +421,7 @@ lancer `bin/jobs` dans un processus à part.
   l'application doit toujours être derrière le proxy TLS de Hatchbox.
 - Seul le domaine `APP_HOST` (sans `https://` ni port) est servi ; sans lui, tout répond
   403 sauf `/up`.
-- La CSP (`config/initializers/content_security_policy.rb`) autorise Leaflet, les tuiles
+- La CSP (`config/initializers/content_security_policy.rb`) autorise les tuiles
   OpenStreetMap et, si `GOOGLE_MAPS_API_KEY` est définie, Google Places. En cas de page
   cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la console du navigateur.
   Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.

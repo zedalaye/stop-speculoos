@@ -47,7 +47,7 @@ class VisitsController < ApplicationController
   private
 
   def set_restaurant
-    @restaurant = Restaurant.find(params[:restaurant_id])
+    @restaurant = Restaurant.visible_to(current_user).open_to_visits.find(params[:restaurant_id])
   end
 
   # Seul l'auteur modifie ou supprime sa visite ; pour les autres, 404.

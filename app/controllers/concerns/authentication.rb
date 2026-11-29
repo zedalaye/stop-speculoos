@@ -12,14 +12,10 @@ module Authentication
   private
 
   def set_current_user
-    return unless session[:user_id]
+    return unless session[:user_session]
 
-    user = User.activated.find_by(id: session[:user_id])
-    if user && user.session_key == session[:session_key]
-      @current_user = user
-    else
-      reset_session
-    end
+    @current_user = UserSession.resume(session[:user_session])&.user
+    reset_session unless @current_user
   end
 
   def current_user
@@ -55,12 +51,13 @@ module Authentication
   def sign_in(user)
     @after_sign_in_path = session[:return_to]
     reset_session
-    session[:user_id] = user.id
-    session[:session_key] = user.session_key
+    session[:user_session] = UserSession.start(user)
     @current_user = user
   end
 
+  # La connexion est supprimée en base : un cookie copié avant ne vaut plus rien.
   def sign_out
+    UserSession.stop(session[:user_session])
     reset_session
     @current_user = nil
   end

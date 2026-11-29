@@ -88,10 +88,76 @@ class UserTest < ActiveSupport::TestCase
     assert_nil User.find_by_token_for(:password_reset, token)
   end
 
-  test "session_key change avec le mot de passe" do
+  test "le mot de passe fait au plus 72 octets" do
+    assert valid_user(password: "a" * 72).valid?
+    [ "a" * 73, "é" * 37 ].each do |password|
+      user = valid_user(password: password)
+      assert_not user.valid?
+      assert_equal [ "Mot de passe est trop long (maximum 72 octets, soit 72 caractères sans accent)" ], user.errors.full_messages
+    end
+  end
+
+  test "un mot de passe ne passe pas avec des caractères en trop" do
+    user = valid_user(password: "a" * 72, activated_at: Time.current)
+    user.save!
+    assert_equal user, User.authenticate_activated(email: user.email, password: "a" * 72)
+    assert_nil User.authenticate_activated(email: user.email, password: "a" * 73)
+  end
+
+  test "pseudos acceptés, accents français compris" do
+    [ "andré", "Léa-Marie", "noël", "françois", "cœur", "d'artagnan", "jean paul", "max_2000", "j.r.r", "ünal", "strauß", "łukasz", "île" ].each do |username|
+      user = valid_user(username: username)
+      assert user.valid?, "#{username} : #{user.errors.full_messages.to_sentence}"
+    end
+  end
+
+  test "pseudos refusés : autres alphabets, caractères invisibles, signes" do
+    [ "аlice2", "bоb", "ΑΒΓ", "日本語", "bo\u200Bbby", "bo\u202Ebby", "a\u0336bc", "bob\u00ADby", "ılker", "bobby!", "<b>bob</b>", "bob@x", "bob  ..", "-bob", "bob.", "bo\nbby", "😀😀😀" ].each do |username|
+      user = valid_user(username: username)
+      assert_not user.valid?, username.inspect
+      assert user.errors.of_kind?(:username, :unacceptable), username.inspect
+    end
+  end
+
+  test "les variantes Unicode d'un pseudo sont le même pseudo" do
+    assert_equal "andré", valid_user(username: "Andre\u0301").username
+    assert_equal "alice", valid_user(username: "ＡＬＩＣＥ").username
+    assert_equal "d'artagnan", valid_user(username: "D’Artagnan").username
+    assert valid_user(username: "ＡＬＩＣＥ").tap(&:valid?).errors.of_kind?(:username, :taken)
+  end
+
+  test "pseudos trop ressemblants à un pseudo existant" do
+    valid_user(email: "noel@example.com", username: "Noël 10").save!
+    %w[a1ice alicé al.ice a-l-i-c-e ali_ce b0b noel1o noël-lo].each do |username|
+      user = valid_user(username: username)
+      assert_not user.valid?, username
+      assert_equal [ "Pseudo ressemble trop à un pseudo existant" ], user.errors.full_messages
+    end
+    %w[alicia bobby noël malice].each { |username| assert valid_user(username: username).valid?, username }
+  end
+
+  test "un compte garde son pseudo, et un ancien pseudo ne bloque pas le compte" do
     alice = users(:alice)
-    assert_changes(-> { alice.session_key }) { alice.update!(password: "tout-nouveau") }
-    assert_nil users(:carole).session_key
+    assert alice.update(username: "Alicé")
+    assert_equal "alice", alice.username_skeleton
+
+    alice.update_columns(username: "old!name", username_skeleton: nil)
+    assert alice.reload.update(password: "tout-nouveau")
+  end
+
+  test "la base refuse aussi deux pseudos de même squelette" do
+    assert_raises(ActiveRecord::RecordNotUnique) do
+      valid_user(username: "a1ice").save!(validate: false)
+    end
+  end
+
+  test "changer de mot de passe ferme les connexions du compte, et d'elles seules" do
+    tokens = [ users(:alice), users(:alice), users(:bob) ].map { |user| UserSession.start(user) }
+    users(:alice).update!(username: "alice2")
+    assert tokens.all? { |token| UserSession.resume(token) }
+
+    users(:alice).update!(password: "tout-nouveau")
+    assert_equal [ nil, nil, users(:bob) ], tokens.map { |token| UserSession.resume(token)&.user }
   end
 
   test "un compte n'est pas admin par défaut" do

@@ -4,9 +4,7 @@ class RestaurantsController < ApplicationController
   rate_limit to: 10, within: 1.hour, only: :create, by: -> { current_user.id }, with: :too_many_requests
 
   def index
-    # Pour l'instant, afficher tous les restaurants (même non modérés) pour le dev
-    # En production, on affichera uniquement les modérés
-    @restaurants = Restaurant.all.order(created_at: :desc)
+    @restaurants = Restaurant.visible_to(current_user).order(created_at: :desc)
 
     respond_to do |format|
       format.html
@@ -27,10 +25,9 @@ class RestaurantsController < ApplicationController
   end
 
   def show
-    # Comme l'index, la fiche s'affiche même si le restaurant n'est pas modéré.
-    @restaurant = Restaurant.find(params[:id])
+    @restaurant = Restaurant.visible_to(current_user).find(params[:id])
     @statistics = @restaurant.visit_statistics
-    @visits = @restaurant.visits.moderated.recent.includes(:user)
+    @visits = @restaurant.visits.moderated.visible_to(current_user).recent.includes(:user)
   end
 
   def new
@@ -38,7 +35,7 @@ class RestaurantsController < ApplicationController
   end
 
   def create
-    @restaurant = Restaurant.new(restaurant_params)
+    @restaurant = current_user.restaurants.new(restaurant_params)
 
     if @restaurant.save
       respond_to do |format|

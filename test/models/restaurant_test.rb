@@ -40,6 +40,33 @@ class RestaurantTest < ActiveSupport::TestCase
     assert_not_includes Restaurant.moderated, restaurant
   end
 
+  test "visible_to : restaurants validés pour tous, les siens pour l'auteur, tout pour un admin" do
+    pending = restaurants(:en_attente)
+    2.times do
+      assert_not_includes Restaurant.visible_to(nil), pending
+      assert_not_includes Restaurant.visible_to(users(:bob)), pending
+      assert_includes Restaurant.visible_to(users(:alice)), pending
+      assert_includes Restaurant.visible_to(users(:diane)), pending
+      pending.reject!
+    end
+    pending.approve!
+    assert_includes Restaurant.visible_to(nil), pending
+  end
+
+  test "file d'attente : ni validés ni refusés" do
+    assert_equal [ restaurants(:en_attente) ], Restaurant.pending_moderation
+    restaurants(:en_attente).reject!
+    assert_empty Restaurant.pending_moderation
+    assert_equal :rejected, restaurants(:en_attente).status
+  end
+
+  test "supprimer un compte garde ses restaurants, sans auteur" do
+    assert_no_difference -> { Restaurant.count } do
+      users(:alice).destroy
+    end
+    assert_nil restaurants(:en_attente).reload.user
+  end
+
   test "pourcentage sans speculoos calculé sur les seules visites modérées" do
     assert_equal 100, restaurants(:petit_cafe).speculoos_free_percentage
     assert_equal 0, restaurants(:brasserie).speculoos_free_percentage

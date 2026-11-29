@@ -6,5 +6,5 @@ pin "@hotwired/stimulus", to: "stimulus.min.js"
 pin "@hotwired/stimulus-loading", to: "stimulus-loading.js"
 pin_all_from "app/javascript/controllers", under: "controllers"
 
-# Leaflet for interactive maps
-pin "leaflet", to: "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/+esm"
+# Carte : vendor/javascript/leaflet.js et vendor/assets/leaflet (voir DEVELOPMENT.md)
+pin "leaflet" # @1.9.4

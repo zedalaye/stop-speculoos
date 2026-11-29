@@ -41,6 +41,10 @@ fr:
       other: "%{count} sans speculoos"
     no_visit: "Aucune visite validée pour l'instant."
     sign_in_to_add_visit: "Connectez-vous pour ajouter une visite"
+    status:
+      pending: "En attente de modération"
+      approved: "Validé"
+      rejected: "Refusé"
 
   # Visits
   visits:
@@ -56,6 +60,7 @@ fr:
     edit_visit: "Modifier ma visite"
     no_visit: "Vous n'avez pas encore ajouté de visite."
     moderation_notice: "Votre visite sera publiée, avec votre pseudo, après validation par l'équipe."
+    restaurant_not_public: "Le restaurant n'est pas publié : cette visite n'est visible que de vous et de l'équipe."
     created_successfully: "Visite enregistrée, en attente de modération"
     updated_successfully: "Visite mise à jour"
     deleted_successfully: "Visite supprimée"
@@ -69,6 +74,10 @@ fr:
   admin:
     visits:
       title: "Visites à modérer"
+      tab:
+        zero: "Visites"
+        one: "Visites (1)"
+        other: "Visites (%{count})"
       pending_count:
         zero: "Aucune visite en attente."
         one: "1 visite en attente"
@@ -80,6 +89,25 @@ fr:
       reject:
         button: "Refuser"
         done: "Visite refusée."
+    restaurants:
+      title: "Restaurants à modérer"
+      tab:
+        zero: "Restaurants"
+        one: "Restaurants (1)"
+        other: "Restaurants (%{count})"
+      pending_count:
+        zero: "Aucun restaurant en attente."
+        one: "1 restaurant en attente"
+        other: "%{count} restaurants en attente"
+      added_by: "ajouté par %{username}, le %{date}"
+      unknown_author: "auteur inconnu"
+      changed: "Ce restaurant a changé depuis l'affichage de la page : relisez-le avant de décider."
+      approve:
+        button: "Approuver"
+        done: "Restaurant approuvé."
+      reject:
+        button: "Refuser"
+        done: "Restaurant refusé."
 
   # Authentication
   auth:
@@ -110,6 +138,7 @@ fr:
     password_reset_email_sent: "Si un compte existe avec cet email, vous recevrez un lien de réinitialisation"
     password_reset_successfully: "Votre mot de passe a été modifié avec succès"
     invalid_or_expired_token: "Le lien est invalide ou a expiré"
+    javascript_required: "Cette page a besoin de JavaScript pour lire le lien reçu par email."
 
   # User mailer
   user_mailer:
@@ -199,10 +228,13 @@ fr:
               taken: "est déjà utilisé"
               too_short: "est trop court (minimum %{count} caractères)"
               too_long: "est trop long (maximum %{count} caractères)"
+              unacceptable: "ne peut contenir que des lettres latines (accents acceptés), des chiffres et, entre deux, un espace ou un des signes . _ - '"
+              too_similar: "ressemble trop à un pseudo existant"
             password:
               blank: "doit être renseigné"
               too_short: "est trop court (minimum %{count} caractères)"
               confirmation: "ne correspond pas à la confirmation"
+              too_many_bytes: "est trop long (maximum 72 octets, soit 72 caractères sans accent)"
             password_confirmation:
               confirmation: "ne correspond pas au mot de passe"
         visit:

@@ -1,4 +1,7 @@
 class Restaurant < ApplicationRecord
+  include Moderatable
+
+  belongs_to :user, optional: true # auteur ; inconnu pour les plus anciens
   has_many :visits, dependent: :destroy
   has_many :reactions, as: :reactable, dependent: :destroy
 
@@ -7,8 +10,8 @@ class Restaurant < ApplicationRecord
   validates :latitude, presence: true, numericality: { in: -90..90 }
   validates :longitude, presence: true, numericality: { in: -180..180 }
 
-  scope :moderated, -> { where(moderated: true) }
-  scope :pending_moderation, -> { where(moderated: false) }
+  # On n'ajoute pas de visite à un restaurant refusé.
+  scope :open_to_visits, -> { where(rejected_at: nil) }
 
   # Calculate the percentage of visits without speculoos
   def speculoos_free_percentage

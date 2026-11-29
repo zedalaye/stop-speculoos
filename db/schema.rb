@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_230200) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_233000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,7 +62,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_230200) do
     t.boolean "moderated", default: false, null: false
     t.string "name", null: false
     t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.datetime "rejected_at"
     t.index ["latitude", "longitude"], name: "index_restaurants_on_latitude_and_longitude"
+    t.index ["user_id"], name: "index_restaurants_on_user_id"
   end
 
   create_table "solid_cable_messages", force: :cascade do |t|
@@ -236,6 +239,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_230200) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
+  create_table "user_sessions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "token_digest", null: false
+    t.datetime "last_used_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["token_digest"], name: "index_user_sessions_on_token_digest", unique: true
+    t.index ["user_id"], name: "index_user_sessions_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.datetime "activated_at"
     t.datetime "created_at", null: false
@@ -244,8 +256,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_230200) do
     t.datetime "updated_at", null: false
     t.string "username"
     t.boolean "admin", default: false, null: false
+    t.string "username_skeleton"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["username"], name: "index_users_on_username", unique: true
+    t.index ["username_skeleton"], name: "index_users_on_username_skeleton", unique: true
   end
 
   create_table "visits", force: :cascade do |t|
@@ -265,6 +279,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_230200) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "reactions", "users"
+  add_foreign_key "restaurants", "users", on_delete: :nullify
   add_foreign_key "solid_queue_batch_executions", "solid_queue_batches", column: "batch_id", on_delete: :cascade
   add_foreign_key "solid_queue_batch_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
@@ -273,6 +288,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_230200) do
   add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "user_sessions", "users", on_delete: :cascade
   add_foreign_key "visits", "restaurants"
   add_foreign_key "visits", "users"
 end

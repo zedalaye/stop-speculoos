@@ -1,5 +1,5 @@
 <div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-  <div class="max-w-md w-full space-y-8">
+  <div class="max-w-md w-full space-y-8" data-controller="fragment-token" data-action="hashchange@window->fragment-token#read">
     <div>
       <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
         <%= t('auth.activate_account') %>
@@ -8,7 +8,10 @@
         <%= t('auth.set_password_message') %>
       </p>
     </div>
-    <%= form_with model: @user, url: activate_path(params[:token]), method: :patch, class: "mt-8 space-y-6" do |f| %>
+    <p data-fragment-token-target="missing" hidden class="text-center text-red-700" role="alert"><%= t("auth.invalid_or_expired_token") %></p>
+    <noscript><p class="text-center text-red-700"><%= t("auth.javascript_required") %></p></noscript>
+    <%= form_with model: @user, url: activate_path, method: :patch, class: "mt-8 space-y-6", data: { fragment_token_target: "form" } do |f| %>
+      <%= hidden_field_tag :token, (params[:token] if request.patch?), id: nil, autocomplete: "off", data: { fragment_token_target: "input" } %>
       <%= render "shared/error_messages", resource: @user %>
 
       <div class="rounded-md shadow-sm space-y-3">

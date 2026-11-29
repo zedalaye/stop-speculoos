@@ -10,10 +10,14 @@ Rails.application.routes.draw do
   get  "sign_up", to: "registrations#new",  as: :sign_up
   post "sign_up", to: "registrations#create"
 
-  get   "activate/:token", to: "activations#edit",   as: :activate
-  patch "activate/:token", to: "activations#update"
+  # Les jetons reçus par e-mail ne sont jamais dans le chemin ni dans la requête, donc
+  # dans aucun journal : fragment de l'adresse, puis champ du formulaire.
+  get   "activate", to: "activations#edit", as: :activate
+  patch "activate", to: "activations#update"
 
-  resources :password_resets, only: [ :new, :create, :edit, :update ], param: :token
+  resources :password_resets, only: [ :new, :create ]
+  get   "new_password", to: "password_resets#edit", as: :new_password
+  patch "new_password", to: "password_resets#update"
 
   # Main application routes
   resources :restaurants, only: [ :index, :show, :new, :create ] do
@@ -25,9 +29,9 @@ Rails.application.routes.draw do
     resources :reactions, only: [ :create, :destroy ]
   end
 
-  # Modération, réservée aux admins
+  # Modération des visites et des restaurants, réservée aux admins
   namespace :admin do
-    resources :visits, only: :index do
+    resources :visits, :restaurants, only: :index do
       member do
         patch :approve
         patch :reject

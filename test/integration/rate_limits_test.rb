@@ -12,7 +12,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
 
         post sign_in_path, params: { email: "alice@example.com", password: FIXTURE_PASSWORD }, headers: from(@ip)
         assert_response :too_many_requests
-        assert_nil session[:user_id]
+        assert_nil signed_in_user
         assert_select "[role=alert]", I18n.t("errors.too_many_requests.message")
 
         @ip = "198.51.100.2"
@@ -92,7 +92,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     token = users(:carole).generate_token_for(:activation)
     with_rate_limit_store do
       assert_limited_to(20) do |n|
-        n.even? ? get(activate_path("faux"), headers: from(@ip)) : patch(activate_path(token), params: { user: { password: "x" } }, headers: from(@ip))
+        n.even? ? get(activate_path, headers: from(@ip)) : patch(activate_path, params: { token: token, user: { password: "x" } }, headers: from(@ip))
       end
     end
     assert_not users(:carole).reload.activated?
@@ -102,7 +102,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     token = users(:alice).generate_token_for(:password_reset)
     with_rate_limit_store do
       assert_limited_to(20) do |n|
-        n.even? ? get(edit_password_reset_path("faux"), headers: from(@ip)) : patch(password_reset_path(token), params: { user: { password: "x" } }, headers: from(@ip))
+        n.even? ? get(new_password_path, headers: from(@ip)) : patch(new_password_path, params: { token: token, user: { password: "x" } }, headers: from(@ip))
       end
     end
     assert users(:alice).reload.authenticate(FIXTURE_PASSWORD)

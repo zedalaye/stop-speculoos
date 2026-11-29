@@ -207,6 +207,35 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "visite d'un restaurant en attente : seulement pour son auteur et les admins" do
+    restaurant = restaurants(:en_attente)
+    sign_in_as users(:bob)
+    get new_restaurant_visit_path(restaurant)
+    assert_response :not_found
+    assert_no_difference -> { Visit.count } do
+      post restaurant_visits_path(restaurant), params: { visit: visit_params }
+    end
+    assert_response :not_found
+    delete sign_out_path
+
+    sign_in_as users(:alice)
+    assert_difference -> { restaurant.visits.count } do
+      post restaurant_visits_path(restaurant), params: { visit: visit_params }
+    end
+  end
+
+  test "pas de nouvelle visite dans un restaurant refusé, même pour son auteur" do
+    restaurant = restaurants(:en_attente)
+    restaurant.reject!
+    sign_in_as users(:alice)
+    assert_no_difference -> { Visit.count } do
+      post restaurant_visits_path(restaurant), params: { visit: visit_params }
+    end
+    assert_response :not_found
+    get restaurant_path(restaurant)
+    assert_select "a[href=?]", new_restaurant_visit_path(restaurant), count: 0
+  end
+
   test "création limitée à 10 par heure et par personne" do
     with_rate_limit_store do
       freeze_time do

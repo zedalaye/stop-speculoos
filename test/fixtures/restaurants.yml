@@ -31,4 +31,13 @@ nouveau:
   address: 4 quai des Chartrons, 33000 Bordeaux
   latitude: 44.852
   longitude: -0.571
+  moderated: true
+
+# Proposé par Alice, pas encore validé : masqué au public.
+en_attente:
+  name: Le Pas Encore
+  address: 5 rue des Arts, 31000 Toulouse
+  latitude: 43.604
+  longitude: 1.444
   moderated: false
+  user: alice

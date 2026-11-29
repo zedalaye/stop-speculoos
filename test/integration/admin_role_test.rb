@@ -13,16 +13,16 @@ class AdminRoleTest < ActionDispatch::IntegrationTest
 
   test "l'activation ignore admin" do
     carole = users(:carole)
-    patch activate_path(carole.generate_token_for(:activation)),
-      params: { user: { username: "carole", password: "assez-long", password_confirmation: "assez-long", admin: true } }
+    patch activate_path,
+      params: { token: carole.generate_token_for(:activation), user: { username: "carole", password: "assez-long", password_confirmation: "assez-long", admin: true } }
     assert carole.reload.activated?
     assert_not carole.admin?
   end
 
   test "la réinitialisation du mot de passe ignore admin" do
     alice = users(:alice)
-    patch password_reset_path(alice.generate_token_for(:password_reset)),
-      params: { user: { password: "tout-nouveau", password_confirmation: "tout-nouveau", admin: true } }
+    patch new_password_path,
+      params: { token: alice.generate_token_for(:password_reset), user: { password: "tout-nouveau", password_confirmation: "tout-nouveau", admin: true } }
     assert alice.reload.authenticate("tout-nouveau")
     assert_not alice.admin?
   end

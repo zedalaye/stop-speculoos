@@ -1,4 +1,6 @@
 class Visit < ApplicationRecord
+  include Moderatable
+
   belongs_to :user
   belongs_to :restaurant
   has_many :reactions, as: :reactable, dependent: :destroy
@@ -21,41 +23,11 @@ class Visit < ApplicationRecord
 
   validate :acceptable_photos
 
-  scope :moderated, -> { where(moderated: true) }
-  scope :pending_moderation, -> { where(moderated: false, rejected_at: nil) }
   scope :recent, -> { order(created_at: :desc) }
 
-  # Une visite non validée n'est visible que de son auteur et des admins.
-  scope :visible_to, ->(user) {
-    if user.nil?
-      moderated
-    elsif user.admin?
-      all
-    else
-      moderated.or(where(user: user))
-    end
-  }
-
-  def status
-    if moderated?
-      :approved
-    elsif rejected?
-      :rejected
-    else
-      :pending
-    end
-  end
-
-  def rejected?
-    rejected_at.present?
-  end
-
-  def approve!
-    update!(moderated: true, rejected_at: nil)
-  end
-
-  def reject!
-    update!(moderated: false, rejected_at: Time.current)
+  # Une visite validée n'est publique que si son restaurant l'est aussi.
+  def self.published
+    moderated.where(restaurant_id: Restaurant.published.select(:id))
   end
 
   # Modification par l'auteur : tout changement renvoie la visite en modération.
@@ -66,11 +38,6 @@ class Visit < ApplicationRecord
       assign_attributes(moderated: false, rejected_at: nil) if changed? || attachment_changes.any?
       save
     end
-  end
-
-  # Identifie le contenu relu par un admin (change à chaque modification).
-  def review_version
-    updated_at.utc.iso8601(6)
   end
 
   private

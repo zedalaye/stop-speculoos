@@ -5,7 +5,7 @@ class PasswordResetsController < ApplicationController
   rate_limit name: "email", to: 3, within: 1.hour, only: :create, by: -> { email_fingerprint(params[:email]) }, with: :too_many_requests
   rate_limit name: "token", to: 20, within: 10.minutes, only: [ :edit, :update ], by: :client_network, with: :too_many_requests
 
-  before_action :set_user_from_token, only: [ :edit, :update ]
+  before_action :set_user_from_token, only: :update
 
   def new
   end
@@ -13,12 +13,13 @@ class PasswordResetsController < ApplicationController
   def create
     # La requête ne consulte pas les comptes : même réponse dans tous les cas.
     email = text_param(params[:email])
-    PasswordResetJob.perform_later(email) if User.well_formed_email?(email)
+    PasswordResetJob.request(email) if User.well_formed_email?(email)
 
     redirect_to root_path, notice: I18n.t("auth.password_reset_email_sent")
   end
 
   def edit
+    @user = User.new
   end
 
   def update
@@ -34,7 +35,7 @@ class PasswordResetsController < ApplicationController
   private
 
   def set_user_from_token
-    @user = User.find_by_token_for(:password_reset, params[:token])
+    @user = User.find_by_token_for(:password_reset, text_param(params[:token]))
 
     unless @user
       redirect_to root_path, alert: I18n.t("auth.invalid_or_expired_token")

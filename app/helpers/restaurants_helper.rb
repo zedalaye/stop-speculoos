@@ -1,2 +1,12 @@
 module RestaurantsHelper
+  def openstreetmap_url(restaurant)
+    position = { mlat: restaurant.latitude, mlon: restaurant.longitude }
+    "https://www.openstreetmap.org/?#{position.to_query}#map=18/#{restaurant.latitude}/#{restaurant.longitude}"
+  end
+
+  # Nom du restaurant d'une visite, avec un lien si la personne peut voir la fiche.
+  def visit_restaurant_link(visit)
+    visible = Restaurant.visible_to(current_user).exists?(visit.restaurant_id)
+    link_to_if visible, visit.restaurant.name, visit.restaurant, class: "hover:text-indigo-600"
+  end
 end
