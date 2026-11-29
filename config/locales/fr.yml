@@ -77,6 +77,7 @@ fr:
     address: "Adresse"
     search_placeholder: "Commence à taper le nom ou l'adresse..."
     search: "Chercher une adresse"
+    javascript_required: "Cette page a besoin de JavaScript pour chercher une adresse."
     search_notice: "En cliquant, ton navigateur contacte Google."
     search_help: "L'adresse se choisit dans les suggestions de Google."
     search_unavailable: "La recherche de Google ne répond pas. Réessaie plus tard."

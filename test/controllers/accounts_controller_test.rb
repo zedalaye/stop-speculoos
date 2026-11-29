@@ -38,22 +38,57 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "suspendu au milieu de la requête : introuvable, rien ne change" do
-    { "/account/password" => :patch, "/account/deletion" => :delete }.each do |path, method|
-      sign_in_as users(:alice)
-      suspended = users(:alice).user_sessions
-      # Suspendu après la vérification de la connexion.
-      with_method(User, :password?, ->(_) { true }) do
-        with_method(UserSession, :mark_as_used, -> { User.find(user_id).suspend! }) do
-          send(method, path, params: ACTIONS.find { |_, action_path| action_path == path }.last)
-        end
-      end
-      assert_response :not_found, path
-      assert users(:alice).reload.authenticate(FIXTURE_PASSWORD)
-      assert_empty suspended.reload
+  # Ce que fait une autre requête juste après la vérification de la connexion.
+  test "suspendu au milieu de la requête : rien ne change" do
+    sign_in_as users(:alice)
+    meanwhile(-> { User.find(user_id).suspend! }) { delete_account }
+    assert_response :not_found
+    assert_equal 0, users(:alice).user_sessions.count
+
+    [ -> { change_password }, -> { delete account_other_sessions_path } ].each do |action|
       users(:alice).unsuspend!
       reset!
+      sign_in_as users(:alice)
+      meanwhile(-> { User.find(user_id).suspend! }, &action)
+      assert_back_to_sign_in
+      assert_equal 0, users(:alice).user_sessions.count
     end
+    assert users(:alice).reload.authenticate(FIXTURE_PASSWORD)
+  end
+
+  test "connexion fermée au milieu de la requête : rien ne change, retour à la connexion" do
+    [ -> { change_password }, -> { delete account_other_sessions_path } ].each do |action|
+      reset!
+      sign_in_as users(:alice)
+      other = UserSession.start(users(:alice))
+      meanwhile(-> { UserSession.where(id: id).delete_all }, &action)
+      assert_back_to_sign_in
+      assert UserSession.resume(other), "l'autre connexion reste"
+      assert users(:alice).reload.authenticate(FIXTURE_PASSWORD)
+      users(:alice).user_sessions.delete_all
+    end
+  end
+
+  test "supprimé au milieu de la requête : introuvable" do
+    [ -> { change_password }, -> { delete account_other_sessions_path }, -> { delete_account } ].each_with_index do |action, n|
+      user = member("stop", "fugace#{n}")
+      reset!
+      sign_in_as user
+      meanwhile(-> { User.find(user_id).delete_account! }, &action)
+      assert_response :not_found
+      assert_not User.exists?(user.id)
+    end
+  end
+
+  test "si la nouvelle connexion ne peut pas s'ouvrir, rien ne change" do
+    sign_in_as users(:alice)
+    other = UserSession.start(users(:alice))
+    with_method(UserSession.singleton_class, :start, ->(_) { raise ActiveRecord::StatementInvalid, "panne" }) do
+      assert_nothing_changed(users(:alice)) do
+        [ -> { change_password }, -> { delete account_other_sessions_path } ].each { |action| assert_raises(ActiveRecord::StatementInvalid, &action) }
+      end
+    end
+    assert UserSession.resume(other)
   end
 
   test "sans jeton CSRF, aucune action" do
@@ -305,6 +340,16 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
 
   def delete_account(password = FIXTURE_PASSWORD, headers: {})
     delete account_deletion_path, params: { user: { password_challenge: password } }, headers: headers
+  end
+
+  def meanwhile(event, &)
+    with_method(UserSession, :mark_as_used, event, &)
+  end
+
+  def assert_back_to_sign_in
+    assert_redirected_to sign_in_path
+    assert_equal I18n.t("auth.please_sign_in"), flash[:alert]
+    assert_nil session[:user_session]
   end
 
   def from(number)

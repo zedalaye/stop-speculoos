@@ -64,7 +64,14 @@ namespace :admin do
     abort "Usage : bin/rails \"#{task.name}[adresse@exemple.fr]\"" if args[:email].blank?
 
     user = User.find_by(email: args[:email]) || abort("Aucun compte avec cette adresse.")
-    user.delete_account!(suspended_too: true)
+    puts "Compte : #{user.username || "sans pseudo"}, #{user.visits.count} visite(s). Suppression définitive."
+    print "Retape son adresse pour confirmer : "
+    abort "Ce n'est pas la même adresse : rien n'est supprimé." unless User.normalize_value_for(:email, $stdin.gets.to_s) == user.email
+
+    User.transaction do
+      ModerationAction.record!("delete_account", user)
+      user.delete_account!
+    end
     puts "Compte supprimé."
   rescue User::LastAdminError
     abort "C'est le dernier admin : nommes-en un autre avant de supprimer ce compte."

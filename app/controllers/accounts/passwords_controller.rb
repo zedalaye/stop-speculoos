@@ -9,9 +9,10 @@ module Accounts
     limit_password_attempts only: :update
 
     def update
-      if current_user.change_password(**password_params)
+      fields = password_params
+
+      if keep_only_this_session { current_user.change_password(**fields) }
         clear_password_limits(current_user)
-        keep_only_this_session
         redirect_to account_path, status: :see_other, notice: t("accounts.password.changed")
       else
         render "accounts/show", status: :unprocessable_entity

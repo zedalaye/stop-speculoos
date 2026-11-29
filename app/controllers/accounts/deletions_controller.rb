@@ -11,19 +11,13 @@ module Accounts
     end
 
     def destroy
-      return refuse unless current_user.password?(text_param(params.expect(user: [ :password_challenge ])[:password_challenge]))
-
-      current_user.delete_account!
-      sign_out
-      redirect_to root_path, status: :see_other, notice: t("accounts.deletion.done")
+      if current_user.delete_account(text_param(params.expect(user: [ :password_challenge ])[:password_challenge]))
+        sign_out
+        redirect_to root_path, status: :see_other, notice: t("accounts.deletion.done")
+      else
+        render :new, status: :unprocessable_entity
+      end
     rescue User::LastAdminError
-      render :new, status: :unprocessable_entity
-    end
-
-    private
-
-    def refuse
-      current_user.refuse_current_password
       render :new, status: :unprocessable_entity
     end
   end

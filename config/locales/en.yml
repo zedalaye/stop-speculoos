@@ -76,6 +76,7 @@ en:
     address: "Address"
     search_placeholder: "Start typing the name or address..."
     search: "Search for an address"
+    javascript_required: "This page needs JavaScript to search for an address."
     search_notice: "When you click, your browser contacts Google."
     search_help: "The address is chosen from Google's suggestions."
     search_unavailable: "Google's search isn't responding. Try again later."

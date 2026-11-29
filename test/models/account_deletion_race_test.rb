@@ -53,6 +53,21 @@ class AccountDeletionRaceTest < ActiveSupport::TestCase
     assert_gone
   end
 
+  test "plusieurs visites du même restaurant, verrouillées ailleurs de la plus récente à la plus ancienne" do
+    visits = [ 3, 2, 1 ].map { |days| Visit.create!(user: @alice, restaurant: restaurants(:nouveau), created_at: days.days.ago, **rated) }
+    # Même date : l'identifiant départage.
+    visits << Visit.create!(user: @alice, restaurant: restaurants(:nouveau), created_at: visits.last.created_at, **rated)
+    locked = Queue.new
+    lock_newest_first = -> {
+      Visit.transaction do
+        visits.reverse.each { |visit| Visit.lock.find_by(id: visit.id).then { locked << true; sleep 0.3 } }
+      end
+    }
+    results = at_once(lock_newest_first, -> { locked.pop; User.find(@alice.id).delete_account! })
+    assert results.none?(Exception), results.inspect
+    assert_gone
+  end
+
   test "pendant une réaction, un signalement, un restaurant ajouté, une connexion" do
     photo = add_photo_record(visits(:petit_cafe_bob))
     both_orders(

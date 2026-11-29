@@ -8,7 +8,7 @@ const GIVE_UP_AFTER = 10000 // ms
 // Choix de l'adresse dans les suggestions de Google, qui donnent aussi la position. Rien
 // n'est demandé à Google avant un clic sur « Chercher une adresse ».
 export default class extends Controller {
-  static targets = ["address", "button", "consent", "latitude", "longitude", "name", "search", "status"]
+  static targets = ["address", "button", "consent", "field", "latitude", "longitude", "name", "search", "status"]
   static values = { script: String, placeholder: String, unavailable: String }
 
   // Sans JavaScript, le bouton ne servirait à rien : il reste caché.
@@ -31,6 +31,7 @@ export default class extends Controller {
     if (loaded) {
       this.searchTarget.focus() // le bouton va disparaître
       this.consentTarget.hidden = true
+      this.fieldTarget.hidden = false
       await this.createAutocompleteElement()
       this.autocompleteElement.focus()
     } else {

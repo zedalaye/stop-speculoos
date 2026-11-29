@@ -47,7 +47,7 @@ class AccountDeletionTest < ActiveSupport::TestCase
   test "le journal garde des identifiants, ni pseudo ni adresse" do
     ModerationAction.record!("approve", visits(:petit_cafe_alice), admin: users(:diane))
     ModerationAction.record!("suspend", users(:alice))
-    assert_no_changes(-> { ModerationAction.order(:id).map(&:attributes) }) { users(:alice).delete_account!(suspended_too: true) }
+    assert_no_changes(-> { ModerationAction.order(:id).map(&:attributes) }) { users(:alice).delete_account! }
     assert_equal %w[action admin_id created_at id subject_id subject_type], ModerationAction.column_names.sort
     assert_equal [ nil, nil ], ModerationAction.order(:id).map(&:subject)
     ModerationAction.all.each { |action| assert_no_match(/alice|example\.com/, action.attributes.to_s) }
@@ -86,13 +86,13 @@ class AccountDeletionTest < ActiveSupport::TestCase
     assert_empty ActiveStorage::VariantRecord.all
   end
 
-  test "dernier admin ou compte suspendu : refusé, sauf à la demande pour le compte suspendu" do
+  test "dernier admin ou compte suspendu : refusé, sauf par l'équipe pour le compte suspendu" do
     assert users(:diane).last_admin?
     assert_raises(User::LastAdminError) { users(:diane).delete_account! }
     users(:alice).suspend!
-    assert_raises(ActiveRecord::RecordNotFound) { users(:alice).delete_account! }
+    assert_raises(ActiveRecord::RecordNotFound) { users(:alice).delete_account(FIXTURE_PASSWORD) }
     assert User.exists?(users(:alice).id)
-    users(:alice).delete_account!(suspended_too: true)
+    users(:alice).delete_account!
     assert_not User.exists?(users(:alice).id)
 
     users(:bob).update!(admin: true)
@@ -101,11 +101,29 @@ class AccountDeletionTest < ActiveSupport::TestCase
     assert users(:bob).last_admin?
   end
 
+  test "mot de passe changé après la première vérification : rien n'est supprimé" do
+    alice = User.find(users(:alice).id)
+    alice.define_singleton_method(:lock_after_admins) do
+      User.find(id).update!(password: "tout-nouveau")
+      super()
+    end
+    assert_no_difference([ "User.count", "Visit.count", "Reaction.count" ]) { assert_equal false, alice.delete_account(FIXTURE_PASSWORD) }
+    assert alice.errors.include?(:password_challenge)
+    assert alice.delete_account("tout-nouveau")
+    assert_not User.exists?(alice.id)
+  end
+
+  test "mauvais mot de passe : aucun verrou n'est pris" do
+    alice = users(:alice)
+    alice.define_singleton_method(:lock_after_admins) { raise "verrouillé" }
+    assert_equal false, alice.delete_account("mauvais")
+  end
+
   test "compte déjà supprimé : introuvable, pour tout ce qu'une requête en cours ferait encore" do
     alice, photo = User.find(users(:alice).id), add_photo_record(visits(:petit_cafe_bob))
     User.find(alice.id).delete_account!
     [
-      -> { alice.delete_account! }, -> { alice.change_password(current: FIXTURE_PASSWORD, password: "tout-nouveau", password_confirmation: "tout-nouveau") },
+      -> { alice.delete_account! }, -> { alice.delete_account(FIXTURE_PASSWORD) }, -> { alice.change_password(current: FIXTURE_PASSWORD, password: "tout-nouveau", password_confirmation: "tout-nouveau") },
       -> { alice.choose_team("love") }, -> { UserSession.start(alice) }, -> { Reaction.set(visits(:petit_cafe_bob), alice, "👍") },
       -> { PhotoReport.report(photo, alice) }, -> { alice.restaurants.new(name: "Encore", address: "Ici", latitude: 1, longitude: 1).submit }
     ].each_with_index do |action, n|

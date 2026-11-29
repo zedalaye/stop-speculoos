@@ -30,6 +30,11 @@ class UserSession < ApplicationRecord
       session&.tap(&:mark_as_used)
     end
 
+    # Connexion encore ouverte, relue et verrouillée en base.
+    def open?(token, user)
+      active.where(user: user, token_digest: digest(token)).lock.ids.any?
+    end
+
     def stop(token)
       where(token_digest: digest(token)).delete_all if token.is_a?(String)
     end

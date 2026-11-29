@@ -52,6 +52,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       sign_in_as users(:alice)
       assert_without_google(new_restaurant_path)
       assert_select "main button[type=button]", count: 0
+      assert_select "[hidden] input[name='restaurant[address]']"
       assert_select "#address-help", "L'adresse se choisit dans les suggestions de Google."
     end
   end
@@ -64,7 +65,8 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
         get new_restaurant_path, headers: { "Accept-Language" => locale }
         assert_select "[hidden] button[type=button][aria-describedby=google-notice][data-action='places-autocomplete#search']", button
         assert_select "#google-notice", notice
-        assert_select "input[type=text][name='restaurant[address]'][aria-describedby=address-help]"
+        assert_select "[hidden] > input[type=text][name='restaurant[address]'][aria-describedby=address-help]"
+        assert_select "noscript", /JavaScript/
         assert_select "#address-help", help
         assert_no_match(/translation[ _]missing/i, response.body)
       end
@@ -81,7 +83,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       end
       assert_response :unprocessable_entity
       assert_select "input[name='restaurant[name]'][value=?]", "Chez Léa"
-      assert_select "input[name='restaurant[address]'][value=?]", "1 rue du Test"
+      assert_select ":not([hidden]) > input[name='restaurant[address]'][value=?]", "1 rue du Test"
       assert_select "#address-help", "L'adresse se choisit dans les suggestions de Google."
     end
   end
@@ -109,6 +111,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
   test "avant le clic, rien n'est demandé à Google" do
     run_controller <<~JS
       controller.connect()
+      if (!controller.fieldTarget.hidden) throw new Error("champ montré")
       if (controller.consentTarget.hidden) throw new Error("bouton resté caché")
       if (elements.length || timers || replaced) throw new Error("chargé sans clic")
     JS
@@ -127,7 +130,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       const { src, nonce } = appended[0]
       if (appended.length !== 1 || src !== "https://google.test/script" || nonce !== "nonce-de-la-page") throw new Error(JSON.stringify(appended))
       if (timers < 6 || !replaced) throw new Error("champ non remplacé")
-      if (!controller.consentTarget.hidden || focused.at(-1) !== "gmp-place-autocomplete") throw new Error("focus perdu")
+      if (!controller.consentTarget.hidden || controller.fieldTarget.hidden || focused.at(-1) !== "gmp-place-autocomplete") throw new Error("focus perdu")
       const hidden = elements.find((element) => element.type === "hidden")
       if (hidden?.name !== "restaurant[address]" || hidden.value !== "1 rue du Test") throw new Error("adresse perdue")
     JS
@@ -228,6 +231,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
         element = { isConnected: true }
         addressTarget = { value: "1 rue du Test", className: "field", replaceWith() { replaced = true } }
         consentTarget = { hidden: true }
+        fieldTarget = { hidden: true }
         hasConsentTarget = true
         buttonTarget = fake("bouton")
         searchTarget = fake("recherche")

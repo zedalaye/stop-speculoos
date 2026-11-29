@@ -129,15 +129,19 @@ réservées au compte connecté, sans identifiant dans l'adresse.
   que soit leur état, et les signalements de photos des autres aussi, sans auteur ; ceux de ses
   propres photos partent avec elles. Les fichiers sont supprimés ensuite par `PurgePhotoJob`,
   qui réessaie si le stockage est en panne. Les notes sont calculées à l'affichage. Le dernier
-  admin ne peut pas partir. Le journal de modération ne change pas : des identifiants, ni pseudo
-  ni adresse. L'adresse et le pseudo redeviennent libres.
+  admin ne peut pas partir. Le journal de modération garde des identifiants, ni pseudo ni
+  adresse ; seule la tâche `admin:delete_account` y ajoute une ligne. L'adresse et le pseudo redeviennent libres.
 - *Verrous*, dans cet ordre partout : les admins (suspension, suppression d'un compte), le compte,
-  la visite, ses photos. Une requête en cours qui ne trouve plus le compte répond 404
+  ses connexions ou ses visites, les photos d'une visite. Plusieurs visites d'un compte se
+  verrouillent de la plus récente à la plus ancienne (`created_at`, puis `id`), comme pour en
+  remplacer (`Visit#replace_older_visits`). Le mot de passe et la connexion courante sont
+  revérifiés sous verrou ; une connexion fermée entre-temps renvoie à la page de connexion. Une requête en cours qui ne trouve plus le compte répond 404
   (`RecordNotFound`), clé étrangère comprise.
 - *Compte suspendu* : il ne se connecte plus, la page de connexion donne à tout le monde l'adresse
-  contact@k-fe.fr (`ApplicationHelper::CONTACT_EMAIL`). Vérifier que la demande vient de
-  l'adresse du compte, puis `bin/rails "admin:delete_account[adresse@exemple.fr]"`. Son adresse
-  pourra alors se réinscrire.
+  contact@k-fe.fr (`ApplicationHelper::CONTACT_EMAIL`). Ne pas se fier à l'expéditeur d'une
+  demande, qui s'imite : écrire soi-même à l'adresse du compte et attendre sa réponse. Puis, sur
+  le serveur, `bin/rails "admin:delete_account[adresse@exemple.fr]"`, qui montre le compte et fait
+  retaper l'adresse. L'adresse supprimée pourra se réinscrire.
 
 ### Restaurant
 ```ruby
@@ -527,7 +531,7 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   (`Visit::MAX_RESUBMISSIONS`, remis à zéro par une validation). Vérifié par `submit` et `revise`,
   le compte verrouillé. Modifier un contenu déjà en attente reste possible.
 - La file va à tour de rôle entre les auteurs (`in_turn`)
-- Chaque décision (validation, refus, photo gardée ou retirée, tâches `admin:*` sauf `admin:delete_account`) ajoute une ligne à
+- Chaque décision (validation, refus, photo gardée ou retirée, tâches `admin:*`) ajoute une ligne à
   `moderation_actions` (`ModerationAction`), dans la même transaction : admin, action, type et
   identifiant de l'objet, date. Pour une photo, l'objet est sa visite ; pour une tâche, l'admin
   est vide. Pas de clé étrangère, donc le journal reste si l'objet ou l'admin est supprimé. Purge

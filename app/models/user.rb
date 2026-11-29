@@ -120,19 +120,23 @@ class User < ApplicationRecord
     end
   end
 
-  # Supprime le compte, ses visites et leurs photos, ses réactions et ses connexions, ou rien.
-  # Les restaurants ajoutés et les signalements restent, sans auteur ; les fichiers des photos
-  # sont supprimés ensuite, par PurgePhotoJob. Un compte suspendu le demande à l'équipe
-  # (suspended_too). Les admins étant verrouillés, une seule suppression à la fois : deux
-  # comptes qui ont réagi l'un à l'autre ne se bloquent pas.
-  def delete_account!(suspended_too: false)
+  # Suppression demandée par le compte, qui redonne son mot de passe ; faux s'il n'est pas bon.
+  # Vérifié d'abord sans rien verrouiller, puis sous verrou : il a pu changer entre-temps.
+  def delete_account(password)
+    return refuse_current_password unless password?(password)
+
     transaction do
       admins = lock_after_admins
-      raise ActiveRecord::RecordNotFound if suspended? && !suspended_too
-      raise LastAdminError if admins == [ id ]
+      raise ActiveRecord::RecordNotFound if suspended? # à l'instant
+      next refuse_current_password unless password?(password)
 
-      destroy!
+      destroy_account(admins)
     end
+  end
+
+  # Suppression par l'équipe, à la demande de la personne : même un compte suspendu.
+  def delete_account!
+    transaction { destroy_account(lock_after_admins) }
   end
 
   def last_admin?
@@ -193,6 +197,18 @@ class User < ApplicationRecord
   # Verrouille les admins, toujours dans le même ordre, puis ce compte. Identifiants des admins.
   def lock_after_admins
     User.active.where(admin: true).order(:id).lock.ids.tap { lock! }
+  end
+
+  # Supprime le compte, ses visites et leurs photos, ses réactions et ses connexions, ou rien.
+  # Les restaurants ajoutés et les signalements restent, sans auteur ; les fichiers des photos
+  # sont supprimés ensuite, par PurgePhotoJob. Les admins étant verrouillés, une seule
+  # suppression à la fois : deux comptes qui ont réagi l'un à l'autre ne se bloquent pas. Les
+  # visites le sont de la plus récente à la plus ancienne, comme par Visit#replace_older_visits.
+  def destroy_account(admins)
+    raise LastAdminError if admins == [ id ]
+
+    visits.order(created_at: :desc, id: :desc).lock.ids
+    destroy!
   end
 
   def username_characters
