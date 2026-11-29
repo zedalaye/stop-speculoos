@@ -275,7 +275,7 @@ purgées chaque jour (`Reaction.orphaned`).
 # Pas nécessaire en développement (letter_opener_web capture les e-mails) :
 # RESEND_API_KEY, MAILER_FROM et APP_HOST ne servent qu'en production.
 
-# Nécessaire quand l'intégration Google Places sera faite
+# Complétion d'adresse du formulaire d'ajout (Google Places)
 GOOGLE_MAPS_API_KEY=your_google_maps_api_key
 ```
 
@@ -370,11 +370,10 @@ port: 5432
    - Vue index avec carte interactive Leaflet.js
    - Avantage en texte dans la carte et la liste
    - API JSON pour chargement dynamique des restaurants
-   - Modal de création de restaurant avec Turbo Frame
+   - Page d'ajout de restaurant
    - Intégration Google Places API (nouvelle API avec `gmp-place-autocomplete`)
    - Autocomplete d'adresse avec remplissage automatique des coordonnées
-   - Stimulus controllers: `map`, `modal`, `places-autocomplete`, `flash`
-   - Mise à jour en temps réel de la carte et liste via Turbo Streams
+   - Stimulus controllers: `map`, `places-autocomplete`, `flash`
    - Traductions FR/EN pour les formulaires et validations
 
 7. **Visites, photos et modération**
@@ -499,7 +498,7 @@ MAILER_FROM="Un p’tit café ? <bonjour@mail.votre-domaine>"
 # Domaine de l'application (seul domaine servi)
 APP_HOST=votre-domaine
 
-# Google Maps (quand implémenté)
+# Complétion d'adresse (Google Places)
 GOOGLE_MAPS_API_KEY=your_actual_google_api_key
 
 # Base de données, fournie par Hatchbox quand on lui en associe une
@@ -537,8 +536,10 @@ lancer `bin/jobs` dans un processus à part.
 - Seul le domaine `APP_HOST` (sans `https://` ni port) est servi ; sans lui, tout répond
   403 sauf `/up`.
 - La CSP (`config/initializers/content_security_policy.rb`) autorise les tuiles
-  OpenStreetMap et, si `GOOGLE_MAPS_API_KEY` est définie, Google Places. En cas de page
-  cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la console du navigateur.
+  OpenStreetMap. Google Places (`GOOGLE_MAPS_API_KEY`) n'est chargé et autorisé que sur le
+  formulaire d'ajout de restaurant (`GooglePlaces`), page qui se charge et se quitte sans
+  Turbo. En cas de page cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la
+  console du navigateur.
   Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
 
 ### Photos
@@ -646,7 +647,8 @@ mise exec -- bin/rails db:test:prepare test
 app/
 ├── controllers/
 │   ├── concerns/
-│   │   └── authentication.rb
+│   │   ├── authentication.rb
+│   │   └── google_places.rb (script et CSP de Google Places)
 │   ├── admin/
 │   │   └── visits_controller.rb (file de modération)
 │   ├── activations_controller.rb
@@ -659,8 +661,7 @@ app/
 ├── javascript/
 │   └── controllers/
 │       ├── flash_controller.js (auto-dismiss flash messages)
-│       ├── map_controller.js (Leaflet.js, markers, reload on events)
-│       ├── modal_controller.js (gestion modale, ESC, backdrop)
+│       ├── map_controller.js (Leaflet.js, markers)
 │       └── places_autocomplete_controller.js (Google Places, gmp-place-autocomplete)
 ├── models/
 │   ├── user.rb (activation workflow)
@@ -683,8 +684,7 @@ app/
     ├── password_resets/
     ├── restaurants/
     │   ├── index.html.erb (carte Leaflet + liste)
-    │   ├── new.html.erb (modal Turbo Frame)
-    │   ├── create.turbo_stream.erb (mise à jour temps réel)
+    │   ├── new.html.erb (formulaire d'ajout)
     │   └── _restaurant_card.html.erb
     └── user_mailer/
 

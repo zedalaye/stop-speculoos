@@ -1,4 +1,6 @@
 class RestaurantsController < ApplicationController
+  include GooglePlaces
+
   before_action :require_authentication, only: [ :new, :create ]
 
   rate_limit to: 10, within: 1.hour, only: :create, by: -> { current_user.id }, with: :too_many_requests
@@ -34,17 +36,16 @@ class RestaurantsController < ApplicationController
 
   def new
     @restaurant = Restaurant.new
+    allow_google_places
   end
 
   def create
     @restaurant = current_user.restaurants.new(restaurant_params)
 
     if @restaurant.save
-      respond_to do |format|
-        format.html { redirect_to restaurants_path, notice: t("restaurants.created_successfully") }
-        format.turbo_stream
-      end
+      redirect_to restaurants_path, notice: t("restaurants.created_successfully")
     else
+      allow_google_places
       render :new, status: :unprocessable_entity
     end
   end

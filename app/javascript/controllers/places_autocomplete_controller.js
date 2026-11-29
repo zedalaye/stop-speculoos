@@ -1,72 +1,61 @@
 import { Controller } from "@hotwired/stimulus"
 
+const CHECK_EVERY = 100 // ms
+const GIVE_UP_AFTER = 10000 // ms
+
 // Connects to data-controller="places-autocomplete"
 export default class extends Controller {
-  static targets = ["container", "address", "latitude", "longitude", "name"]
+  static targets = ["address", "latitude", "longitude", "name"]
 
   async connect() {
-    // Wait for Google Maps API to load
-    await this.waitForGoogleMaps()
-
-    if (!google.maps.places) {
-      console.error("Google Maps Places library not loaded")
-      return
+    // Sans Google, le champ d'origine reste en place.
+    if (await this.googlePlacesLoaded() && this.element.isConnected) {
+      this.createAutocompleteElement()
     }
-
-    // Create the autocomplete element
-    this.createAutocompleteElement()
   }
 
-  async waitForGoogleMaps() {
-    // Wait for google.maps to be available
-    while (typeof google === "undefined" || !google.maps) {
-      await new Promise(resolve => setTimeout(resolve, 100))
+  // Le script arrive après la page, et la bibliothèque Places après le script.
+  async googlePlacesLoaded() {
+    for (let waited = 0; waited < GIVE_UP_AFTER; waited += CHECK_EVERY) {
+      if (window.google?.maps?.places) return true
+
+      await new Promise(resolve => setTimeout(resolve, CHECK_EVERY))
     }
+    return false
   }
 
   createAutocompleteElement() {
-    console.log("Creating autocomplete element...")
+    const address = this.addressTarget.value
 
     // Create the new PlaceAutocompleteElement
     const autocompleteElement = document.createElement("gmp-place-autocomplete")
 
-    // Set attributes
-    autocompleteElement.setAttribute("placeholder", this.addressTarget.placeholder)
+    // Après un formulaire refusé, l'adresse déjà choisie reste affichée et envoyée.
+    autocompleteElement.setAttribute("placeholder", address || this.addressTarget.placeholder)
     autocompleteElement.style.width = "100%"
 
     // Copy classes from the original input
-    const classes = this.addressTarget.className
-    autocompleteElement.className = classes
+    autocompleteElement.className = this.addressTarget.className
 
     // Replace the input with the autocomplete element
     this.addressTarget.replaceWith(autocompleteElement)
     this.autocompleteElement = autocompleteElement
+    if (address) this.setAddress(address)
 
-    console.log("Autocomplete element created:", this.autocompleteElement)
-
-    // Wait for the custom element to be defined and ready
     this.setupEventListeners()
   }
 
   async setupEventListeners() {
     // Wait for the custom element to be fully defined
-    if (typeof customElements !== 'undefined') {
-      await customElements.whenDefined('gmp-place-autocomplete')
-      console.log("gmp-place-autocomplete element is defined")
-    }
+    await customElements.whenDefined('gmp-place-autocomplete')
 
     // Add a small delay to ensure the element is fully initialized
     await new Promise(resolve => setTimeout(resolve, 100))
 
-    console.log("Setting up event listeners...")
-
     // Listen for place selection - correct event name is 'gmp-select'
     this.autocompleteElement.addEventListener("gmp-select", async ({ placePrediction }) => {
-      console.log("gmp-select event triggered!", placePrediction)
       await this.handlePlaceSelect(placePrediction)
     })
-
-    console.log("Event listeners attached")
   }
 
   async handlePlaceSelect(placePrediction) {
@@ -84,37 +73,23 @@ export default class extends Controller {
         fields: ['displayName', 'formattedAddress', 'location']
       })
 
-      console.log("Place details:", place)
-
       // Fill in the name field
       if (this.hasNameTarget && place.displayName) {
         this.nameTarget.value = place.displayName
       }
 
-      // Store address in a hidden field (since we replaced the input)
       if (place.formattedAddress) {
-        if (!this.hiddenAddressInput) {
-          this.hiddenAddressInput = document.createElement("input")
-          this.hiddenAddressInput.type = "hidden"
-          this.hiddenAddressInput.name = "restaurant[address]"
-          this.autocompleteElement.parentElement.appendChild(this.hiddenAddressInput)
-        }
-        this.hiddenAddressInput.value = place.formattedAddress
+        this.setAddress(place.formattedAddress)
       }
 
       // Get latitude and longitude
       if (place.location) {
-        const lat = place.location.lat()
-        const lng = place.location.lng()
-
-        console.log("Coordinates:", lat, lng)
-
         if (this.hasLatitudeTarget) {
-          this.latitudeTarget.value = lat
+          this.latitudeTarget.value = place.location.lat()
         }
 
         if (this.hasLongitudeTarget) {
-          this.longitudeTarget.value = lng
+          this.longitudeTarget.value = place.location.lng()
         }
       }
     } catch (error) {
@@ -122,16 +97,14 @@ export default class extends Controller {
     }
   }
 
-  handleSubmitEnd(event) {
-    // Check if the submission was successful (status code 2xx)
-    if (event.detail.success) {
-      console.log("Form submitted successfully, dispatching restaurant:created event")
-      // Dispatch custom event to reload map markers
-      window.dispatchEvent(new CustomEvent('restaurant:created'))
+  // Store address in a hidden field (since we replaced the input)
+  setAddress(address) {
+    if (!this.hiddenAddressInput) {
+      this.hiddenAddressInput = document.createElement("input")
+      this.hiddenAddressInput.type = "hidden"
+      this.hiddenAddressInput.name = "restaurant[address]"
+      this.autocompleteElement.parentElement.appendChild(this.hiddenAddressInput)
     }
-  }
-
-  disconnect() {
-    // Event listeners are cleaned up automatically when the element is removed
+    this.hiddenAddressInput.value = address
   }
 }

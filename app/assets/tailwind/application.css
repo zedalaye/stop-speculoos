@@ -45,7 +45,7 @@
 @layer components {
   .kermesse { background: var(--color-sky); color: var(--color-ink); font-family: var(--font-fete); font-weight: 500; }
 
-  :is(.kermesse main, .kermesse #modal, .site-nav) :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 7px #fff; }
+  :is(.kermesse main, .site-nav) :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 7px #fff; }
 
   .title { font-family: var(--font-title); font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; }
 

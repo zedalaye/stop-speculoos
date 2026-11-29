@@ -26,29 +26,13 @@ export default class extends Controller {
 
     // Load restaurants and add markers
     this.loadRestaurants()
-
-    // Listen for restaurant creation events to reload markers
-    this.boundReloadRestaurants = this.reloadRestaurants.bind(this)
-    window.addEventListener('restaurant:created', this.boundReloadRestaurants)
   }
 
   disconnect() {
-    // Remove event listener
-    window.removeEventListener('restaurant:created', this.boundReloadRestaurants)
-
     // Clean up the map when the controller is disconnected
     if (this.map) {
       this.map.remove()
     }
-  }
-
-  reloadRestaurants() {
-    // Clear existing markers
-    this.markers.forEach(marker => marker.remove())
-    this.markers = []
-
-    // Reload restaurants
-    this.loadRestaurants()
   }
 
   async loadRestaurants() {

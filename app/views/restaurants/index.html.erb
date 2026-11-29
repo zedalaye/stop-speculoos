@@ -49,7 +49,7 @@
     <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
       <h2 class="title text-2xl"><%= t("restaurants.title") %></h2>
       <% if user_signed_in? %>
-        <%= link_to t("restaurants.add"), new_restaurant_path, data: { turbo_frame: "modal" }, class: "btn" %>
+        <%= link_to t("restaurants.add"), new_restaurant_path, data: { turbo: false }, class: "btn" %>
       <% end %>
     </div>
 
@@ -65,7 +65,7 @@
         <h3 class="title text-xl"><%= t("restaurants.empty.title") %></h3>
         <p><%= t("restaurants.empty.message") %></p>
         <% if user_signed_in? %>
-          <%= link_to t("restaurants.add"), new_restaurant_path, data: { turbo_frame: "modal" }, class: "btn" %>
+          <%= link_to t("restaurants.add"), new_restaurant_path, data: { turbo: false }, class: "btn" %>
         <% else %>
           <%= link_to t("auth.sign_up"), sign_up_path, class: "btn" %>
         <% end %>

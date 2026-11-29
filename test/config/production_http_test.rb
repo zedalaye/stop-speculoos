@@ -60,13 +60,9 @@ class ProductionHttpTest < ActiveSupport::TestCase
     assert_includes headers["content-security-policy-report-only"], "default-src 'self'"
   end
 
-  test "Google n'est autorisé par la CSP que si sa clé est définie" do
-    csp = call_production([ "http://#{HOST}/sign_in" ]).first["headers"]["content-security-policy"]
-    assert_no_match(/google|gstatic/, csp)
-
+  test "la CSP des pages de compte n'autorise pas Google, même si sa clé est définie" do
     csp = call_production([ "http://#{HOST}/sign_in" ], "GOOGLE_MAPS_API_KEY" => "cle-factice").first["headers"]["content-security-policy"]
-    assert_match %r{script-src [^;]*https://maps\.googleapis\.com}, csp
-    assert_no_match(/(script-src|style-src) [^;]*'unsafe-/, csp, "seul style-src-elem est assoupli")
+    assert_no_match(/google|gstatic|unsafe-/, csp)
   end
 
   private

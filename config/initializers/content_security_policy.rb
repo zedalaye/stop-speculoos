@@ -2,7 +2,7 @@
 # https://guides.rubyonrails.org/security.html#content-security-policy-header
 #
 # - Leaflet est hébergé ici (vendor/) ; les tuiles viennent d'OpenStreetMap.
-# - Google Places n'est autorisé que si sa clé est définie.
+# - Google Places n'est autorisé que là où il sert (app/controllers/concerns/google_places.rb).
 # - Scripts et styles en ligne : seulement avec le nonce de la page. Pas d'attribut
 #   style="" dans les vues ni dans le HTML construit en JavaScript.
 #
@@ -10,24 +10,19 @@
 # développement (letter_opener_web). CSP_REPORT_ONLY=1 la passe en simple signalement,
 # CSP_REPORT_ONLY=0 l'applique partout.
 Rails.application.configure do
-  google = ENV["GOOGLE_MAPS_API_KEY"].present?
-
   config.content_security_policy do |policy|
     policy.default_src     :self
     policy.base_uri        :none
     policy.object_src      :none
     policy.form_action     :self
     policy.frame_ancestors :self
-    policy.frame_src       :self, *(google ? [ "https://*.google.com" ] : [])
-    policy.script_src      :self, *(google ? [ "https://maps.googleapis.com" ] : [])
+    policy.frame_src       :self
+    policy.script_src      :self
     policy.style_src       :self
-    # Google Places insère des éléments <style> sans nonce (les attributs restent bloqués).
-    policy.style_src_elem  :self, "https://fonts.googleapis.com", :unsafe_inline if google
-    policy.img_src         :self, :data, "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org",
-      *(google ? %w[https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com] : [])
-    policy.font_src        :self, *(google ? [ "https://fonts.gstatic.com" ] : [])
-    policy.connect_src     :self, *(google ? %w[https://*.googleapis.com https://*.gstatic.com https://*.google.com] : [])
-    policy.worker_src      :self, *(google ? [ :blob ] : [])
+    policy.img_src         :self, :data, "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org"
+    policy.font_src        :self
+    policy.connect_src     :self
+    policy.worker_src      :self
   end
 
   config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
