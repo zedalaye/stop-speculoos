@@ -1,0 +1,5 @@
+<section id="sessions" class="box space-y-5">
+  <h2 class="title text-2xl"><%= t("accounts.sessions.title") %></h2>
+  <p id="other-sessions"><%= t("accounts.sessions.others", count: [ current_user.user_sessions.active.count - 1, 0 ].max) %></p>
+  <%= button_to t("accounts.sessions.close"), account_other_sessions_path, method: :delete, class: "btn btn-plain" %>
+</section>

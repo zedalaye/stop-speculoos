@@ -40,12 +40,15 @@ module RequestLimits
     Digest::SHA256.hexdigest(User.normalize_value_for(:email, text_param(email)))
   end
 
-  # Oublie les essais de connexion à ce compte : partout pour les limites par adresse, et
-  # depuis ce réseau pour l'autre. Clés de rate_limit, dans SessionsController.
-  def clear_sign_in_limits(email)
+  # Oublie les essais du mot de passe d'un compte, qui vient d'en changer : à la connexion,
+  # partout pour les limites par adresse, et depuis ce réseau pour l'autre ; sur « Mon
+  # compte ». Clés de rate_limit, dans SessionsController et PasswordConfirmation.
+  def clear_password_limits(user)
+    email = user.email
     { "email-network" => email_from_site(email), "email-hour" => email_fingerprint(email), "email-day" => email_fingerprint(email) }.each do |name, by|
       cache_store.delete("rate-limit:sessions:#{name}:#{by}")
     end
+    %w[hour day].each { |name| cache_store.delete("rate-limit:account-password:#{name}:#{user.id}") }
   end
 
   # texts : clé des textes à afficher.

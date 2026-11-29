@@ -19,8 +19,17 @@ Rails.application.routes.draw do
   get   "new_password", to: "password_resets#edit", as: :new_password
   patch "new_password", to: "password_resets#update"
 
-  # Mon équipe
-  resource :team, only: [ :show, :update ]
+  # Mon compte
+  resource :account, only: :show do
+    scope module: :accounts do
+      resource :password, only: :update
+      resource :other_sessions, only: :destroy
+      resource :deletion, only: [ :new, :destroy ]
+    end
+  end
+  resource :team, only: :update
+  # Ancienne adresse de « Mon équipe » : redirection définitive (301).
+  get "team", to: redirect("/account")
 
   # Main application routes
   resources :restaurants, only: [ :index, :show, :new, :create ] do

@@ -19,12 +19,15 @@ class Reaction < ApplicationRecord
   }
 
   # Ajoute la réaction, ou remplace la précédente. Une seule instruction, sur l'index
-  # unique : deux demandes simultanées ne font ni doublon ni erreur.
+  # unique : deux demandes simultanées ne font ni doublon ni erreur. Introuvable si le compte
+  # vient d'être supprimé.
   def self.set(reactable, user, emoji)
     raise ArgumentError, "emoji non autorisé" unless ALLOWED_EMOJIS.include?(emoji)
 
     upsert({ reactable_type: reactable.class.polymorphic_name, reactable_id: reactable.id, user_id: user.id, emoji: emoji },
       unique_by: :index_reactions_on_reactable_and_user, update_only: :emoji)
+  rescue ActiveRecord::InvalidForeignKey
+    raise ActiveRecord::RecordNotFound
   end
 
   # Retire la réaction si c'est encore celle que la personne voyait.

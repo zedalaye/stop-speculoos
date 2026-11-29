@@ -29,7 +29,7 @@ class PasswordResetsController < ApplicationController
     @user.assign_attributes(password_reset_params)
 
     if @user.save(context: :password_change)
-      clear_sign_in_limits(@user.email)
+      clear_password_limits(@user)
       redirect_to sign_in_path, notice: I18n.t("auth.password_reset_successfully")
     else
       render :edit, status: :unprocessable_entity

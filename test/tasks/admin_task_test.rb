@@ -53,6 +53,19 @@ class AdminTaskTest < ActiveSupport::TestCase
     assert_aborts("admin:reset_username", "carole@example.com", /pas encore de pseudo/)
   end
 
+  test "admin:delete_account supprime un compte, même suspendu, par son adresse seulement" do
+    users(:alice).suspend!
+    assert_equal "Compte supprimé.\n", run_task("admin:delete_account", " ALICE@example.com")
+    assert_not User.exists?(users(:alice).id)
+    assert_empty Visit.where(user_id: users(:alice).id)
+    assert_empty ModerationAction.all
+
+    assert_aborts("admin:delete_account", "bob", /Aucun compte/)
+    assert_aborts("admin:delete_account", "", /Usage : .*admin:delete_account/)
+    assert_aborts("admin:delete_account", "diane@example.com", /dernier admin/)
+    assert User.exists?(users(:diane).id)
+  end
+
   test "chaque tâche qui change un compte est inscrite au journal, sans admin" do
     %w[admin:grant admin:grant admin:suspend admin:unsuspend admin:revoke admin:revoke admin:reset_username].each { |task| run_task(task, "alice@example.com") }
     assert_aborts("admin:unsuspend", "alice@example.com", /n'est pas suspendu/)

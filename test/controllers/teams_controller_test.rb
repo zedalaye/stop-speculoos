@@ -2,23 +2,27 @@ require "test_helper"
 
 class TeamsControllerTest < ActionDispatch::IntegrationTest
   test "réservé aux personnes connectées" do
-    get team_path
-    assert_redirected_to sign_in_path
     patch team_path, params: { user: { team: "love" } }
     assert_redirected_to sign_in_path
+  end
+
+  test "l'ancienne adresse de « Mon équipe » mène à « Mon compte »" do
+    get "/team"
+    assert_redirected_to account_path
+    assert_response :moved_permanently
   end
 
   test "sans équipe : le premier choix est immédiat" do
     users(:alice).update_columns(team: nil, team_chosen_at: nil)
     sign_in_as users(:alice)
-    get team_path
-    assert_select "nav a[href=?]", team_path
+    get account_path
+    assert_select "nav a[href=?]", account_path
     assert_select "#current-team", count: 0
     assert_select "form[action=?] fieldset input[type=radio][name='user[team]']:not([checked])", team_path, count: 2
 
     freeze_time do
       patch team_path, params: { user: { team: "love" } }
-      assert_redirected_to team_path
+      assert_redirected_to account_path
       assert_equal [ "love", Time.current ], users(:alice).reload.values_at(:team, :team_chosen_at)
     end
     follow_redirect!
@@ -28,7 +32,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
   test "le choix d'équipe montre le nom, le slogan et l'argument de chaque équipe" do
     users(:alice).update_columns(team: nil, team_chosen_at: nil)
     sign_in_as users(:alice)
-    get team_path
+    get account_path
     assert_select "label.team-card-stop", text: /Stop Speculoos\s+« Surprenez-moi ! »\s+Tout, sauf toujours le même biscuit\./
     assert_select "label.team-card-love", text: /Love Speculoos\s+« Touche pas à mon speculoos ! »\s+Un café sans speculoos, c'est pas pareil\./
   end
@@ -38,9 +42,9 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 9, 23, 59) do
       sign_in_as users(:alice)
       { "fr" => "Tu pourras changer d'équipe le 10/12/2026.", "en" => "You can change teams on #{I18n.l(Date.new(2026, 12, 10), format: :visit, locale: :en)}." }.each do |locale, message|
-        get team_path, headers: { "Accept-Language" => locale }
+        get account_path, headers: { "Accept-Language" => locale }
         assert_select "#team-locked", message
-        assert_select "main form", count: 0
+        assert_select "#team form", count: 0
 
         patch team_path, params: { user: { team: "love" } }, headers: { "Accept-Language" => locale }
         assert_response :unprocessable_entity
@@ -54,7 +58,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     travel_to Time.utc(2026, 12, 10, 0, 1) do
       sign_in_as users(:alice)
       patch team_path, params: { user: { team: "love" } }
-      assert_redirected_to team_path
+      assert_redirected_to account_path
       assert_equal "love", users(:alice).reload.team
       patch team_path, params: { user: { team: "stop" } }
       assert_response :unprocessable_entity
@@ -65,7 +69,7 @@ class TeamsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     assert_no_changes -> { users(:alice).reload.team_chosen_at } do
       patch team_path, params: { user: { team: "stop" } }
-      assert_redirected_to team_path
+      assert_redirected_to account_path
     end
   end
 

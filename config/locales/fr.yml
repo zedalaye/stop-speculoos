@@ -75,9 +75,11 @@ fr:
     add: "Ajouter un restaurant"
     name: "Nom"
     address: "Adresse"
-    search: "Rechercher un restaurant"
     search_placeholder: "Commence à taper le nom ou l'adresse..."
-    search_help: "Utilise l'autocomplete pour trouver ton restaurant"
+    search: "Chercher une adresse"
+    search_notice: "En cliquant, ton navigateur contacte Google."
+    search_help: "L'adresse se choisit dans les suggestions de Google."
+    search_unavailable: "La recherche de Google ne répond pas. Réessaie plus tard."
     submit: "Ajouter le restaurant"
     created_successfully: "Restaurant ajouté avec succès (en attente de modération)"
     empty:
@@ -124,6 +126,33 @@ fr:
     submit: "Choisir cette équipe"
     chosen: "Tu es dans l'équipe %{team}."
     required: "Choisis ton équipe avant d'ajouter une visite."
+
+  # Mon compte
+  accounts:
+    title: "Mon compte"
+    current_password: "Mot de passe actuel"
+    password:
+      title: "Changer de mot de passe"
+      confirmation: "Le nouveau, encore une fois"
+      notice: "Tes autres connexions seront fermées."
+      submit: "Changer de mot de passe"
+      changed: "Ton mot de passe a changé. Tes autres connexions sont fermées."
+    sessions:
+      title: "Tes connexions"
+      others:
+        zero: "Aucune autre connexion n'est ouverte."
+        one: "Tu as une autre connexion ouverte, sur un autre appareil ou un autre navigateur."
+        other: "Tu as %{count} autres connexions ouvertes, sur d'autres appareils ou d'autres navigateurs."
+      close: "Fermer les autres connexions"
+      closed: "Tes autres connexions sont fermées."
+    deletion:
+      title: "Supprimer mon compte"
+      warning: "Ton compte, tes visites, tes photos et tes réactions seront supprimés. C'est définitif."
+      kept: "Les restaurants que tu as ajoutés et tes signalements de photos restent, sans ton nom."
+      link: "Supprimer mon compte…"
+      submit: "Supprimer définitivement"
+      done: "Ton compte est supprimé. Merci d'avoir joué le match\u00a0!"
+      last_admin: "Tu es le dernier admin\u00a0: nommes-en un autre avant de supprimer ton compte."
 
   # Accueil
   home:
@@ -340,6 +369,7 @@ fr:
     password_reset_successfully: "Ton mot de passe a été modifié avec succès"
     invalid_or_expired_token: "Le lien est invalide ou a expiré"
     javascript_required: "Cette page a besoin de JavaScript pour lire le lien reçu par email."
+    contact: "Tu ne peux plus te connecter et tu veux supprimer ton compte\u00a0? Écris à"
 
   # User mailer
   user_mailer:
@@ -470,6 +500,9 @@ fr:
               too_short: "est trop court (minimum %{count} caractères)"
               confirmation: "ne correspond pas à la confirmation"
               too_many_bytes: "est trop long (maximum 72 octets, soit 72 caractères sans accent)"
+            password_challenge:
+              format: "%{message}"
+              incorrect: "Ce n'est pas ton mot de passe actuel."
             password_confirmation:
               confirmation: "ne correspond pas au mot de passe"
         visit:

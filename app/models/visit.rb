@@ -1,4 +1,9 @@
 class Visit < ApplicationRecord
+  # La visite est verrouillée avant ses photos, comme par la modération : supprimer un compte
+  # pendant qu'un admin retire une photo ne bloque ni l'un ni l'autre. Avant les
+  # associations, pour passer avant leurs suppressions.
+  before_destroy -> { self.class.lock.find_by(id: id) }
+
   include Moderatable
   include Reactable
 

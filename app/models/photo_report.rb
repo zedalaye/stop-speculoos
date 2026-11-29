@@ -6,7 +6,10 @@ class PhotoReport < ApplicationRecord
 
   after_create_commit -> { PhotoReportsAlertJob.perform_later }
 
+  # Introuvable si la photo, ou le compte, vient d'être supprimé.
   def self.report(photo, user)
     create_or_find_by!(photo: photo) { |report| report.user = user }
+  rescue ActiveRecord::InvalidForeignKey
+    raise ActiveRecord::RecordNotFound
   end
 end

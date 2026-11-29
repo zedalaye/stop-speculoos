@@ -55,6 +55,13 @@ module Authentication
     @current_user = user
   end
 
+  # Ferme toutes les connexions du compte, puis rouvre celle de ce navigateur avec un autre
+  # jeton : une copie de son cookie ne vaut plus rien non plus.
+  def keep_only_this_session
+    current_user.user_sessions.delete_all
+    sign_in(current_user)
+  end
+
   # La connexion est supprimée en base : un cookie copié avant ne vaut plus rien.
   def sign_out
     UserSession.stop(session[:user_session])

@@ -420,10 +420,10 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     path = new_restaurant_visit_path(@restaurant)
     get path
-    assert_redirected_to team_path
+    assert_redirected_to account_path
     assert_equal "Choisis ton équipe avant d'ajouter une visite.", flash[:alert]
     assert_no_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: visit_params } }
-    assert_redirected_to team_path
+    assert_redirected_to account_path
 
     patch team_path, params: { user: { team: "love" } }
     assert_redirected_to path
