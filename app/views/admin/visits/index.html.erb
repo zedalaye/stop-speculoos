@@ -15,6 +15,7 @@
         </div>
         <%= render "visits/visit", visit: visit %>
         <%= render "admin/visits/rating", visit: visit %>
+        <%= render "admin/visits/sharing_photos", visit: visit, others: @sharing_photos.fetch(visit.id) %>
         <%= render "admin/shared/actions", record: visit %>
       </article>
     <% end %>

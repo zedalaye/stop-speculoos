@@ -177,6 +177,15 @@ a pas ajouté une autre, validée. C'est l'admin qui juge si la photo montre bie
   donc toute nouvelle visite, est refusée et le reste de l'application fonctionne ; en local, les tests concernés sont
   passés (`skip`), en CI ils échouent.
 
+**Copies exactes :** une photo ajoutée est refusée si c'est la copie d'une photo d'une autre
+visite du même compte, quel que soit son état, ou d'une autre photo de la visite. Les photos déjà
+en place ne sont pas vérifiées. Si elle est dans la visite d'un autre compte, elle est acceptée et
+la file de modération le signale aux admins seulement (`Visit.sharing_photos`). L'empreinte est la
+somme de contrôle de l'image réencodée (`active_storage_blobs.checksum`) : mêmes pixels, quels que
+soient le nom et les métadonnées du fichier reçu. Le réencodage d'un fichier donne toujours les
+mêmes octets avec les mêmes versions de libvips et de ses bibliothèques ; après une mise à jour,
+une copie d'une photo plus ancienne peut ne plus être reconnue.
+
 **Affichage :** `GET /visits/:visit_id/photos/:id/(thumb|medium)` (`VisitPhotosController`),
 pour qui peut voir la visite (`Visit.visible_to`). Seules les variantes sont servies :
 `:thumb` (400 pixels) et `:medium` (1200), en WebP. Visite publiée : cache public de cinq

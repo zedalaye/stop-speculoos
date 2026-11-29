@@ -2,6 +2,11 @@ module Admin
   class VisitsController < ApplicationController
     include ModerationQueue
 
+    def index
+      super
+      @sharing_photos = Visit.sharing_photos(@records)
+    end
+
     private
 
     def moderated_model

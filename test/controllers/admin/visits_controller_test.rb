@@ -282,6 +282,76 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#moderation-tabs a[href=?]", admin_restaurants_path, text: "Restaurants (1)"
   end
 
+  test "la file signale une photo identique dans la visite d'un autre compte, quel que soit son état" do
+    other = visits(:petit_cafe_alice)
+    add_photo_record(@visit, checksum: "même")
+    add_photo_record(@visit)
+    add_photo_record(other, checksum: "même")
+    sign_in_as users(:diane)
+    [ :approve!, :reject!, -> { other.update!(moderated: false, rejected_at: nil) } ].each do |change|
+      change.is_a?(Symbol) ? other.public_send(change) : change.call
+      get admin_visits_path
+      assert_select "#sharing_photos_visit_#{@visit.id} p", "Photo déjà utilisée dans une autre visite"
+      assert_equal [ visit_path(other) ], css_select("#sharing_photos_visit_#{@visit.id} a").pluck("href")
+      assert_select "#sharing_photos_visit_#{@visit.id} li", /Par alice/
+    end
+    assert_select "#sharing_photos_visit_#{other.id} a[href=?]", visit_path(@visit)
+    get visit_path(other)
+    assert_response :success
+
+    third = counted_visit(users(:diane), restaurants(:nouveau))
+    add_photo_record(third, checksum: "même")
+    get admin_visits_path, headers: { "Accept-Language" => "en" }
+    assert_select "#sharing_photos_visit_#{@visit.id} p", "Photo already used in 2 other visits"
+    assert_equal [ other, third ].map { |visit| visit_path(visit) }.sort, css_select("#sharing_photos_visit_#{@visit.id} a").pluck("href").sort
+  end
+
+  test "la file ne signale ni une photo différente, ni celle du même compte, ni une photo retirée" do
+    add_photo_record(@visit, checksum: "même")
+    add_photo_record(visits(:bistrot_bob), checksum: "même")
+    add_photo_record(visits(:bistrot_alice), checksum: "autre")
+    removed = add_photo_record(visits(:bistrot_alice), checksum: "même")
+    sign_in_as users(:diane)
+    get admin_visits_path
+    assert_select "#sharing_photos_visit_#{@visit.id} a[href=?]", visit_path(visits(:bistrot_alice))
+
+    removed.delete
+    get admin_visits_path
+    assert_select "#visit_#{@visit.id}"
+    assert_select "[id^=sharing_photos]", count: 0
+  end
+
+  test "le signalement d'une photo identique n'est montré qu'aux admins, dans la file" do
+    other = visits(:petit_cafe_alice)
+    [ @visit, other ].each { |visit| add_photo_record(visit, checksum: "même") }
+    @visit.approve!
+    paths = [ visit_path(@visit), visit_path(other), restaurant_path(other.restaurant) ]
+    silent = -> { paths.each { |path| get path; assert_response :success; assert_no_match(/sharing_photos|déjà utilisée/, response.body) } }
+    silent.call
+    [ users(:alice), users(:bob) ].each do |user|
+      sign_in_as user
+      silent.call
+      [ visits_path, edit_visit_path(user.visits.find_by!(id: [ @visit.id, other.id ])) ].each { |path| get path; assert_no_match(/sharing_photos|déjà utilisée/, response.body) }
+      delete sign_out_path
+    end
+  end
+
+  test "la recherche des photos identiques ne fait pas une requête par photo" do
+    share = lambda do |name|
+      visit = Visit.create!(user: member("love", name), restaurant: restaurants(:nouveau), **rated)
+      place = Restaurant.create!(name: name, address: "7 rue des Arts", latitude: 43.6, longitude: 1.4, user: users(:alice), moderated: true)
+      others = Array.new(2) { |number| counted_visit(member("stop", "#{name}#{number}x"), place) }
+      3.times { |number| [ visit, *others ].each { |shown| add_photo_record(shown, checksum: "#{name} #{number}") } }
+    end
+    share.("martin")
+    sign_in_as users(:diane)
+    get admin_visits_path
+    before = queries { get admin_visits_path }
+    %w[gaspard firmin basile].each(&share)
+    assert_equal before, queries { get admin_visits_path }
+    assert_select "[id^=sharing_photos]", count: 4
+  end
+
   test "la modération est traduite en anglais" do
     sign_in_as users(:diane)
     get admin_visits_path, headers: { "Accept-Language" => "en" }
@@ -290,6 +360,13 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def queries(&block)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+    count
+  end
 
   # Libellé => valeur, sans rien chercher d'autre que ce qui est affiché.
   def shown_rating(visit)
