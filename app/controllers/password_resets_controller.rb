@@ -39,7 +39,7 @@ class PasswordResetsController < ApplicationController
   private
 
   def set_user_from_token
-    @user = User.find_by_token_for(:password_reset, text_param(params[:token]))
+    @user = User.not_suspended.find_by_token_for(:password_reset, text_param(params[:token]))
 
     unless @user
       redirect_to root_path, alert: I18n.t("auth.invalid_or_expired_token")

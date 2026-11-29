@@ -12,4 +12,12 @@ class Restaurant < ApplicationRecord
 
   # On n'ajoute pas de visite à un restaurant refusé.
   scope :open_to_visits, -> { where(rejected_at: nil) }
+
+  # Enregistre un restaurant proposé par un compte.
+  def submit
+    user.with_lock do
+      refusal = submission_refusal
+      refusal ? refuse_submission(refusal) : save
+    end
+  end
 end

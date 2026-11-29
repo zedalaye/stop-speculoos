@@ -42,7 +42,7 @@ class RestaurantsController < ApplicationController
   def create
     @restaurant = current_user.restaurants.new(restaurant_params)
 
-    if @restaurant.save
+    if @restaurant.submit
       redirect_to restaurants_path, notice: t("restaurants.created_successfully")
     else
       allow_google_places

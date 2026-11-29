@@ -23,7 +23,7 @@ class UserSession < ApplicationRecord
     def resume(token)
       return unless token.is_a?(String)
 
-      session = active.joins(:user).merge(User.activated).includes(:user).find_by(token_digest: digest(token))
+      session = active.joins(:user).merge(User.active).includes(:user).find_by(token_digest: digest(token))
       session&.tap(&:mark_as_used)
     end
 

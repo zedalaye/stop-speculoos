@@ -7,6 +7,9 @@ class User < ApplicationRecord
   ACTIVATION_DELAY = 30.days
   TEAM_CHANGE_DELAY = 30.days
 
+  # Suspendre le dernier admin laisserait le site sans modération.
+  class LastAdminError < StandardError; end
+
   has_many :user_sessions, dependent: :delete_all
   has_many :visits, dependent: :destroy
   has_many :reactions, dependent: :destroy
@@ -22,7 +25,7 @@ class User < ApplicationRecord
   validates :username, presence: true, if: :activated?
   validates :username, uniqueness: { case_sensitive: false }, length: { minimum: 3, maximum: 20 }, allow_blank: true
   # Vérifié quand le pseudo change : un ancien pseudo ne bloque pas son compte.
-  validate :username_characters, :username_distinct, if: -> { username.present? && username_changed? }
+  validate :username_characters, :username_available, :username_distinct, if: -> { username.present? && username_changed? }
   before_save -> { self.username_skeleton = username.presence && Username.skeleton(username) }, if: :username_changed?
   # has_secure_password sans ses validations : on remet la confirmation, et la
   # présence du mot de passe quand on le définit (activation, réinitialisation).
@@ -49,13 +52,17 @@ class User < ApplicationRecord
 
   scope :activated, -> { where.not(activated_at: nil) }
   scope :pending_activation, -> { where(activated_at: nil) }
+  scope :not_suspended, -> { where(suspended_at: nil) }
+  # Comptes utilisables : eux seuls se connectent et reçoivent des e-mails.
+  scope :active, -> { activated.not_suspended }
 
   # Jamais activés depuis longtemps, sans aucun contenu. updated_at : une nouvelle
   # inscription avec la même adresse (SignUpJob) repousse l'échéance. Tout est dans le
-  # WHERE, pour qu'un compte activé au même moment ne soit pas supprimé.
+  # WHERE, pour qu'un compte activé au même moment ne soit pas supprimé. Un compte suspendu
+  # est gardé : supprimé, son adresse pourrait se réinscrire.
   scope :abandoned, -> {
     owned = [ Visit, Reaction, Restaurant ].map { |model| model.where(model.arel_table[:user_id].eq(arel_table[:id])).arel.exists.not }
-    pending_activation.where(admin: false, updated_at: ...ACTIVATION_DELAY.ago).where(owned.reduce(:and))
+    pending_activation.not_suspended.where(admin: false, updated_at: ...ACTIVATION_DELAY.ago).where(owned.reduce(:and))
   }
 
   # Forme de l'adresse seulement, sans consulter la base.
@@ -64,16 +71,64 @@ class User < ApplicationRecord
     email.length <= EMAIL_MAX_LENGTH && email.match?(URI::MailTo::EMAIL_REGEXP)
   end
 
-  # Compte activé correspondant, ou nil. Un mot de passe est haché dans tous les cas
+  # Compte activé et non suspendu correspondant, ou nil. Un mot de passe est haché dans tous les cas
   # (authenticate_by) : le temps de réponse ne dit pas si le compte existe.
   def self.authenticate_activated(email:, password:)
     return if password.bytesize > MAX_PASSWORD_BYTES # comme un mot de passe vide, quel que soit le compte
 
-    activated.authenticate_by(email: email, password: password)
+    active.authenticate_by(email: email, password: password)
   end
 
   def activated?
     activated_at.present?
+  end
+
+  # Visites et restaurants qui attendent une décision. Toujours relu en base : le cache de
+  # requêtes ignorerait ce qu'une autre requête vient d'envoyer.
+  def pending_submissions_count
+    self.class.uncached { visits.pending_moderation.count + restaurants.pending_moderation.count }
+  end
+
+  def suspended?
+    suspended_at.present?
+  end
+
+  # Ferme le compte et ses connexions ; son contenu reste en place. Faux s'il est déjà
+  # suspendu. Les admins sont verrouillés : deux suspensions simultanées ne peuvent pas
+  # retirer les deux derniers. Sans validation : un ancien compte se suspend aussi.
+  def suspend!
+    transaction do
+      admins = User.active.where(admin: true).order(:id).lock.ids
+      lock!
+      next false if suspended?
+      raise LastAdminError if admins == [ id ]
+
+      update_columns(suspended_at: Time.current, updated_at: Time.current)
+      user_sessions.delete_all
+      true
+    end
+  end
+
+  # Faux s'il n'est pas suspendu. Les connexions ouvertes pendant la suspension, sans effet
+  # jusque-là, ne doivent pas en prendre un.
+  def unsuspend!
+    with_lock do
+      next false unless suspended?
+
+      update_columns(suspended_at: nil, updated_at: Time.current)
+      user_sessions.delete_all
+      true
+    end
+  end
+
+  # Remplace le pseudo par un pseudo neutre, choisi au hasard.
+  def reset_username!
+    with_lock do
+      begin
+        self.username = "membre-#{Array.new(6) { rand(2..9) }.join}"
+      end until User.where.not(id: id).where(username: username).or(User.where(username_skeleton: Username.skeleton(username))).none?
+      save!(validate: false)
+    end
   end
 
   # Premier choix, ou changement. Choisir la même équipe ne repousse pas l'échéance.
@@ -97,6 +152,10 @@ class User < ApplicationRecord
 
   def username_characters
     errors.add(:username, :unacceptable) unless Username.acceptable?(username)
+  end
+
+  def username_available
+    errors.add(:username, :reserved) if Username.reserved?(username)
   end
 
   def username_distinct

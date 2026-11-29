@@ -64,6 +64,23 @@ class Admin::PhotosControllerTest < ActionDispatch::IntegrationTest
     assert_equal 2, @visit.reload.photos.count
   end
 
+  test "photo gardée ou retirée : inscrit au journal, une fois" do
+    sign_in_as users(:diane)
+    2.times { patch keep_admin_photo_path(@photo) } # la seconde fois, plus rien à décider
+    2.times { delete admin_photo_path(@photo) }
+    assert_response :not_found
+    assert_equal [ [ "keep_photo", @visit, users(:diane) ], [ "remove_photo", @visit, users(:diane) ] ],
+      ModerationAction.order(:id).map { |line| [ line.action, line.subject, line.admin ] }
+  end
+
+  test "sans journal, ni photo gardée ni photo retirée" do
+    sign_in_as users(:diane)
+    assert_no_difference [ "PhotoReport.count", "ActiveStorage::Attachment.count" ] do
+      with_failing_journal { patch keep_admin_photo_path(@photo) }
+      with_failing_journal { delete admin_photo_path(@photo) }
+    end
+  end
+
   test "seules les photos de visites sont concernées" do
     variant = @photo.blob.variant_records.first.image.attachment
     sign_in_as users(:diane)

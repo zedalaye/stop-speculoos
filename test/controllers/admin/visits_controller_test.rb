@@ -86,6 +86,16 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] input[name=version][value=?]", decision_path(:reject), @visit.review_version
   end
 
+  test "la file va à tour de rôle entre les auteurs, le plus ancien d'abord" do
+    first, second, third = [ 3, 2, 1 ].map { |days| Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), **rated, created_at: days.days.ago) }
+    later = Visit.create!(user: users(:diane), restaurant: restaurants(:nouveau), **rated, created_at: 1.hour.ago)
+    @visit.update_columns(created_at: 2.hours.ago)
+
+    sign_in_as users(:diane)
+    get admin_visits_path
+    assert_equal [ first, @visit, later, second, third ].map { |visit| "visit_#{visit.id}" }, css_select("#moderation-queue [id^=visit_]").pluck("id")
+  end
+
   test "les photos des visites en attente sont visibles dans la file" do
     require_vips
     photo = add_photos(@visit).sole
@@ -234,6 +244,28 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     patch decision_path(:approve)
     assert_match(/a changé/, flash[:alert])
     assert_pending
+  end
+
+  test "chaque décision est inscrite au journal, une décision refusée ne l'est pas" do
+    sign_in_as users(:diane)
+    version = @visit.review_version
+    patch decision_path(:approve), params: { version: version }
+    patch decision_path(:approve), params: { version: version } # double clic
+    patch decision_path(:reject), params: { version: "autre" }
+    patch decision_path(:reject), params: { version: @visit.reload.review_version }
+    restaurant = restaurants(:en_attente)
+    patch approve_admin_restaurant_path(restaurant), params: { version: restaurant.review_version }
+
+    assert_equal [ [ "approve", @visit ], [ "reject", @visit ], [ "approve", restaurant ] ], ModerationAction.order(:id).map { |line| [ line.action, line.subject ] }
+    assert_equal [ users(:diane).id ], ModerationAction.distinct.pluck(:admin_id)
+  end
+
+  test "sans journal, pas de décision" do
+    sign_in_as users(:diane)
+    %i[approve reject].each do |decision|
+      with_failing_journal { patch decision_path(decision), params: { version: @visit.review_version } }
+      assert_pending
+    end
   end
 
   test "modérer une visite inconnue donne une 404" do

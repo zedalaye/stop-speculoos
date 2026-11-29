@@ -193,17 +193,4 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     assert_redirected_to visits_path
   end
-
-  private
-
-  def count_password_hashes
-    count = 0
-    engine = BCrypt::Engine.singleton_class
-    original = BCrypt::Engine.method(:hash_secret)
-    engine.define_method(:hash_secret) { |*args| count += 1; original.call(*args) }
-    yield
-    count
-  ensure
-    engine.define_method(:hash_secret, original)
-  end
 end

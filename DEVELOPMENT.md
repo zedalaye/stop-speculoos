@@ -38,11 +38,12 @@
 ### User
 ```ruby
 - email: string (unique, required)
-- username: string (unique, 3-20 chars, choisi à l'activation ; lettres latines, accents acceptés)
-- username_skeleton: string (unique ; refuse les pseudos ressemblants : sans accents ni séparateurs, 0 = o, 1 = l)
+- username: string (unique, 3-20 chars, choisi à l'activation ; lettres latines, accents acceptés, sans point ; noms réservés : Username::RESERVED)
+- username_skeleton: string (unique ; refuse les pseudos ressemblants : sans accents ni séparateurs, 0 = o, 1 = i = l, m = rn, w = vv ; vide pour un ancien compte trop proche d'un autre)
 - password_digest: string (nullable jusqu'à activation)
 - activated_at: datetime
 - admin: boolean (default: false, jamais attribuable par un formulaire)
+- suspended_at: datetime (compte suspendu par un admin)
 - team: string (stop ou love ; vide pour les comptes d'avant les équipes)
 - team_chosen_at: datetime (dernier choix)
 ```
@@ -140,6 +141,7 @@ page demandée si c'est une adresse locale.
 - comment: text (max 1000 chars)
 - moderated: boolean (default: false)
 - rejected_at: datetime (visite refusée, conservée mais non publiée)
+- resubmissions: integer (renvois en modération après un refus, depuis la dernière validation)
 - revised_after_approval_at: datetime (dernière modification depuis la validation, effacée à la décision suivante)
 ```
 
@@ -478,6 +480,16 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
   l'admin doit la relire
 - Pour un compte ordinaire, les pages d'administration répondent 404
+- Un compte a au plus 10 contenus en attente, visites et restaurants ensemble
+  (`Moderatable::MAX_PENDING`), et une visite refusée se renvoie 3 fois au plus
+  (`Visit::MAX_RESUBMISSIONS`, remis à zéro par une validation). Vérifié par `submit` et `revise`,
+  le compte verrouillé. Modifier un contenu déjà en attente reste possible.
+- La file va à tour de rôle entre les auteurs (`in_turn`)
+- Chaque décision (validation, refus, photo gardée ou retirée, tâches `admin:*`) ajoute une ligne à
+  `moderation_actions` (`ModerationAction`), dans la même transaction : admin, action, type et
+  identifiant de l'objet, date. Pour une photo, l'objet est sa visite ; pour une tâche, l'admin
+  est vide. Pas de clé étrangère, donc le journal reste si l'objet ou l'admin est supprimé. Purge
+  après un an (`ModerationAction::RETENTION`). Pas d'écran : `ModerationAction.where(subject: visite)`.
 
 ### Nommer un admin
 Le compte doit être activé. À lancer sur le serveur :
@@ -485,6 +497,21 @@ Le compte doit être activé. À lancer sur le serveur :
 bin/rails "admin:grant[adresse@exemple.fr]"
 bin/rails "admin:revoke[adresse@exemple.fr]"
 ```
+
+### Suspendre un compte
+Avec l'adresse ou le pseudo, sur le serveur :
+```bash
+bin/rails "admin:suspend[pseudo]"
+bin/rails "admin:unsuspend[pseudo]"
+bin/rails "admin:reset_username[pseudo]"   # remplace le pseudo par « membre-… »
+```
+- Un compte suspendu (`suspended_at`, scope `User.active`) est déconnecté, ne peut plus se
+  connecter, s'activer, se réinscrire ni changer de mot de passe, et ne reçoit plus d'e-mail.
+  Les pages répondent comme pour un compte inconnu ou un lien expiré.
+- Son contenu et son pseudo restent en place : aux admins de refuser ce qui doit l'être, et de
+  remplacer le pseudo au besoin.
+- Le dernier admin ne peut pas être suspendu. Un compte suspendu ne devient pas admin.
+- Un compte suspendu jamais activé n'est pas purgé : son adresse reste prise.
 
 ## Déploiement en Production
 

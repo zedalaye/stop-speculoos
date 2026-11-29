@@ -25,6 +25,17 @@ module SignInHelper
     post sign_in_path, params: { email: user.email, password: password }
     assert_equal user, signed_in_user, "la connexion de #{user.username} a échoué"
   end
+
+  def count_password_hashes
+    count = 0
+    engine = BCrypt::Engine.singleton_class
+    original = BCrypt::Engine.method(:hash_secret)
+    engine.define_method(:hash_secret) { |*args| count += 1; original.call(*args) }
+    yield
+    count
+  ensure
+    engine.define_method(:hash_secret, original)
+  end
 end
 
 module RateLimitHelper
@@ -143,6 +154,19 @@ module VisitHelper
   end
 end
 
+module JournalHelper
+  # Le journal ne peut pas être écrit, le temps du bloc.
+  def with_failing_journal
+    original = ModerationAction.method(:record!)
+    ModerationAction.define_singleton_method(:record!) { |*, **| raise ActiveRecord::StatementInvalid, "panne" }
+    yield
+  rescue ActiveRecord::StatementInvalid
+    # selon l'appelant ; seul compte l'état de la base
+  ensure
+    ModerationAction.define_singleton_method(:record!, original)
+  end
+end
+
 class ActiveSupport::TestCase
-  include PhotoHelper, VisitHelper, EnvHelper
+  include PhotoHelper, VisitHelper, EnvHelper, JournalHelper
 end

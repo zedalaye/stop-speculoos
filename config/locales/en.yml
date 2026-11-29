@@ -432,6 +432,8 @@ en:
         emoji: "Reaction"
     errors:
       messages:
+        queue_full: "You already have %{count} visits and restaurants pending moderation: wait for a decision before sending more."
+        too_many_resubmissions: "This visit has already been sent back %{count} times after being rejected: you can no longer edit it, only delete it."
         record_invalid: "Validation failed: %{errors}"
         restrict_dependent_destroy:
           has_one: "Cannot delete record because a dependent %{record} exists"
@@ -448,7 +450,8 @@ en:
               taken: "has already been taken"
               too_short: "is too short (minimum is %{count} characters)"
               too_long: "is too long (maximum is %{count} characters)"
-              unacceptable: "can only contain Latin letters (accents allowed), digits and, between them, a space or one of . _ - '"
+              unacceptable: "can only contain Latin letters (accents allowed), digits and, between them, a space or one of _ - '"
+              reserved: "is not available"
               too_similar: "is too similar to an existing username"
             team:
               format: "%{message}"

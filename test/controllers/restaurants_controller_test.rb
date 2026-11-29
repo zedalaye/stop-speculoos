@@ -505,11 +505,27 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Bistrot Mixte", restaurants(:bistrot).reload.name
   end
 
+  test "au-delà de dix contenus en attente, l'ajout est refusé avec un message" do
+    9.times { users(:alice).restaurants.create!(restaurant_params) }
+    sign_in_as users(:alice)
+    { "fr" => /10 visites et restaurants en attente/, "en" => /10 visits and restaurants pending/ }.each do |locale, message|
+      assert_no_difference -> { Restaurant.count } do
+        post restaurants_path, params: { restaurant: restaurant_params }, headers: { "Accept-Language" => locale }
+      end
+      assert_response :unprocessable_entity
+      assert_select "[role=alert] li", message
+      assert_select "input[name='restaurant[name]'][value=?]", restaurant_params[:name]
+    end
+  end
+
   test "ajout limité à 10 par heure et par personne" do
     with_rate_limit_store do
       sign_in_as users(:alice)
       assert_difference -> { Restaurant.count }, 10 do
-        11.times { post restaurants_path, params: { restaurant: restaurant_params } }
+        11.times do
+          post restaurants_path, params: { restaurant: restaurant_params }
+          Restaurant.pending_moderation.each(&:approve!) # sous le plafond d'attente
+        end
       end
       assert_response :too_many_requests
       delete sign_out_path
