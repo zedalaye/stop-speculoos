@@ -257,7 +257,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "[role=alert] li", /JPEG, PNG ou WebP/
     assert_select "textarea[name='visit[comment]']", "Un carré de chocolat"
-    assert_select "form", text: /choisissez-les à nouveau/
+    assert_select "form", text: /choisis-les à nouveau/
   end
 
   test "création : une photo HEIC est refusée avec une explication" do
@@ -353,7 +353,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[name='visit[enthusiasm]'][value='3'][checked]"
       assert_select "input[name='visit[atmosphere]'][value=''][checked]"
       assert_select "textarea", "Un carré de chocolat"
-      assert_select "form", text: /choisissez-les à nouveau/
+      assert_select "form", text: /choisis-les à nouveau/
     end
   end
 

@@ -12,10 +12,32 @@ en:
     profile: "My profile"
     moderation: "Moderation"
 
+  # Display name, written here only (same value as in fr.yml). The "?" is part of the name:
+  # quote it inside a sentence, put it first in an email subject.
+  app:
+    name: "Un p’tit café\u00a0?"
+    tagline: "The end-of-meal match."
+
   # Manifesto
   manifesto:
-    title: "Stop the Speculoos"
-    subtitle: "For a coffee served with care"
+    intro: "A good meal often ends with a cup. That's when you can tell whether the house loves what it does."
+    points:
+      look:
+        title: "What we look at"
+        text: "the owner's enthusiasm, the team, the welcome, the little attentions, the drink and what comes with it."
+      teams:
+        title: "Two teams"
+        text: "Stop wants to be surprised. Love wants its speculoos. Both are right, and neither one wins against a restaurant."
+      promise:
+        title: "Our promise"
+        text: "we put the spotlight on what is done well. We take no star away from anyone, we don't score without a photo and we don't target anyone."
+      restaurants:
+        title: "To restaurants"
+        text: "a homemade madeleine, a speculoos chosen on purpose, a coffee served with a smile: any of them can win a match."
+    point_html: "<strong>%{title}</strong>: %{text}"
+    no_hot_drink:
+      title: "What if you don't have a hot drink?"
+      text: "Then this match isn't yours, and we love you anyway."
 
   # Restaurants
   restaurants:
@@ -37,7 +59,7 @@ en:
       approved: "Approved"
       rejected: "Rejected"
 
-  # Message to grumps (to be reused in the manifesto later)
+  # Message to grumps, on the home page
   grumps:
     title: "No hot drink at the end of your meal?"
     body: "Then this match isn't for you, and we love you anyway. Here we rate the coffee, the tea, the chocolate or the herbal tea, and what comes with it. No cup, no score!"
@@ -281,19 +303,19 @@ en:
   # User mailer
   user_mailer:
     activation:
-      subject: "Activate your Stop the Speculoos account"
+      subject: "%{app} Activate your account"
       greeting: "Hello!"
-      body: "Thank you for signing up to Stop the Speculoos. To activate your account and choose your username and password, click the link below:"
+      body: "Thank you for signing up to “%{app}”. To activate your account and choose your username and password, click the link below:"
       button: "Activate my account"
       expiration: "This link expires in 24 hours."
     already_registered:
-      subject: "You already have a Stop the Speculoos account"
+      subject: "%{app} You already have an account"
       greeting: "Hello %{username}!"
       body: "Someone has just signed up with your address, but you already have an account. If you forgot your password, click the link below:"
       button: "Forgot password"
       ignore: "If this wasn't you, please ignore this email: your account has not changed."
     password_reset:
-      subject: "Reset your password"
+      subject: "%{app} Reset your password"
       greeting: "Hello %{username}!"
       body: "You have requested to reset your password. Click the link below to set a new one:"
       button: "Reset my password"

@@ -1,10 +1,12 @@
-# Stop aux Speculoos 🍪❌☕
+# Un p’tit café ?
 
-Un mouvement ludique pour encourager les restaurants à servir le café avec une touche personnelle plutôt qu'un speculoos industriel.
+Le match de la fin de repas.
+
+Un bon repas se termine souvent par une tasse. C'est là qu'on voit si la maison aime ce qu'elle fait.
 
 ## Concept
 
-Stop aux Speculoos est une plateforme communautaire où les utilisateurs peuvent :
+« Un p’tit café ? » est une plateforme communautaire où les utilisateurs peuvent :
 
 - 📍 Découvrir les restaurants sur une carte interactive
 - ✅ Choisir leur équipe (Stop ou Love), puis noter ce qui accompagne la boisson et le soin reçu
@@ -114,10 +116,10 @@ Pour les développeurs, consultez [DEVELOPMENT.md](DEVELOPMENT.md) qui contient 
 - i18n (FR/EN)
 - Templates d'emails
 - Fiche restaurant, visites, photos et réactions, modération des visites et des restaurants
+- Page manifeste
 
 🚧 **En cours:**
 - Interface restaurants et carte interactive
-- Page manifeste
 
 ## Licence
 

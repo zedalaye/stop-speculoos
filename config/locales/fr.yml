@@ -12,10 +12,33 @@ fr:
     profile: "Mon profil"
     moderation: "Modération"
 
-  # Manifesto
+  # Nom affiché, écrit ici seulement (même valeur dans en.yml) : apostrophe typographique et
+  # espace insécable avant le « ? », qui fait partie du nom. Dans une phrase, le mettre entre
+  # guillemets ; dans un objet d'e-mail, en tête.
+  app:
+    name: "Un p’tit café\u00a0?"
+    tagline: "Le match de la fin de repas."
+
+  # Manifeste
   manifesto:
-    title: "Stop aux Speculoos"
-    subtitle: "Pour un café accompagné avec attention"
+    intro: "Un bon repas se termine souvent par une tasse. C'est là qu'on voit si la maison aime ce qu'elle fait."
+    points:
+      look:
+        title: "Ce qu'on regarde"
+        text: "l'envie du patron ou de la patronne, l'équipe, l'accueil, les petits soins, la boisson et ce qui l'accompagne."
+      teams:
+        title: "Deux équipes"
+        text: "Stop veut être surprise. Love veut son speculoos. Les deux ont raison, et aucune ne gagne contre un restaurant."
+      promise:
+        title: "Notre promesse"
+        text: "on met en avant ce qui est bien fait. On ne retire d'étoile à personne, on ne note pas sans photo et on ne vise personne."
+      restaurants:
+        title: "Aux restaurants"
+        text: "une madeleine maison, un speculoos choisi, un café servi avec le sourire\u00a0: tout peut faire gagner un match."
+    point_html: "<strong>%{title}</strong>\u00a0: %{text}"
+    no_hot_drink:
+      title: "Et si tu ne prends pas de boisson chaude\u00a0?"
+      text: "Ce match n'est pas le tien, et on t'aime quand même."
 
   # Restaurants
   restaurants:
@@ -24,20 +47,20 @@ fr:
     name: "Nom"
     address: "Adresse"
     search: "Rechercher un restaurant"
-    search_placeholder: "Commencez à taper le nom ou l'adresse..."
-    search_help: "Utilisez l'autocomplete pour trouver votre restaurant"
+    search_placeholder: "Commence à taper le nom ou l'adresse..."
+    search_help: "Utilise l'autocomplete pour trouver ton restaurant"
     submit: "Ajouter le restaurant"
     created_successfully: "Restaurant ajouté avec succès (en attente de modération)"
     empty:
       title: "Aucun restaurant pour l'instant"
-      message: "Soyez le premier à ajouter un restaurant !"
-    sign_in_to_add_visit: "Connectez-vous pour ajouter une visite"
+      message: "Sois le premier à ajouter un restaurant !"
+    sign_in_to_add_visit: "Connecte-toi pour ajouter une visite"
     status:
       pending: "En attente de modération"
       approved: "Validé"
       rejected: "Refusé"
 
-  # Message aux grincheux (repris dans le manifeste plus tard)
+  # Message aux grincheux, sur l'accueil
   grumps:
     title: "Pas de boisson chaude à la fin du repas ?"
     body: "Alors ce match n'est pas le tien, et on t'aime quand même. Ici, on note le café, le thé, le chocolat ou l'infusion, et ce qui vient avec. Sans tasse, pas de note !"
@@ -138,19 +161,19 @@ fr:
     questions_notice: "Parle de l'expérience, sans nommer ni viser quelqu'un de l'équipe."
     author_with_team: "%{username} (équipe %{team})"
     comment: "Commentaire"
-    comment_placeholder: "Décrivez ce qui vous a été servi avec votre boisson chaude..."
+    comment_placeholder: "Décris ce qui t'a été servi avec ta boisson chaude..."
     submit: "Enregistrer ma visite"
     by_on: "Par %{username}, le %{date}"
     my_visits: "Mes visites"
     edit_visit: "Modifier ma visite"
-    no_visit: "Vous n'avez pas encore ajouté de visite."
-    moderation_notice: "Votre visite sera publiée, avec votre pseudo, après validation par l'équipe."
-    restaurant_not_public: "Le restaurant n'est pas publié : cette visite n'est visible que de vous et de l'équipe."
+    no_visit: "Tu n'as pas encore ajouté de visite."
+    moderation_notice: "Ta visite sera publiée, avec ton pseudo, après validation par l'équipe."
+    restaurant_not_public: "Le restaurant n'est pas publié : cette visite n'est visible que de toi et de l'équipe."
     created_successfully: "Visite enregistrée, en attente de modération"
     updated_successfully: "Visite mise à jour"
     deleted_successfully: "Visite supprimée"
-    too_many: "Vous avez ajouté trop de visites en peu de temps. Réessayez plus tard."
-    too_many_changes: "Vous avez modifié vos visites trop souvent en peu de temps. Réessayez plus tard."
+    too_many: "Tu as ajouté trop de visites en peu de temps. Réessaie plus tard."
+    too_many_changes: "Tu as modifié tes visites trop souvent en peu de temps. Réessaie plus tard."
     photos:
       alt: "Photo %{number} de la visite"
       add: "Photo de ta boisson chaude (obligatoire)"
@@ -158,8 +181,8 @@ fr:
       current: "Photos de la visite"
       remove: "Supprimer cette photo"
       help: "%{count} photos au plus, JPEG, PNG ou WebP, 5 Mo chacune. La position et les autres informations contenues dans les fichiers ne sont pas conservées."
-      choose_again: "Si vous aviez choisi des photos, choisissez-les à nouveau."
-      heic: "Les photos au format HEIC ne sont pas acceptées : sur iPhone, choisissez « Le plus compatible » dans Réglages › Appareil photo › Formats, ou convertissez-les en JPEG."
+      choose_again: "Si tu avais choisi des photos, choisis-les à nouveau."
+      heic: "Les photos au format HEIC ne sont pas acceptées : sur iPhone, choisis « Le plus compatible » dans Réglages › Appareil photo › Formats, ou convertis-les en JPEG."
       too_many: "Une visite a %{count} photos au plus."
       too_large: "Chaque photo doit faire moins de 5 Mo."
     status:
@@ -200,7 +223,7 @@ fr:
         zero: "Aucune visite en attente."
         one: "1 visite en attente"
         other: "%{count} visites en attente"
-      changed: "Cette visite a changé depuis l'affichage de la page : relisez-la avant de décider."
+      changed: "Cette visite a changé depuis l'affichage de la page : relis-la avant de décider."
       approve:
         button: "Approuver"
         done: "Visite approuvée."
@@ -219,7 +242,7 @@ fr:
         other: "%{count} restaurants en attente"
       added_by: "ajouté par %{username}, le %{date}"
       unknown_author: "auteur inconnu"
-      changed: "Ce restaurant a changé depuis l'affichage de la page : relisez-le avant de décider."
+      changed: "Ce restaurant a changé depuis l'affichage de la page : relis-le avant de décider."
       approve:
         button: "Approuver"
         done: "Restaurant approuvé."
@@ -255,48 +278,48 @@ fr:
     password_min_length: "Minimum 8 caractères"
     remember_me: "Se souvenir de moi"
     forgot_password: "Mot de passe oublié ?"
-    forgot_password_message: "Entrez votre email pour recevoir un lien de réinitialisation"
+    forgot_password_message: "Saisis ton email pour recevoir un lien de réinitialisation"
     sign_in: "Se connecter"
     sign_up: "S'inscrire"
     sign_out: "Se déconnecter"
     activate_account: "Activer mon compte"
-    set_password_message: "Choisissez votre pseudo, votre mot de passe et votre équipe pour activer votre compte"
+    set_password_message: "Choisis ton pseudo, ton mot de passe et ton équipe pour activer ton compte"
     reset_password: "Réinitialiser le mot de passe"
-    reset_password_message: "Entrez votre nouveau mot de passe"
+    reset_password_message: "Saisis ton nouveau mot de passe"
     send_reset_link: "Envoyer le lien de réinitialisation"
-    please_sign_in: "Vous devez vous connecter pour accéder à cette page"
-    already_signed_in: "Vous êtes déjà connecté"
+    please_sign_in: "Tu dois te connecter pour accéder à cette page"
+    already_signed_in: "Tu es déjà connecté"
     signed_in_successfully: "Connexion réussie"
     signed_out_successfully: "Déconnexion réussie"
     invalid_credentials: "Email ou mot de passe incorrect, ou compte pas encore activé"
     sign_up_email_sent: "Un email vient d'être envoyé à cette adresse pour terminer l'inscription"
-    account_activated_successfully: "Votre compte a été activé avec succès"
-    password_reset_email_sent: "Si un compte existe avec cet email, vous recevrez un lien de réinitialisation"
-    password_reset_successfully: "Votre mot de passe a été modifié avec succès"
+    account_activated_successfully: "Ton compte a été activé avec succès"
+    password_reset_email_sent: "Si un compte existe avec cet email, tu recevras un lien de réinitialisation"
+    password_reset_successfully: "Ton mot de passe a été modifié avec succès"
     invalid_or_expired_token: "Le lien est invalide ou a expiré"
     javascript_required: "Cette page a besoin de JavaScript pour lire le lien reçu par email."
 
   # User mailer
   user_mailer:
     activation:
-      subject: "Activez votre compte Stop aux Speculoos"
+      subject: "%{app} Active ton compte"
       greeting: "Bonjour !"
-      body: "Merci de vous être inscrit sur Stop aux Speculoos. Pour activer votre compte et choisir votre pseudo et votre mot de passe, cliquez sur le lien ci-dessous :"
+      body: "Merci pour ton inscription sur «\u00a0%{app}\u00a0». Pour activer ton compte et choisir ton pseudo et ton mot de passe, clique sur le lien ci-dessous :"
       button: "Activer mon compte"
       expiration: "Ce lien expire dans 24 heures."
     already_registered:
-      subject: "Vous avez déjà un compte Stop aux Speculoos"
+      subject: "%{app} Tu as déjà un compte"
       greeting: "Bonjour %{username} !"
-      body: "Une inscription vient d'être demandée avec votre adresse, mais vous avez déjà un compte. Si vous avez oublié votre mot de passe, cliquez sur le lien ci-dessous :"
+      body: "Une inscription vient d'être demandée avec ton adresse, mais tu as déjà un compte. Si tu as oublié ton mot de passe, clique sur le lien ci-dessous :"
       button: "Mot de passe oublié"
-      ignore: "Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre compte n'a pas changé."
+      ignore: "Si tu n'es pas à l'origine de cette demande, ignore cet email : ton compte n'a pas changé."
     password_reset:
-      subject: "Réinitialisez votre mot de passe"
+      subject: "%{app} Réinitialise ton mot de passe"
       greeting: "Bonjour %{username} !"
-      body: "Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le lien ci-dessous pour en définir un nouveau :"
+      body: "Tu as demandé à réinitialiser ton mot de passe. Clique sur le lien ci-dessous pour en définir un nouveau :"
       button: "Réinitialiser mon mot de passe"
       expiration: "Ce lien expire dans 15 minutes."
-      ignore: "Si vous n'avez pas demandé cette réinitialisation, ignorez cet email."
+      ignore: "Si tu n'as pas demandé cette réinitialisation, ignore cet email."
 
   # Nombres
   number:
@@ -316,13 +339,13 @@ fr:
     edit: "Modifier"
     back: "Retour"
     close: "Fermer"
-    confirm: "Êtes-vous sûr ?"
+    confirm: "Tu confirmes ?"
 
   # Errors
   errors:
     too_many_requests:
       title: "Trop de tentatives"
-      message: "Vous avez fait trop de tentatives en peu de temps. Réessayez plus tard."
+      message: "Tu as fait trop de tentatives en peu de temps. Réessaie plus tard."
     messages:
       not_saved:
         one: "1 erreur a empêché l'enregistrement (%{resource})"
@@ -414,8 +437,8 @@ fr:
               too_long: "est trop long (maximum %{count} caractères)"
             photos:
               too_many: "sont limitées à %{count}"
-              quota: "dépassent la limite de %{count} par compte : supprimez-en d'anciennes"
-              heic: "au format HEIC ne sont pas acceptées : sur iPhone, choisissez « Le plus compatible » dans Réglages › Appareil photo › Formats, ou convertissez-les en JPEG"
+              quota: "dépassent la limite de %{count} par compte : supprimes-en d'anciennes"
+              heic: "au format HEIC ne sont pas acceptées : sur iPhone, choisis « Le plus compatible » dans Réglages › Appareil photo › Formats, ou convertis-les en JPEG"
               too_large: "doivent faire moins de 5 Mo chacune"
               too_many_pixels: "doivent faire moins de 25 mégapixels chacune"
               unsupported_format: "doivent être au format JPEG, PNG ou WebP, sans animation"

@@ -1,10 +1,10 @@
 <%= t('user_mailer.activation.greeting') %>
 
-<%= t('user_mailer.activation.body') %>
+<%= t('user_mailer.activation.body', app: t('app.name')) %>
 
 <%= @activation_url %>
 
 <%= t('user_mailer.activation.expiration') %>
 
 ---
-<%= t('manifesto.title') %> - <%= root_url %>
+<%= t('app.name') %> - <%= root_url %>
