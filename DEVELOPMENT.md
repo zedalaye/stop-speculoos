@@ -178,7 +178,8 @@ a pas ajouté une autre, validée. C'est l'admin qui juge si la photo montre bie
 pour qui peut voir la visite (`Visit.visible_to`). Seules les variantes sont servies :
 `:thumb` (400 pixels) et `:medium` (1200), en WebP. Visite publiée : cache public de cinq
 minutes ; sinon, privé et revérifié à chaque fois. Un navigateur qui a déjà la photo reçoit
-un 304, sans lecture sur S3.
+un 304, sans lecture sur S3. Stockage injoignable ou en panne : 503, après un seul essai aux
+délais courts (service `amazon_display`) ; les envois gardent des délais plus longs.
 
 **Suppression :** une photo retirée, ou dont la visite, le compte ou le restaurant est
 supprimé, passe par `PurgePhotoJob`, qui supprime ses fichiers puis ses lignes et réessaie

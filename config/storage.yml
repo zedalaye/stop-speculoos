@@ -9,8 +9,9 @@ local:
 # Photos en production. Tout vient de l'environnement, bucket compris ; la clé est toujours
 # donnée explicitement, pour que le SDK n'en cherche pas une autre sur la machine. S'il
 # manque une variable : lib/active_storage/service/unconfigured_service.rb. Délais courts :
-# un envoi ou un affichage occupe un processus léger de Puma.
-amazon:
+# un envoi ou un affichage occupe un processus léger de Puma. Le nombre d'essais compte le
+# premier (en mode standard, le SDK ignore retry_limit).
+amazon: &amazon
   service: <%= Rails.configuration.x.photo_storage_env.all? { |name| ENV[name].present? } ? "S3" : "Unconfigured" %>
   bucket: <%= ENV["S3_BUCKET"].to_s.to_json %>
   region: <%= ENV["AWS_REGION"].to_s.to_json %>
@@ -18,4 +19,13 @@ amazon:
   secret_access_key: <%= ENV["AWS_SECRET_ACCESS_KEY"].to_s.to_json %>
   http_open_timeout: 5
   http_read_timeout: 10
-  retry_limit: 2
+  retry_mode: standard
+  max_attempts: 3
+
+# Le même bucket, pour l'affichage seulement (VisitPhotosController) : mieux vaut une image
+# absente que des pages en attente.
+amazon_display:
+  <<: *amazon
+  http_open_timeout: 2
+  http_read_timeout: 3
+  max_attempts: 1
