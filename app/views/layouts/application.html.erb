@@ -29,22 +29,15 @@
     <%# Carte (vendor/assets/leaflet) %>
     <%= stylesheet_link_tag "leaflet", "data-turbo-track": "reload" %>
 
-    <%# Google Maps API for Places autocomplete (new API) %>
-    <% if ENV['GOOGLE_MAPS_API_KEY'].present? %>
-      <%= javascript_include_tag "https://maps.googleapis.com/maps/api/js?#{{ key: ENV['GOOGLE_MAPS_API_KEY'], libraries: 'places', loading: 'async' }.to_query}", async: true, defer: true, nonce: true %>
-    <% end %>
-
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="<%= content_for(:theme) || "bg-gray-50" %>">
+  <body <%= tag.attributes(class: content_for(:theme) || "bg-gray-50", data: { turbo: content_for(:turbo) }) %>>
     <%= render "shared/navigation" %>
     <%= render "shared/flash" %>
 
     <main class="container mx-auto px-4 py-8">
       <%= yield %>
     </main>
-
-    <%= turbo_frame_tag "modal" %>
   </body>
 </html>

@@ -1,4 +1,5 @@
 require "test_helper"
+require "active_storage/service/s3_service"
 
 class VisitPhotosControllerTest < ActionDispatch::IntegrationTest
   setup do
@@ -106,6 +107,53 @@ class VisitPhotosControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "stockage injoignable ou en panne : 503, jamais gardée en cache" do
+    [ Seahorse::Client::NetworkingError.new(Errno::ECONNREFUSED.new), s3_error(503), s3_error(500) ].each do |error|
+      with_method(ActiveStorage::Service::DiskService, :download, ->(*) { raise error }) do
+        get visit_photo_path(@visit, @photo, :thumb)
+      end
+      assert_unavailable
+    end
+
+    get visit_photo_path(@visit, @photo, :thumb)
+    assert_response :success
+    assert_cache "max-age=300", "public"
+  end
+
+  test "stockage en panne pendant qu'une variante est refaite : 503" do
+    @photo.blob.variant_records.destroy_all
+    error = Seahorse::Client::NetworkingError.new(Net::ReadTimeout.new)
+    with_method(ActiveStorage::Service::DiskService, :download, ->(*, &) { raise error }) do
+      get visit_photo_path(@visit, @photo, :thumb)
+    end
+    assert_unavailable
+  end
+
+  test "accès refusé par S3 : une erreur à corriger, pas une panne passagère" do
+    error = s3_error(403)
+    with_method(ActiveStorage::Service::DiskService, :download, ->(*) { raise error }) do
+      assert_raises(Aws::S3::Errors::ServiceError) { get visit_photo_path(@visit, @photo, :thumb) }
+    end
+  end
+
+  # Un serveur local accepte les connexions sans jamais répondre.
+  test "S3 muet : l'affichage abandonne vite, après un seul essai" do
+    server = TCPServer.new("127.0.0.1", 0)
+    connections = []
+    accepting = Thread.new { loop { connections << server.accept } }
+
+    with_display_service("endpoint" => "http://127.0.0.1:#{server.addr[1]}") do
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      get visit_photo_path(@visit, @photo, :thumb)
+      assert_unavailable
+      assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 8
+      assert_equal 1, connections.size
+    end
+  ensure
+    accepting&.kill
+    [ *connections, server ].compact.each(&:close)
+  end
+
   test "600 photos par minute et par réseau" do
     with_rate_limit_store(step: 100) do
       freeze_time do
@@ -119,7 +167,73 @@ class VisitPhotosControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "10 000 photos en six heures et par réseau, un /48 en IPv6" do
+    site = ->(number) { { "REMOTE_ADDR" => "2001:db8:1:#{number}::1" } }
+    with_rate_limit_store(step: 500) do
+      freeze_time do
+        20.times do |number|
+          get visit_photo_path(@visit, @photo, :thumb), headers: site.(number)
+          assert_response :success
+        end
+        get visit_photo_path(@visit, @photo, :thumb), headers: site.(20)
+        assert_response :too_many_requests
+        get visit_photo_path(@visit, @photo, :thumb), headers: { "REMOTE_ADDR" => "2001:db8:2::1" }
+        assert_response :success
+      end
+
+      travel 5.hours + 59.minutes do
+        get visit_photo_path(@visit, @photo, :thumb), headers: site.(20)
+        assert_response :too_many_requests
+      end
+      travel 6.hours + 1.minute do
+        get visit_photo_path(@visit, @photo, :thumb), headers: site.(20)
+        assert_response :success
+      end
+    end
+  end
+
+  test "une adresse IPv4 qui reste sous la limite par minute atteint celle de six heures" do
+    with_rate_limit_store(step: 500) do
+      20.times do |minute|
+        travel minute.minutes + minute.seconds do
+          get visit_photo_path(@visit, @photo, :thumb)
+          assert_response :success
+        end
+      end
+      travel 30.minutes do
+        get visit_photo_path(@visit, @photo, :thumb)
+        assert_response :too_many_requests
+      end
+    end
+  end
+
   private
+
+  def assert_unavailable
+    assert_response :service_unavailable
+    assert_empty response.body
+    assert_cache "no-store"
+    assert_nil response.headers["ETag"]
+  end
+
+  def s3_error(status)
+    context = Seahorse::Client::RequestContext.new
+    context.http_response.status_code = status
+    Aws::S3::Errors::ServiceError.new(context, "erreur S3")
+  end
+
+  # Le service d'affichage de la production (config/storage.yml), avec une clé factice.
+  def with_display_service(options)
+    services = ActiveStorage::Blob.services
+    configurations = Rails.configuration.active_storage.service_configurations
+    display = configurations.fetch("amazon_display").merge(
+      "service" => "S3", "bucket" => "bucket-factice", "region" => "eu-north-1", "access_key_id" => "cle-factice", "secret_access_key" => "secret-factice"
+    )
+    ActiveStorage::Blob.services = ActiveStorage::Service::Registry.new(configurations.merge("test_display" => display.merge(options)))
+    yield
+  ensure
+    ActiveStorage::Blob.services = services
+  end
 
   def assert_cache(*directives)
     assert_equal directives.sort, response.headers["Cache-Control"].split(", ").sort

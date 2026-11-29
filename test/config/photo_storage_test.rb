@@ -17,9 +17,12 @@ class PhotoStorageTest < ActiveSupport::TestCase
     result = { name: service.name, class: service.class.name, public: service.public? }
     if result[:class].end_with?("S3Service")
       config = service.client.client.config
+      delays = ->(config) { [ config.http_open_timeout, config.http_read_timeout, config.retry_mode, config.max_attempts ] }
+      display = ActiveStorage::Blob.services.fetch("\#{service.name}_display")
       result.update(
-        bucket: service.bucket.name, region: config.region, timeouts: [ config.http_open_timeout, config.http_read_timeout ],
-        key: config.credentials.access_key_id, secret: config.credentials.secret_access_key, acl: service.upload_options[:acl]
+        bucket: service.bucket.name, region: config.region, delays: delays.(config),
+        key: config.credentials.access_key_id, secret: config.credentials.secret_access_key, acl: service.upload_options[:acl],
+        display: { bucket: display.bucket.name, delays: delays.(display.client.client.config) }
       )
     elsif result[:class].end_with?("UnconfiguredService")
       result[:errors] = {
@@ -37,7 +40,12 @@ class PhotoStorageTest < ActiveSupport::TestCase
     assert_not config["public"]
     assert_nil config["acl"]
     assert_equal SETTINGS.values, config.values_at("bucket", "region", "key", "secret")
-    assert_equal [ 5, 10 ], config["timeouts"]
+    assert_equal [ 5, 10, "standard", 3 ], config["delays"]
+  end
+
+  test "production : l'affichage a le même bucket, avec des délais plus courts et un seul essai" do
+    config = boot("production", SETTINGS)
+    assert_equal({ "bucket" => "bucket-factice", "delays" => [ 2, 3, "standard", 1 ] }, config["display"])
   end
 
   test "production : s'il manque une variable, l'application démarre et l'erreur la nomme" do

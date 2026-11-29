@@ -1,82 +1,44 @@
-<%= turbo_frame_tag "modal" do %>
-  <div
-    data-controller="modal"
-    data-action="keydown@window->modal#closeWithKeyboard"
-    class="fixed inset-0 z-50 overflow-y-auto"
-    aria-labelledby="modal-title"
-    role="dialog"
-    aria-modal="true">
-
-    <!-- Background backdrop -->
-  <div class="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-    <div
-      data-action="click->modal#close"
-      class="fixed inset-0 bg-ink/70 transition-opacity z-0"
-      aria-hidden="true">
-    </div>
-
-    <!-- Center modal -->
-    <span class="hidden sm:inline-block sm:h-screen sm:align-middle" aria-hidden="true">&#8203;</span>
-
-    <div
-      data-action="click->modal#stopPropagation"
-      class="box relative inline-block w-full text-left align-bottom p-0 sm:my-8 sm:max-w-lg sm:align-middle z-10">
-
-      <!-- Modal header -->
-      <div class="px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="title text-2xl" id="modal-title">
-            <%= t('restaurants.add') %>
-          </h3>
-          <button
-            type="button"
-            data-action="click->modal#close"
-            class="rounded-md p-1 cursor-pointer">
-            <span class="sr-only"><%= t("common.close") %></span>
-            <svg class="h-6 w-6" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Modal body with form -->
-        <%= form_with model: @restaurant, data: { controller: "places-autocomplete", turbo_frame: "_top", action: "turbo:submit-end->places-autocomplete#handleSubmitEnd" }, class: "space-y-4" do |f| %>
-          <%= render "shared/error_messages", resource: @restaurant %>
-
-          <div>
-            <%= f.label :address, t('restaurants.search'), class: "block font-extrabold mb-1" %>
-            <%= f.text_field :address,
-                data: { places_autocomplete_target: "address" },
-                placeholder: t('restaurants.search_placeholder'),
-                class: "field" %>
-            <p class="mt-1 text-sm">
-              <%= t('restaurants.search_help') %>
-            </p>
-          </div>
-
-          <div>
-            <%= f.label :name, t('restaurants.name'), class: "block font-extrabold mb-1" %>
-            <%= f.text_field :name,
-                data: { places_autocomplete_target: "name" },
-                class: "field" %>
-          </div>
-
-          <%= f.hidden_field :latitude, data: { places_autocomplete_target: "latitude" } %>
-          <%= f.hidden_field :longitude, data: { places_autocomplete_target: "longitude" } %>
-
-          <!-- Modal footer -->
-          <div class="flex flex-wrap justify-end gap-3 pt-4">
-            <button
-              type="button"
-              data-action="click->modal#close"
-              class="btn btn-plain">
-              <%= t('common.cancel') %>
-            </button>
-            <%= f.submit t('restaurants.submit'), class: "btn" %>
-          </div>
-        <% end %>
-      </div>
-    </div>
-  </div>
-  </div>
+<% content_for :title, t("restaurants.add") %>
+<% content_for :theme, "kermesse" %>
+<%# Voir GooglePlaces : cette page ne s'affiche et ne se quitte qu'en rechargeant tout. %>
+<% turbo_page_requires_reload %>
+<% content_for :turbo, "false" %>
+<% if google_places_key %>
+  <% content_for :head do %>
+    <%= javascript_include_tag "https://maps.googleapis.com/maps/api/js?#{{ key: google_places_key, libraries: "places", loading: "async" }.to_query}", async: true, defer: true, nonce: true %>
+  <% end %>
 <% end %>
+
+<div class="box max-w-2xl mx-auto">
+  <h1 class="title text-3xl mb-6"><%= t("restaurants.add") %></h1>
+
+  <%= form_with model: @restaurant, data: { controller: "places-autocomplete" }, class: "space-y-4" do |f| %>
+    <%= render "shared/error_messages", resource: @restaurant %>
+
+    <div>
+      <%= f.label :address, t("restaurants.search"), class: "block font-extrabold mb-1" %>
+      <%= f.text_field :address,
+          data: { places_autocomplete_target: "address" },
+          placeholder: t("restaurants.search_placeholder"),
+          class: "field" %>
+      <p class="mt-1 text-sm">
+        <%= t("restaurants.search_help") %>
+      </p>
+    </div>
+
+    <div>
+      <%= f.label :name, t("restaurants.name"), class: "block font-extrabold mb-1" %>
+      <%= f.text_field :name,
+          data: { places_autocomplete_target: "name" },
+          class: "field" %>
+    </div>
+
+    <%= f.hidden_field :latitude, data: { places_autocomplete_target: "latitude" } %>
+    <%= f.hidden_field :longitude, data: { places_autocomplete_target: "longitude" } %>
+
+    <div class="flex flex-wrap justify-end gap-3 pt-4">
+      <%= link_to t("common.cancel"), restaurants_path, class: "btn btn-plain" %>
+      <%= f.submit t("restaurants.submit"), class: "btn" %>
+    </div>
+  <% end %>
+</div>

@@ -18,7 +18,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
     sign_in_as users(:alice)
     get root_path
-    assert_select "a[href=?][data-turbo-frame=modal]", new_restaurant_path
+    assert_select "a[href=?]", new_restaurant_path
   end
 
   test "sans restaurant, la page affiche un état vide" do
@@ -54,11 +54,11 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to sign_in_path
   end
 
-  test "le formulaire d'ajout s'affiche dans la modale" do
+  test "le formulaire d'ajout a sa page" do
     sign_in_as users(:alice)
     get new_restaurant_path
     assert_response :success
-    assert_select "turbo-frame#modal form[action=?]", restaurants_path
+    assert_select "main form[action=?]", restaurants_path
     assert_select "input[type=hidden][name='restaurant[latitude]']"
     assert_select "input[type=hidden][name='restaurant[longitude]']"
   end
@@ -168,23 +168,13 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?]", reject_admin_restaurant_path(restaurant)
   end
 
-  test "ajout d'un restaurant (Turbo Stream) : ferme la modale et ajoute la carte à la liste" do
-    sign_in_as users(:alice)
-    post restaurants_path, params: { restaurant: restaurant_params }, as: :turbo_stream
-    assert_response :success
-    assert_equal "text/vnd.turbo-stream.html", response.media_type
-    assert_select "turbo-stream[action=update][target=modal]"
-    assert_select "turbo-stream[action=prepend][target=restaurants-list]"
-    assert_select "turbo-stream[action=prepend][target=flash-messages]"
-  end
-
   test "ajout invalide : formulaire réaffiché avec les erreurs" do
     sign_in_as users(:alice)
     assert_no_difference -> { Restaurant.count } do
       post restaurants_path, params: { restaurant: restaurant_params.merge(name: "", latitude: "") }
     end
     assert_response :unprocessable_entity
-    assert_select "turbo-frame#modal form"
+    assert_select "main form[action=?]", restaurants_path
   end
 
   test "la fiche affiche les seules visites validées" do
