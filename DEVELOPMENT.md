@@ -130,10 +130,12 @@ page demandée si c'est une adresse locale.
 - comment: text (max 1000 chars)
 - moderated: boolean (default: false)
 - rejected_at: datetime (visite refusée, conservée mais non publiée)
+- revised_after_approval_at: datetime (dernière modification depuis la validation, effacée à la décision suivante)
 ```
 
 **États:** en attente (`moderated: false`, sans `rejected_at`), validée
-(`approve!`), refusée (`reject!`).
+(`approve!`), refusée (`reject!`). La file de modération et la page de la visite montrent aux
+admins, et à eux seuls, les réponses, la note et si la visite a été modifiée après validation.
 
 **Relations:**
 - `belongs_to :user`

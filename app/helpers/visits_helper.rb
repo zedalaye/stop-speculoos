@@ -13,6 +13,17 @@ module VisitsHelper
     Scoring::ANSWERS.each_with_index.to_h { |answer, value| [ value, t("visits.answers.#{answer}") ] }
   end
 
+  # Pour les admins, tout ce qui compte dans la note : libellé => valeur.
+  def visit_rating(visit)
+    answer = ->(value) { value.nil? ? t("visits.dont_know") : visit_answers.fetch(value) }
+    score = visit.score
+
+    rating = { t("admin.visits.team") => visit.team ? t("teams.names.#{visit.team}") : t("admin.visits.no_team") }
+    rating[t("visits.accompaniment_rating")] = answer.(visit.accompaniment_rating) if visit.accompaniment_other?
+    Scoring::QUESTIONS.each { |question| rating[t("visits.questions.#{question}.title")] = answer.(visit[question]) }
+    rating.merge(t("admin.visits.score") => score ? "#{match_score_value(score)} / #{Scoring::SCALE}" : t("admin.visits.no_score"))
+  end
+
   # Un visage par réponse, de la moins à la plus enthousiaste. Le libellé reste toujours
   # visible, et « Je ne sais pas » n'a pas de visage.
   FACES = %w[😐 🙂 😊 🤩].freeze

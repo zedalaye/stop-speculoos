@@ -22,6 +22,7 @@
   <% end %>
 
   <% if admin %>
+    <%= render "admin/visits/rating", visit: @visit %>
     <%= render "admin/shared/actions", record: @visit %>
   <% end %>
 </div>

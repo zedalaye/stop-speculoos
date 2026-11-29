@@ -254,6 +254,11 @@ fr:
         zero: "Aucune visite en attente."
         one: "1 visite en attente"
         other: "%{count} visites en attente"
+      revised_after_approval: "Modifiée après validation, le %{date}"
+      team: "Équipe de la visite"
+      no_team: "Aucune (visite d'avant les équipes)"
+      score: "Note de la visite"
+      no_score: "Pas de note"
       changed: "Cette visite a changé depuis l'affichage de la page : relis-la avant de décider."
       approve:
         button: "Approuver"

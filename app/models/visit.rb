@@ -39,6 +39,9 @@ class Visit < ApplicationRecord
 
   validate :acceptable_photos
 
+  # Signale aux admins une visite modifiée depuis sa validation, jusqu'à leur décision.
+  before_save -> { self.revised_after_approval_at = nil }, if: -> { moderated? || rejected? }
+
   scope :recent, -> { order(created_at: :desc) }
 
   # Visites qui comptent dans les notes : validées, notées et avec au moins une photo.
@@ -63,6 +66,14 @@ class Visit < ApplicationRecord
 
   def published?
     moderated? && restaurant.moderated?
+  end
+
+  # Note sur Scoring::SCALE, non arrondie ; nil sans équipe ou sans assez de réponses.
+  def score
+    answers = Scoring::QUESTIONS.map { |question| self[question] }
+    return if team.nil? || answers.compact.size < Scoring::MIN_ANSWERS || (accompaniment_other? && accompaniment_rating.nil?)
+
+    Scoring.score(team:, accompaniment:, accompaniment_rating:, answers:)
   end
 
   # Personne ne réagit à sa propre visite.
@@ -99,7 +110,10 @@ class Visit < ApplicationRecord
         next refuse_without_photo if remaining.empty? && blobs.empty?
 
         self.photos = remaining.map(&:blob) + blobs if blobs.any? || remaining.size < photos_attachments.size
-        assign_attributes(moderated: false, rejected_at: nil) if changed? || attachment_changes.any?
+        if changed? || attachment_changes.any?
+          self.revised_after_approval_at = Time.current if moderated?
+          assign_attributes(moderated: false, rejected_at: nil)
+        end
         save
       end
     end
