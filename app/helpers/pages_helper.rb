@@ -13,6 +13,9 @@ module PagesHelper
   # reporter ici ; un test le rappelle.
   RATE_LIMIT_IP_RETENTION = 2.weeks
 
+  # Messages reçus à l'adresse de contact : au plus. Valeur provisoire, à confirmer.
+  CONTACT_RETENTION = 1.year
+
   # « 14 jours », « 1 an » : une durée du code, dans la langue de la page.
   def legal_duration(duration)
     duration.parts.map { |unit, count| t("legal.durations.#{unit}", count: count) }.join(" ")

@@ -109,7 +109,7 @@ en:
       controller_name: "PrY"
       summary:
         title: "In short"
-        text: "We keep as little as possible, with no ads and no trackers, and you can delete your account yourself."
+        text: "We keep as little as possible, with no ads and no trackers, and you can delete your account yourself; if you cannot (suspended account, never activated or last admin), write to us."
       controller:
         title: "Data controller"
         text_html: "%{name}, %{email}."
@@ -127,10 +127,15 @@ en:
             basis: "the service you ask for"
             duration: "until the account is deleted; never activated: %{pending}"
           content:
-            what: "Visits, answers, comments, photos, reactions"
+            what: "Visits, answers, comments, photos"
             why: "the match"
             basis: "the service you ask for"
             duration: "until you delete them"
+          reactions:
+            what: "Reactions"
+            why: "the match"
+            basis: "the service you ask for"
+            duration: "until you remove them (possible while the content is published), or until your account, the visit or the restaurant is deleted"
           restaurants:
             what: "Added restaurants"
             why: "the match and moderation"
@@ -152,7 +157,7 @@ en:
             basis: "legitimate interest"
             duration: "%{duration} at most"
           rate_limits:
-            what: "IP address (attempt limits)"
+            what: "IP address, fingerprint of the email entered, account number (attempt limits)"
             why: "preventing abuse"
             basis: "legitimate interest"
             duration: "about %{duration}, sometimes a little longer"
@@ -160,14 +165,15 @@ en:
             what: "Moderation decisions"
             why: "security, disputes"
             basis: "legitimate interest"
-            duration: "%{duration}"
+            duration: "%{duration}; kept with an account number, without a name, even after the account is deleted"
       required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public. Location data is removed from photos."
       recipients:
         title: "Who receives them"
-        text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States; server management), OpenStreetMap (your IP address, when the map is displayed), Google (your IP address and your search, only after your click)."
+        text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States; server management), OpenStreetMap (OpenStreetMap Foundation, United Kingdom; your IP address, when the map is displayed), Google (your IP address and your search, only after your click)."
+        contact_html: "Messages to %{email}: Infomaniak (Switzerland) and Google (the controller's mailbox); kept for as long as it takes to handle your request, %{duration} at most."
       transfers:
         title: "Outside the European Union"
-        text: "Resend processes emails in the United States, with the EU standard contractual clauses and the EU-US Data Privacy Framework, according to its documents. Hatchbox and Google may also process data outside the European Union."
+        text: "Resend processes emails in the United States, with the EU standard contractual clauses and the EU-US Data Privacy Framework, according to its documents. Hatchbox and Google may also process data outside the European Union. OpenStreetMap Foundation is in the United Kingdom."
       age:
         title: "Age"
         text: "You must be %{count} or older."

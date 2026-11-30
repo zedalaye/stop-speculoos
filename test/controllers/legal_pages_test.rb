@@ -2,7 +2,7 @@ require "test_helper"
 
 # Mentions légales, données personnelles et pied de page.
 class LegalPagesTest < ActionDispatch::IntegrationTest
-  PRIVACY_ROWS = %w[account content restaurants photo_reports sessions logs rate_limits moderation].freeze
+  PRIVACY_ROWS = %w[account content reactions restaurants photo_reports sessions logs rate_limits moderation].freeze
 
   test "les mentions légales en français" do
     get "/mentions-legales"
@@ -32,18 +32,19 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_equal "/donnees-personnelles", privacy_path
     assert_select "title", "Données personnelles"
     assert_select "body.kermesse article.box h1", "Données personnelles"
-    assert_select "#summary p", "On garde le minimum, sans publicité ni traceur, et tu peux supprimer ton compte toi-même."
+    assert_select "#summary p", "On garde le minimum, sans publicité ni traceur, et tu peux supprimer ton compte toi-même\u00a0; si tu ne peux pas (compte suspendu, jamais activé ou dernier admin), écris-nous."
     assert_select "#controller p", "PrY, #{ApplicationHelper::CONTACT_EMAIL}."
     assert_equal [ "Ce qu'on garde", "Pourquoi", "Base", "Combien de temps" ], css_select(".data-table thead th[scope=col]").map(&:text)
     assert_equal [
       "jusqu'à la suppression du compte ; jamais activé : 30 jours",
       "jusqu'à ce que tu les supprimes",
+      "jusqu'à ce que tu les retires (possible tant que le contenu est publié), ou jusqu'à la suppression de ton compte, de la visite ou du restaurant",
       "gardés, sans ton nom après la suppression du compte",
       "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",
       "14 jours sans visite, 60 jours au plus",
       "30 jours au plus",
       "environ 2 semaines, parfois un peu plus",
-      "1 an"
+      "1 an\u00a0; gardées avec un numéro de compte, sans nom, même après sa suppression"
     ], retention_cells
     assert_equal PRIVACY_ROWS, css_select(".data-table tbody tr[data-row]").map { |row| row["data-row"] }
     { "restaurants" => "Restaurants ajoutés", "photo_reports" => "Signalements de photos" }.each do |row, what|
@@ -51,7 +52,10 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       assert_select "tr[data-row=#{row}] .data-value", "le match et la modération"
       assert_select "tr[data-row=#{row}] .data-value", "le service que tu demandes"
     end
-    assert_select "tr[data-row=rate_limits] th", "Adresse IP (limites d'essais)"
+    assert_select "tr[data-row=rate_limits] th", "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais)"
+    assert_select "#recipients p", /OpenStreetMap \(OpenStreetMap Foundation, Royaume-Uni\u00a0; ton adresse IP, quand la carte s'affiche\)/
+    assert_select "#transfers p", /OpenStreetMap Foundation est au Royaume-Uni\./
+    assert_select "#contact-recipients", "Messages à #{ApplicationHelper::CONTACT_EMAIL}\u00a0: Infomaniak (Suisse) et Google (boîte du responsable)\u00a0; gardés le temps de traiter ta demande, 1 an au plus."
     assert_select "tr[data-row=rate_limits] .data-value", "éviter les abus"
     assert_select "#recipients p", /Hatchbox \(GoRails, LLC, États-Unis\u00a0; pilotage du serveur\)/
     assert_select "#backups p", /jusqu'à leur effacement\. Les adresses IP des limites d'essais y sont aussi\./
@@ -69,12 +73,15 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "#controller p", "PrY, #{ApplicationHelper::CONTACT_EMAIL}."
     assert_equal [
       "until the account is deleted; never activated: 30 days", "until you delete them",
+      "until you remove them (possible while the content is published), or until your account, the visit or the restaurant is deleted",
       "kept, without your name after the account is deleted",
       "until the team handles them or the photo is gone; without your name after the account is deleted",
       "14 days without a visit, 60 days at most", "30 days at most",
-      "about 2 weeks, sometimes a little longer", "1 year"
+      "about 2 weeks, sometimes a little longer", "1 year; kept with an account number, without a name, even after the account is deleted"
     ], retention_cells
     assert_select "#recipients p", /Hatchbox \(GoRails, LLC, United States; server management\)/
+    assert_select "#recipients p", /OpenStreetMap \(OpenStreetMap Foundation, United Kingdom;/
+    assert_select "#contact-recipients", /Infomaniak \(Switzerland\) and Google .* 1 year at most\./
     assert_select "#backups p", /The IP addresses used for attempt limits are in them too\./
     assert_select "#age p", "You must be 15 or older."
     assert_no_match(/translation[ _]missing/i, response.body)
@@ -84,15 +91,17 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     with_constants(User, ACTIVATION_DELAY: 11.days, MINIMUM_AGE: 17) do
       with_constants(UserSession, IDLE_LIMIT: 12.days, AGE_LIMIT: 13.days) do
         with_constants(ModerationAction, RETENTION: 2.years) do
-          with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days }, RATE_LIMIT_IP_RETENTION: 3.weeks) do
+          with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days }, RATE_LIMIT_IP_RETENTION: 3.weeks, CONTACT_RETENTION: 4.months) do
             get privacy_path
             assert_equal [
               "jusqu'à la suppression du compte ; jamais activé : 11 jours", "jusqu'à ce que tu les supprimes",
+              "jusqu'à ce que tu les retires (possible tant que le contenu est publié), ou jusqu'à la suppression de ton compte, de la visite ou du restaurant",
               "gardés, sans ton nom après la suppression du compte",
               "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",
-              "12 jours sans visite, 13 jours au plus", "21 jours au plus", "environ 3 semaines, parfois un peu plus", "2 ans"
+              "12 jours sans visite, 13 jours au plus", "21 jours au plus", "environ 3 semaines, parfois un peu plus", "2 ans\u00a0; gardées avec un numéro de compte, sans nom, même après sa suppression"
             ], retention_cells
             assert_select "#age p", "Il faut avoir 17 ans ou plus."
+            assert_select "#contact-recipients", /ta demande, 4 mois au plus\./
             assert_select "#backups p", /gardées 22 jours,/
           end
         end
@@ -106,6 +115,12 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     options = YAML.load(ERB.new(Rails.root.join("config/cache.yml").read).result, aliases: true).fetch("production").fetch("store_options")
     assert_not options.key?("max_age"), "max_age est fixé : le reporter sur la page des données personnelles"
     assert_equal SolidCache::Store.new({}).max_age, PagesHelper::RATE_LIMIT_IP_RETENTION.to_i
+  end
+
+  # La page dit les décisions gardées avec un numéro de compte, sans nom, après sa suppression.
+  test "le journal de modération n'a que des numéros, sans lien qui l'efface avec un compte" do
+    assert_equal %w[action admin_id created_at id subject_id subject_type], ModerationAction.column_names.sort
+    assert_empty ModerationAction.connection.foreign_keys(ModerationAction.table_name)
   end
 
   test "aucun chiffre n'est recopié dans les traductions des données personnelles ni de l'âge" do

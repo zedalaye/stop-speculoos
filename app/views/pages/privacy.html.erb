@@ -4,6 +4,7 @@
 <% rows = {
      account: { pending: legal_duration(User::ACTIVATION_DELAY) },
      content: {},
+     reactions: {},
      restaurants: {},
      photo_reports: {},
      sessions: { idle: legal_duration(UserSession::IDLE_LIMIT), age: legal_duration(UserSession::AGE_LIMIT) },
@@ -55,6 +56,9 @@
       <section id="<%= part %>" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
         <h2 class="title text-2xl"><%= t("legal.privacy.#{part}.title") %></h2>
         <p><%= t("legal.privacy.#{part}.text") %></p>
+        <% if part == "recipients" %>
+          <p id="contact-recipients"><%= t("legal.privacy.recipients.contact_html", email: contact_link, duration: legal_duration(PagesHelper::CONTACT_RETENTION)) %></p>
+        <% end %>
       </section>
     <% end %>
 
