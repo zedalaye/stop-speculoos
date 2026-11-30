@@ -2,7 +2,7 @@ require "test_helper"
 
 # Mentions légales, données personnelles et pied de page.
 class LegalPagesTest < ActionDispatch::IntegrationTest
-  PRIVACY_ROWS = %w[account content reactions restaurants photo_reports sessions logs rate_limits moderation].freeze
+  PRIVACY_ROWS = %w[account content reactions restaurants photo_reports sessions logs rate_limits failed_emails moderation].freeze
 
   test "les mentions légales en français" do
     get "/mentions-legales"
@@ -44,7 +44,8 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       "14 jours sans visite, 60 jours au plus",
       "30 jours au plus",
       "environ 2 semaines, parfois un peu plus",
-      "1 an\u00a0; gardées avec un numéro de compte, sans nom, même après sa suppression"
+      "30 jours",
+      "1 an\u00a0; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
     ], retention_cells
     assert_equal PRIVACY_ROWS, css_select(".data-table tbody tr[data-row]").map { |row| row["data-row"] }
     { "restaurants" => "Restaurants ajoutés", "photo_reports" => "Signalements de photos" }.each do |row, what|
@@ -54,11 +55,14 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     end
     assert_select "tr[data-row=rate_limits] th", "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais)"
     assert_select "#recipients p", /OpenStreetMap \(OpenStreetMap Foundation, Royaume-Uni\u00a0; ton adresse IP, quand la carte s'affiche\)/
-    assert_select "#transfers p", /OpenStreetMap Foundation est au Royaume-Uni\./
+    assert_select "#transfers p", /OpenStreetMap Foundation est au Royaume-Uni\. Infomaniak est en Suisse\./
+    assert_select "tr[data-row=failed_emails] th", "E-mails dont l'envoi a échoué (adresse chiffrée)"
+    assert_select "tr[data-row=failed_emails] .data-value", "réessayer et comprendre les pannes"
+    assert_select "tr[data-row=failed_emails] .data-value", "intérêt légitime"
     assert_select "#contact-recipients", "Messages à #{ApplicationHelper::CONTACT_EMAIL}\u00a0: Infomaniak (Suisse) et Google (boîte du responsable)\u00a0; gardés le temps de traiter ta demande, 1 an au plus."
     assert_select "tr[data-row=rate_limits] .data-value", "éviter les abus"
     assert_select "#recipients p", /Hatchbox \(GoRails, LLC, États-Unis\u00a0; pilotage du serveur\)/
-    assert_select "#backups p", /jusqu'à leur effacement\. Les adresses IP des limites d'essais y sont aussi\./
+    assert_select "#backups p", /jusqu'à leur effacement\. Les adresses IP, empreintes d'e-mail et numéros de compte des limites d'essais y sont aussi\./
     assert_select ".data-table tbody tr[data-row] > th[scope=row]", PRIVACY_ROWS.size
     assert_select "#age p", "Il faut avoir 15 ans ou plus."
     assert_select "#backups p", /gardées 30 jours, parfois un peu plus/
@@ -77,36 +81,40 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       "kept, without your name after the account is deleted",
       "until the team handles them or the photo is gone; without your name after the account is deleted",
       "14 days without a visit, 60 days at most", "30 days at most",
-      "about 2 weeks, sometimes a little longer", "1 year; kept with an account number, without a name, even after the account is deleted"
+      "about 2 weeks, sometimes a little longer", "30 days",
+      "1 year; kept with the number of the admin or of the account concerned, without a name, even after the account is deleted"
     ], retention_cells
     assert_select "#recipients p", /Hatchbox \(GoRails, LLC, United States; server management\)/
     assert_select "#recipients p", /OpenStreetMap \(OpenStreetMap Foundation, United Kingdom;/
     assert_select "#contact-recipients", /Infomaniak \(Switzerland\) and Google .* 1 year at most\./
-    assert_select "#backups p", /The IP addresses used for attempt limits are in them too\./
+    assert_select "#backups p", /The IP addresses, email fingerprints and account numbers used for attempt limits are in them too\./
+    assert_select "#transfers p", /Infomaniak is in Switzerland\./
     assert_select "#age p", "You must be 15 or older."
     assert_no_match(/translation[ _]missing/i, response.body)
   end
 
   test "les durées et l'âge sont lus dans le code" do
-    with_constants(User, ACTIVATION_DELAY: 11.days, MINIMUM_AGE: 17) do
-      with_constants(UserSession, IDLE_LIMIT: 12.days, AGE_LIMIT: 13.days) do
-        with_constants(ModerationAction, RETENTION: 2.years) do
-          with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days }, RATE_LIMIT_IP_RETENTION: 3.weeks, CONTACT_RETENTION: 4.months) do
-            get privacy_path
-            assert_equal [
-              "jusqu'à la suppression du compte ; jamais activé : 11 jours", "jusqu'à ce que tu les supprimes",
-              "jusqu'à ce que tu les retires (possible tant que le contenu est publié), ou jusqu'à la suppression de ton compte, de la visite ou du restaurant",
-              "gardés, sans ton nom après la suppression du compte",
-              "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",
-              "12 jours sans visite, 13 jours au plus", "21 jours au plus", "environ 3 semaines, parfois un peu plus", "2 ans\u00a0; gardées avec un numéro de compte, sans nom, même après sa suppression"
-            ], retention_cells
-            assert_select "#age p", "Il faut avoir 17 ans ou plus."
-            assert_select "#contact-recipients", /ta demande, 4 mois au plus\./
-            assert_select "#backups p", /gardées 22 jours,/
+    with_constants(PurgeFailedJobsJob, RETENTION: 23.days) do
+      with_constants(User, ACTIVATION_DELAY: 11.days, MINIMUM_AGE: 17) do
+        with_constants(UserSession, IDLE_LIMIT: 12.days, AGE_LIMIT: 13.days) do
+          with_constants(ModerationAction, RETENTION: 2.years) do
+            with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days }, RATE_LIMIT_IP_RETENTION: 3.weeks, CONTACT_RETENTION: 4.months) do
+              get privacy_path
+              assert_equal [
+                "jusqu'à la suppression du compte ; jamais activé : 11 jours", "jusqu'à ce que tu les supprimes",
+                "jusqu'à ce que tu les retires (possible tant que le contenu est publié), ou jusqu'à la suppression de ton compte, de la visite ou du restaurant",
+                "gardés, sans ton nom après la suppression du compte",
+                "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",
+                "12 jours sans visite, 13 jours au plus", "21 jours au plus", "environ 3 semaines, parfois un peu plus", "23 jours", "2 ans\u00a0; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
+              ], retention_cells
+              assert_select "#age p", "Il faut avoir 17 ans ou plus."
+              assert_select "#contact-recipients", /ta demande, 4 mois au plus\./
+              assert_select "#backups p", /gardées 22 jours,/
+            end
           end
+          get sign_up_path
+          assert_select "label[for=user_age_confirmed]", "J'ai 17 ans ou plus"
         end
-        get sign_up_path
-        assert_select "label[for=user_age_confirmed]", "J'ai 17 ans ou plus"
       end
     end
   end

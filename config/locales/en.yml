@@ -161,11 +161,16 @@ en:
             why: "preventing abuse"
             basis: "legitimate interest"
             duration: "about %{duration}, sometimes a little longer"
+          failed_emails:
+            what: "Emails that could not be sent (encrypted address)"
+            why: "retrying and understanding outages"
+            basis: "legitimate interest"
+            duration: "%{duration}"
           moderation:
             what: "Moderation decisions"
             why: "security, disputes"
             basis: "legitimate interest"
-            duration: "%{duration}; kept with an account number, without a name, even after the account is deleted"
+            duration: "%{duration}; kept with the number of the admin or of the account concerned, without a name, even after the account is deleted"
       required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public. Location data is removed from photos."
       recipients:
         title: "Who receives them"
@@ -173,13 +178,13 @@ en:
         contact_html: "Messages to %{email}: Infomaniak (Switzerland) and Google (the controller's mailbox); kept for as long as it takes to handle your request, %{duration} at most."
       transfers:
         title: "Outside the European Union"
-        text: "Resend processes emails in the United States, with the EU standard contractual clauses and the EU-US Data Privacy Framework, according to its documents. Hatchbox and Google may also process data outside the European Union. OpenStreetMap Foundation is in the United Kingdom."
+        text: "Resend processes emails in the United States, with the EU standard contractual clauses and the EU-US Data Privacy Framework, according to its documents. Hatchbox and Google may also process data outside the European Union. OpenStreetMap Foundation is in the United Kingdom. Infomaniak is in Switzerland."
       age:
         title: "Age"
         text: "You must be %{count} or older."
       backups:
         title: "Backups"
-        text: "Database backups at AWS (Stockholm, Sweden), kept for %{duration}, sometimes a little longer while they are being erased. After deletion, your data stays in them until they are erased. The IP addresses used for attempt limits are in them too. Removed photo: usually erased within a few minutes, later in case of an incident."
+        text: "Database backups at AWS (Stockholm, Sweden), kept for %{duration}, sometimes a little longer while they are being erased. After deletion, your data stays in them until they are erased. The IP addresses, email fingerprints and account numbers used for attempt limits are in them too. Removed photo: usually erased within a few minutes, later in case of an incident."
       cookie:
         title: "Cookie"
         text: "Just one, to keep you signed in and to protect forms. No banner, no trackers."

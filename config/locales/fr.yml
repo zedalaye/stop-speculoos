@@ -163,11 +163,16 @@ fr:
             why: "éviter les abus"
             basis: "intérêt légitime"
             duration: "environ %{duration}, parfois un peu plus"
+          failed_emails:
+            what: "E-mails dont l'envoi a échoué (adresse chiffrée)"
+            why: "réessayer et comprendre les pannes"
+            basis: "intérêt légitime"
+            duration: "%{duration}"
           moderation:
             what: "Décisions de modération"
             why: "sécurité, litiges"
             basis: "intérêt légitime"
-            duration: "%{duration} ; gardées avec un numéro de compte, sans nom, même après sa suppression"
+            duration: "%{duration} ; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
       required: "Obligatoires pour un compte : e-mail, pseudo, mot de passe, équipe. Pour une visite : une photo et tes réponses. Ton pseudo, ton équipe, tes visites validées et leurs photos sont publics. La position des photos est retirée."
       recipients:
         title: "Qui les reçoit"
@@ -175,13 +180,13 @@ fr:
         contact_html: "Messages à %{email} : Infomaniak (Suisse) et Google (boîte du responsable) ; gardés le temps de traiter ta demande, %{duration} au plus."
       transfers:
         title: "Hors de l'Union européenne"
-        text: "Resend traite les e-mails aux États-Unis, avec les clauses types de l'UE et le cadre de protection UE-États-Unis, d'après ses documents. Hatchbox et Google peuvent aussi en traiter hors de l'Union européenne. OpenStreetMap Foundation est au Royaume-Uni."
+        text: "Resend traite les e-mails aux États-Unis, avec les clauses types de l'UE et le cadre de protection UE-États-Unis, d'après ses documents. Hatchbox et Google peuvent aussi en traiter hors de l'Union européenne. OpenStreetMap Foundation est au Royaume-Uni. Infomaniak est en Suisse."
       age:
         title: "Âge"
         text: "Il faut avoir %{count} ans ou plus."
       backups:
         title: "Sauvegardes"
-        text: "Sauvegardes de la base chez AWS (Stockholm, Suède), gardées %{duration}, parfois un peu plus le temps de leur effacement. Après suppression, tes données y restent jusqu'à leur effacement. Les adresses IP des limites d'essais y sont aussi. Photo retirée : effacée en général en quelques minutes, plus tard en cas d'incident."
+        text: "Sauvegardes de la base chez AWS (Stockholm, Suède), gardées %{duration}, parfois un peu plus le temps de leur effacement. Après suppression, tes données y restent jusqu'à leur effacement. Les adresses IP, empreintes d'e-mail et numéros de compte des limites d'essais y sont aussi. Photo retirée : effacée en général en quelques minutes, plus tard en cas d'incident."
       cookie:
         title: "Cookie"
         text: "Un seul, pour rester connecté et protéger les formulaires. Pas de bandeau, aucun traceur."
