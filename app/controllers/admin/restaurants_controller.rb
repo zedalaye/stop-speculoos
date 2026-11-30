@@ -2,6 +2,11 @@ module Admin
   class RestaurantsController < ApplicationController
     include ModerationQueue
 
+    def index
+      super
+      @possible_duplicates = Restaurant.possible_duplicates(@records)
+    end
+
     private
 
     def moderated_model

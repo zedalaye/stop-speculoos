@@ -13,6 +13,7 @@
           <%= link_to "#{restaurant.latitude}, #{restaurant.longitude}", openstreetmap_url(restaurant), target: "_blank", rel: "noopener noreferrer", class: "hover:text-indigo-600" %> ·
           <%= t("admin.restaurants.added_by", username: restaurant.user&.username || t("admin.restaurants.unknown_author"), date: l(restaurant.created_at.to_date, format: :visit)) %>
         </p>
+        <%= render "admin/restaurants/possible_duplicates", restaurant: restaurant, others: @possible_duplicates.fetch(restaurant.id) %>
         <%= render "admin/shared/actions", record: restaurant %>
       </article>
     <% end %>

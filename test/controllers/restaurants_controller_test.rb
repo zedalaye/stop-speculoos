@@ -318,14 +318,14 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#grand-match p", "Speculoos ou autre chose avec le café\u00a0? Toutes les tasses, tous les restaurants."
     assert_select "#grand-match h2 ~ p, #grand-match p.grand-match-label ~ svg.scene[aria-hidden=true] ~ #grand-match-scores"
     assert_select "#grand-match .grand-match-label.adv-pending", "Le grand match commence\u00a0!"
-    assert_select "#grand-match-scores .score-missing", text: "Encore 3 avis", count: 2
+    assert_select "#grand-match-scores .score-missing", text: "Encore 3 personnes", count: 2
     assert_select "#grand-match .rope[transform=?]", "translate(0 0)"
     assert_select "main a[href=?]", sign_up_path, "Je choisis mon équipe"
 
     get root_path, headers: { "Accept-Language" => "en" }
     assert_select "#grand-match h2", "The big match"
     assert_select "#grand-match .grand-match-label", "The big match is kicking off!"
-    assert_select "#grand-match-scores .score-missing", text: "3 more reviews to go", count: 2
+    assert_select "#grand-match-scores .score-missing", text: "3 more people to go", count: 2
     assert_select "main a[href=?]", sign_up_path, "Pick my team"
     assert_no_match(/translation[ _]missing/i, response.body)
   end
@@ -384,14 +384,19 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#grand-match .grand-match-label", "All square, still everything to play for!"
   end
 
-  test "grand match : il manque un avis à une équipe, la note de l'autre s'affiche" do
+  test "grand match : il manque une personne à une équipe, la note de l'autre s'affiche" do
     play(restaurants(:nouveau), stop: 2, love: 3)
     get root_path
     assert_select "#grand-match .grand-match-label", "Le grand match commence\u00a0!"
-    assert_select "#grand-match-scores [data-team=stop] .score-missing", "Encore 1 avis"
+    assert_select "#grand-match-scores [data-team=stop] .score-missing", "Encore 1 personne"
     assert_select "#grand-match-scores [data-team=stop] .score-value", count: 0
     assert_select "#grand-match-scores [data-team=love] .score-value"
     assert_select "#grand-match-scores [data-team=love] .review-count", "3 avis"
+
+    # Un avis de plus, de la même personne : il manque toujours quelqu'un.
+    counted_visit(User.find(Visit.counted.where(team: "stop").pick(:user_id)), restaurants(:bistrot))
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "#grand-match-scores [data-team=stop] .score-missing", "1 more person to go"
   end
 
   test "grand match : ni restaurant ni pseudo, et des requêtes en nombre constant" do

@@ -104,10 +104,10 @@ class VisitTest < ActiveSupport::TestCase
     assert_equal [ last ], visit.reload.ordered_photos
   end
 
-  test "counted : validée, notée et avec une photo" do
+  test "counted : validée, non remplacée, notée et avec une photo" do
     visit = counted_visit(users(:alice), restaurants(:nouveau))
     assert_equal [ visit ], Visit.counted
-    { moderated: false, team: nil, welcome: nil, accompaniment: "other" }.each do |attribute, value|
+    { moderated: false, replaced: true, team: nil, welcome: nil, accompaniment: "other" }.each do |attribute, value|
       Visit.transaction(requires_new: true) do
         Visit.where(id: visit.id).update_all(attribute => value)
         assert_empty Visit.counted, attribute
