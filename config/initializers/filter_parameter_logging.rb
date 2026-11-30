@@ -6,3 +6,13 @@
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :_key, :crypt, :salt, :certificate, :otp, :ssn, :cvv, :cvc
 ]
+
+# Saisies des formulaires. Noms entiers, pour que les identifiants (restaurant_id, id de la
+# photo…) restent dans les journaux et servent au diagnostic. new_photos couvre aussi les noms
+# de fichiers. Une nouvelle saisie s'ajoute ici et au test (test/integration/form_logs_test.rb).
+Rails.application.config.filter_parameters += [
+  /\A(?:comment|username|team|new_photos|age_confirmed)\z/,
+  /\A(?:accompaniment|accompaniment_rating|enthusiasm|atmosphere|welcome|attentiveness|ending)\z/,
+  # Champs du restaurant, sous leur clé seulement : « name » seul masquerait trop.
+  /\Arestaurant\.(?:name|address|latitude|longitude)\z/
+]
