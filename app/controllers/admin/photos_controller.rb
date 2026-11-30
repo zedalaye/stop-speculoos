@@ -11,9 +11,10 @@ module Admin
     # La visite garde son état : le reste a été relu.
     def destroy
       photo = visit_photos.find(params[:id])
-      photo.record.with_lock do
-        photo.reload.destroy! # déjà retirée entre-temps : 404
-        ModerationAction.record!("remove_photo", photo.record, admin: current_user)
+      visit = Visit.find(photo.record_id)
+      visit.with_lock do # visite supprimée, ou photo retirée, entre-temps : 404
+        photo.reload.destroy!
+        ModerationAction.record!("remove_photo", visit, admin: current_user)
       end
       redirect_back_or_to admin_photos_path, status: :see_other, notice: t("admin.photos.destroy.done")
     end

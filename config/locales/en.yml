@@ -74,9 +74,12 @@ en:
     add: "Add a restaurant"
     name: "Name"
     address: "Address"
-    search: "Search for a restaurant"
     search_placeholder: "Start typing the name or address..."
-    search_help: "Use autocomplete to find your restaurant"
+    search: "Search for an address"
+    javascript_required: "This page needs JavaScript to search for an address."
+    search_notice: "When you click, your browser contacts Google."
+    search_help: "The address is chosen from Google's suggestions."
+    search_unavailable: "Google's search isn't responding. Try again later."
     submit: "Add restaurant"
     created_successfully: "Restaurant added successfully (pending moderation)"
     empty:
@@ -123,6 +126,33 @@ en:
     submit: "Choose this team"
     chosen: "You are on team %{team}."
     required: "Choose your team before adding a visit."
+
+  # My account
+  accounts:
+    title: "My account"
+    current_password: "Current password"
+    password:
+      title: "Change your password"
+      confirmation: "New password, once more"
+      notice: "Your other sessions will be closed."
+      submit: "Change password"
+      changed: "Your password has changed. Your other sessions are closed."
+    sessions:
+      title: "Your sessions"
+      others:
+        zero: "No other session is open."
+        one: "You have one other open session, on another device or browser."
+        other: "You have %{count} other open sessions, on other devices or browsers."
+      close: "Close the other sessions"
+      closed: "Your other sessions are closed."
+    deletion:
+      title: "Delete my account"
+      warning: "Your account, visits, photos and reactions will be deleted. This cannot be undone."
+      kept: "The restaurants you added and your photo reports stay, without your name."
+      link: "Delete my account…"
+      submit: "Delete permanently"
+      done: "Your account is deleted. Thanks for playing the match!"
+      last_admin: "You are the last admin: appoint another one before deleting your account."
 
   # Home
   home:
@@ -348,6 +378,7 @@ en:
     password_reset_successfully: "Your password has been changed successfully"
     invalid_or_expired_token: "The link is invalid or has expired"
     javascript_required: "This page needs JavaScript to read the link you received by email."
+    contact: "Can't sign in any more and want your account deleted? Write to"
 
   # User mailer
   user_mailer:
@@ -473,6 +504,9 @@ en:
               too_short: "is too short (minimum is %{count} characters)"
               confirmation: "doesn't match confirmation"
               too_many_bytes: "is too long (maximum is 72 bytes, or 72 characters without accents)"
+            password_challenge:
+              format: "%{message}"
+              incorrect: "This is not your current password."
             password_confirmation:
               confirmation: "doesn't match password"
         visit:

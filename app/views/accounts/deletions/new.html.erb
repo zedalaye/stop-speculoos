@@ -1,0 +1,21 @@
+<% content_for :title, t("accounts.deletion.title") %>
+<% content_for :theme, "kermesse" %>
+<div class="box max-w-xl mx-auto space-y-5">
+  <h1 class="title text-3xl"><%= t("accounts.deletion.title") %></h1>
+
+  <p class="text-lg font-extrabold"><%= t("accounts.deletion.warning") %></p>
+  <p><%= t("accounts.deletion.kept") %></p>
+
+  <% if current_user.last_admin? %>
+    <p id="last-admin" class="font-bold" role="alert"><%= t("accounts.deletion.last_admin") %></p>
+    <%= link_to t("common.back"), account_path, class: "btn btn-plain" %>
+  <% else %>
+    <%= form_with scope: :user, url: account_deletion_path, method: :delete, class: "space-y-4" do |f| %>
+      <%= render "accounts/current_password", f: f, autofocus: true %>
+      <div class="flex flex-wrap gap-3 pt-2">
+        <%= f.submit t("accounts.deletion.submit"), class: "btn" %>
+        <%= link_to t("common.cancel"), account_path, class: "btn btn-plain" %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

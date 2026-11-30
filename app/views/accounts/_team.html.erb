@@ -1,8 +1,8 @@
-<% content_for :title, t("teams.mine") %>
-<% content_for :theme, "kermesse" %>
-<div class="box max-w-xl mx-auto space-y-6">
-  <h1 class="title text-3xl"><%= t("teams.mine") %></h1>
-  <%= render "shared/error_messages", resource: current_user %>
+<section id="team" class="box space-y-5">
+  <h2 class="title text-2xl"><%= t("teams.mine") %></h2>
+  <% if controller_name == "teams" %>
+    <%= render "shared/error_messages", resource: current_user %>
+  <% end %>
 
   <% if current_user.team_in_database %>
     <p id="current-team" class="text-lg font-extrabold"><%= t("teams.current", team: t("teams.names.#{current_user.team_in_database}")) %></p>
@@ -14,7 +14,7 @@
       <p class="text-sm"><%= t("teams.change_notice", count: User::TEAM_CHANGE_DELAY.in_days.to_i) %></p>
       <%= f.submit t("teams.submit"), class: "btn" %>
     <% end %>
-  <% elsif current_user.errors.none? %>
+  <% elsif current_user.errors[:team].none? %>
     <p id="team-locked" class="font-bold"><%= t("teams.locked", date: l(current_user.team_changeable_on, format: :visit)) %></p>
   <% end %>
-</div>
+</section>

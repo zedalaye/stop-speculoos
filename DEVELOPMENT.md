@@ -63,7 +63,7 @@
 3. User clique sur le lien → formulaire pour choisir son pseudo, son mot de passe et son équipe
 4. Soumission → compte activé (`activated_at` set) + connexion auto
 
-**Équipe :** obligatoire à l'activation, puis modifiable sur `/team` une fois par 30 jours
+**Équipe :** obligatoire à l'activation, puis modifiable sur « Mon compte » une fois par 30 jours
 (`User#choose_team`, `TEAM_CHANGE_DELAY`), le premier choix comptant. Un compte sans équipe
 la choisit avant sa prochaine visite.
 
@@ -85,9 +85,13 @@ d'inscription (`PurgeUnactivatedAccountsJob`), sauf s'ils ont du contenu.
 | Mot de passe oublié | oui | oui | sur la durée d'un lien, plus haut |
 | Activation, nouveau mot de passe | oui | – | – |
 
+Mot de passe redemandé sur « Mon compte » : par compte, par heure et par jour, toutes actions
+ensemble (`PasswordConfirmation`).
+
 Les valeurs sont dans les contrôleurs. Les limites sont vérifiées dans cet ordre : une requête
 refusée par l'une ne compte pas dans les suivantes, donc un seul réseau ne peut pas bloquer
-un compte pour les autres. Un nouveau mot de passe remet à zéro les essais de connexion.
+un compte pour les autres. Un nouveau mot de passe remet à zéro les essais de connexion et ceux
+de « Mon compte » (`clear_password_limits`).
 
 Pour l'inscription et le mot de passe oublié, l'adresse est comptée sans son étiquette
 « +… », et un réseau IPv6 est aussi compté par /48. En plus, `EmailBudget` borne les e-mails
@@ -111,6 +115,35 @@ supprimée à la déconnexion et au changement de mot de passe, et expire après
 sans utilisation ou 60 jours. Pour fermer toutes les connexions d'un compte :
 `user.user_sessions.delete_all`. Après connexion, retour à la
 page demandée si c'est une adresse locale.
+
+**Mon compte** (`/account`) : équipe, mot de passe, connexions, suppression. Pages et actions
+réservées au compte connecté, sans identifiant dans l'adresse.
+
+- *Changer de mot de passe* demande l'actuel. Toutes les connexions sont supprimées, celle de ce
+  navigateur comprise, puis elle est rouverte avec un nouveau jeton (`keep_only_this_session`) :
+  on reste connecté, mais une copie du cookie ne vaut plus rien. Après un mot de passe oublié,
+  rien n'est rouvert, on se reconnecte.
+- *Fermer les autres connexions* fait de même, sans mot de passe.
+- *Supprimer le compte* redemande le mot de passe (`User#delete_account`). Une transaction :
+  compte, visites et leurs photos, réactions, connexions. Les restaurants ajoutés restent, quel
+  que soit leur état, et les signalements de photos des autres aussi, sans auteur ; ceux de ses
+  propres photos partent avec elles. Les fichiers sont supprimés ensuite par `PurgePhotoJob`,
+  qui réessaie si le stockage est en panne. Les notes sont calculées à l'affichage. Le dernier
+  admin ne peut pas partir. Le journal de modération garde des identifiants, ni pseudo ni
+  adresse ; seule la tâche `admin:delete_account` y ajoute une ligne. L'adresse et
+  le pseudo redeviennent libres.
+- *Verrous*, dans cet ordre partout : les admins (suspension, suppression d'un compte), le compte,
+  ses connexions ou ses visites, les photos d'une visite. Plusieurs visites d'un compte se
+  verrouillent de la plus récente à la plus ancienne (`created_at`, puis `id`), comme pour en
+  remplacer (`Visit#replace_older_visits`, que la suppression d'un compte ne lance pas). Le mot
+  de passe et la connexion courante sont revérifiés sous verrou ; une connexion fermée
+  entre-temps renvoie à la page de connexion. Une requête en cours qui ne trouve plus le compte
+  répond 404 (`RecordNotFound`), clé étrangère comprise.
+- *Compte suspendu* : il ne se connecte plus, la page de connexion donne à tout le monde l'adresse
+  contact@k-fe.fr (`ApplicationHelper::CONTACT_EMAIL`). Ne pas se fier à l'expéditeur d'une
+  demande, qui s'imite : écrire soi-même à l'adresse du compte et attendre sa réponse. Puis, sur
+  le serveur, `bin/rails "admin:delete_account[adresse@exemple.fr]"`, qui montre le compte et fait
+  retaper l'adresse. L'adresse supprimée pourra se réinscrire.
 
 ### Restaurant
 ```ruby
@@ -273,7 +306,11 @@ purgées chaque jour (`Reaction.orphaned`).
 - `PATCH /new_password` → PasswordResets#update
 
 ### Application (à créer)
-- `GET|PATCH /team` → Teams#show, update (« Mon équipe »)
+- `GET /account` → Accounts#show (« Mon compte ») ; `/team`, l'ancienne adresse de « Mon équipe », y redirige (301)
+- `PATCH /team` → Teams#update
+- `PATCH /account/password` → Accounts::Passwords#update
+- `DELETE /account/other_sessions` → Accounts::OtherSessions#destroy
+- `GET /account/deletion/new`, `DELETE /account/deletion` → Accounts::Deletions#new, destroy
 - `GET /` → Restaurants#index (carte + liste)
 - `GET /restaurants/:id` → Restaurants#show (match et visites validées)
 - `resources :restaurants` : index, show, new, create (ni modification ni suppression par le web), avec nested visits et reaction
@@ -393,7 +430,9 @@ port: 5432
    - API JSON pour chargement dynamique des restaurants
    - Page d'ajout de restaurant
    - Intégration Google Places API (nouvelle API avec `gmp-place-autocomplete`)
-   - Autocomplete d'adresse avec remplissage automatique des coordonnées
+   - Autocomplete d'adresse avec remplissage automatique des coordonnées, après un clic. La
+     position, obligatoire, ne vient que de là : sans Google ou sans JavaScript, un restaurant ne
+     peut pas être ajouté, et la page le dit
    - Stimulus controllers: `map`, `places-autocomplete`, `flash`
    - Traductions FR/EN pour les formulaires et validations
 
@@ -404,7 +443,7 @@ port: 5432
    - Au moins une photo par visite, sur S3 en production, signalement et retrait
 
 8. **Équipes et notes**
-   - Choix de l'équipe à l'activation, page « Mon équipe »
+   - Choix de l'équipe à l'activation, puis sur « Mon compte »
    - Formulaire de visite : accompagnement, 5 questions, photo obligatoire
    - Notes Stop et Love, avantage
 
@@ -586,9 +625,9 @@ lancer `bin/jobs` dans un processus à part.
 - Seul le domaine `APP_HOST` (sans `https://` ni port) est servi ; sans lui, tout répond
   403 sauf `/up`.
 - La CSP (`config/initializers/content_security_policy.rb`) autorise les tuiles
-  OpenStreetMap. Google Places (`GOOGLE_MAPS_API_KEY`) n'est chargé et autorisé que sur le
+  OpenStreetMap. Google Places (`GOOGLE_MAPS_API_KEY`) n'est autorisé que sur le
   formulaire d'ajout de restaurant (`GooglePlaces`), page qui se charge et se quitte sans
-  Turbo. En cas de page cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la
+  Turbo, et son script n'est demandé qu'après un clic sur « Chercher une adresse ». En cas de page cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la
   console du navigateur.
   Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
 
@@ -698,7 +737,9 @@ app/
 ├── controllers/
 │   ├── concerns/
 │   │   ├── authentication.rb
-│   │   └── google_places.rb (script et CSP de Google Places)
+│   │   ├── google_places.rb (adresse du script et CSP de Google Places)
+│   │   └── password_confirmation.rb (essais du mot de passe redemandé)
+│   ├── accounts/ (mot de passe, autres connexions, suppression)
 │   ├── admin/
 │   │   └── visits_controller.rb (file de modération)
 │   ├── activations_controller.rb

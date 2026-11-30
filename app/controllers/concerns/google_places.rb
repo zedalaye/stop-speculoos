@@ -1,5 +1,6 @@
-# Complétion d'adresse de Google : son script et ses sources, sur les seules pages qui
-# affichent le formulaire d'un restaurant. Ces pages se chargent et se quittent toujours
+# Complétion d'adresse de Google : ses sources, sur les seules pages qui affichent le
+# formulaire d'un restaurant. Son script n'y est chargé qu'après un clic
+# (places_autocomplete_controller.js) : la page ne contient que son adresse. Ces pages se chargent et se quittent toujours
 # entièrement, sinon Turbo garderait la CSP et les scripts de la page d'avant.
 module GooglePlaces
   extend ActiveSupport::Concern
@@ -14,13 +15,19 @@ module GooglePlaces
   }.freeze
 
   included do
-    helper_method :google_places_key
+    helper_method :google_places_key, :google_places_script
   end
 
   private
 
   def google_places_key
     ENV["GOOGLE_MAPS_API_KEY"].presence if user_signed_in?
+  end
+
+  def google_places_script
+    return unless google_places_key
+
+    "https://maps.googleapis.com/maps/api/js?#{{ key: google_places_key, libraries: "places", loading: "async" }.to_query}"
   end
 
   # À appeler juste avant d'afficher le formulaire.

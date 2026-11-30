@@ -31,6 +31,10 @@
         <p class="text-sm text-gray-600">
           <%= link_to t('auth.sign_up'), sign_up_path, class: "font-medium text-indigo-600 hover:text-indigo-500" %>
         </p>
+        <p id="contact" class="mt-4 text-sm text-gray-600">
+          <%= t("auth.contact") %>
+          <%= mail_to ApplicationHelper::CONTACT_EMAIL, class: "font-medium text-indigo-600 hover:text-indigo-500" %>
+        </p>
       </div>
     <% end %>
   </div>

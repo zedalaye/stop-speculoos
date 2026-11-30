@@ -12,11 +12,14 @@ class UserSession < ApplicationRecord
   scope :expired, -> { where.not(id: active) }
 
   class << self
-    # Ouvre une connexion et renvoie son jeton, à mettre dans le cookie.
+    # Ouvre une connexion et renvoie son jeton, à mettre dans le cookie. Introuvable si le
+    # compte vient d'être supprimé.
     def start(user)
       token = SecureRandom.base58(32)
       create!(user: user, token_digest: digest(token), last_used_at: Time.current)
       token
+    rescue ActiveRecord::InvalidForeignKey
+      raise ActiveRecord::RecordNotFound
     end
 
     # Connexion valable pour ce jeton, ou nil.
@@ -25,6 +28,11 @@ class UserSession < ApplicationRecord
 
       session = active.joins(:user).merge(User.active).includes(:user).find_by(token_digest: digest(token))
       session&.tap(&:mark_as_used)
+    end
+
+    # Connexion encore ouverte, relue et verrouillée en base.
+    def open?(token, user)
+      active.where(user: user, token_digest: digest(token)).lock.ids.any?
     end
 
     def stop(token)

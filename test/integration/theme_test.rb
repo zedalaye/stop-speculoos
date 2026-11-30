@@ -33,7 +33,7 @@ class ThemeTest < ActionDispatch::IntegrationTest
     assert_select "body.kermesse"
 
     sign_in_as users(:alice)
-    [ team_path, new_restaurant_visit_path(restaurants(:bistrot)), edit_visit_path(visits(:bistrot_alice)) ].each do |path|
+    [ account_path, new_account_deletion_path, new_restaurant_visit_path(restaurants(:bistrot)), edit_visit_path(visits(:bistrot_alice)) ].each do |path|
       get path
       assert_select "body.kermesse", { count: 1 }, path
     end
@@ -49,8 +49,8 @@ class ThemeTest < ActionDispatch::IntegrationTest
 
   test "la navigation signale la page affichée" do
     sign_in_as users(:alice)
-    get team_path
+    get account_path
     assert_select "nav a[aria-current=page]", count: 1
-    assert_select "nav a[aria-current=page][href=?]", team_path
+    assert_select "nav a[aria-current=page][href=?]", account_path
   end
 end

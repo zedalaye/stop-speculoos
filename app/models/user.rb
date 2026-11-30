@@ -7,7 +7,7 @@ class User < ApplicationRecord
   ACTIVATION_DELAY = 30.days
   TEAM_CHANGE_DELAY = 30.days
 
-  # Suspendre le dernier admin laisserait le site sans modération.
+  # Suspendre ou supprimer le dernier admin laisserait le site sans modération.
   class LastAdminError < StandardError; end
 
   has_many :user_sessions, dependent: :delete_all
@@ -98,8 +98,7 @@ class User < ApplicationRecord
   # retirer les deux derniers. Sans validation : un ancien compte se suspend aussi.
   def suspend!
     transaction do
-      admins = User.active.where(admin: true).order(:id).lock.ids
-      lock!
+      admins = lock_after_admins
       next false if suspended?
       raise LastAdminError if admins == [ id ]
 
@@ -119,6 +118,51 @@ class User < ApplicationRecord
       user_sessions.delete_all
       true
     end
+  end
+
+  # Suppression demandée par le compte, qui redonne son mot de passe ; faux s'il n'est pas bon.
+  # Vérifié d'abord sans rien verrouiller, puis sous verrou : il a pu changer entre-temps.
+  def delete_account(password)
+    return refuse_current_password unless password?(password)
+
+    transaction do
+      admins = lock_after_admins
+      raise ActiveRecord::RecordNotFound if suspended? # à l'instant
+      next refuse_current_password unless password?(password)
+
+      destroy_account(admins)
+    end
+  end
+
+  # Suppression par l'équipe, à la demande de la personne : même un compte suspendu.
+  def delete_account!
+    transaction { destroy_account(lock_after_admins) }
+  end
+
+  def last_admin?
+    self.class.active.where(admin: true).ids == [ id ]
+  end
+
+  # Mot de passe de ce compte ; trop long, refusé comme à la connexion.
+  def password?(password)
+    password.bytesize <= MAX_PASSWORD_BYTES && !!authenticate(password)
+  end
+
+  # Nouveau mot de passe, contre l'actuel. Ferme toutes les connexions.
+  def change_password(current:, password:, password_confirmation:)
+    with_lock do
+      raise ActiveRecord::RecordNotFound if suspended? # à l'instant
+      next refuse_current_password unless password?(current)
+
+      assign_attributes(password: password, password_confirmation: password_confirmation)
+      save(context: :password_change)
+    end
+  end
+
+  # Erreur à afficher quand le mot de passe actuel, redemandé, n'est pas le bon.
+  def refuse_current_password
+    errors.add(:password_challenge, :incorrect)
+    false
   end
 
   # Remplace le pseudo par un pseudo neutre, choisi au hasard.
@@ -149,6 +193,23 @@ class User < ApplicationRecord
   end
 
   private
+
+  # Verrouille les admins, toujours dans le même ordre, puis ce compte. Identifiants des admins.
+  def lock_after_admins
+    User.active.where(admin: true).order(:id).lock.ids.tap { lock! }
+  end
+
+  # Supprime le compte, ses visites et leurs photos, ses réactions et ses connexions, ou rien.
+  # Les restaurants ajoutés et les signalements restent, sans auteur ; les fichiers des photos
+  # sont supprimés ensuite, par PurgePhotoJob. Les admins étant verrouillés, une seule
+  # suppression à la fois : deux comptes qui ont réagi l'un à l'autre ne se bloquent pas. Les
+  # visites le sont de la plus récente à la plus ancienne, comme par Visit#replace_older_visits.
+  def destroy_account(admins)
+    raise LastAdminError if admins == [ id ]
+
+    visits.order(created_at: :desc, id: :desc).lock.ids
+    destroy!
+  end
 
   def username_characters
     errors.add(:username, :unacceptable) unless Username.acceptable?(username)

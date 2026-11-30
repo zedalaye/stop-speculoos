@@ -1,4 +1,6 @@
 module ApplicationHelper
+  CONTACT_EMAIL = "contact@k-fe.fr".freeze
+
   # Lien de la navigation ; la page affichée est signalée.
   def nav_link(text, path)
     link_to text, path, class: "nav-link", aria: { current: ("page" if current_page?(path)) }

@@ -6,7 +6,7 @@ class ModerationAction < ApplicationRecord
 
   # approve, reject : visite ou restaurant. keep_photo, remove_photo : visite de la photo. Les
   # autres : compte, par une tâche lancée sur le serveur (sans admin).
-  ACTIONS = %w[approve reject keep_photo remove_photo grant revoke suspend unsuspend reset_username].freeze
+  ACTIONS = %w[approve reject keep_photo remove_photo grant revoke suspend unsuspend reset_username delete_account].freeze
 
   belongs_to :admin, class_name: "User", optional: true
   belongs_to :subject, polymorphic: true, optional: true

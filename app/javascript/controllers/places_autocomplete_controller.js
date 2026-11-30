@@ -4,34 +4,85 @@ const CHECK_EVERY = 100 // ms
 const GIVE_UP_AFTER = 10000 // ms
 
 // Connects to data-controller="places-autocomplete"
+//
+// Choix de l'adresse dans les suggestions de Google, qui donnent aussi la position. Rien
+// n'est demandé à Google avant un clic sur « Chercher une adresse ».
 export default class extends Controller {
-  static targets = ["address", "latitude", "longitude", "name"]
+  static targets = ["address", "button", "consent", "field", "latitude", "longitude", "name", "search", "status"]
+  static values = { script: String, placeholder: String, unavailable: String }
 
-  async connect() {
-    // Sans Google, le champ d'origine reste en place.
-    if (await this.googlePlacesLoaded() && this.element.isConnected) {
-      this.createAutocompleteElement()
+  // Sans JavaScript, le bouton ne servirait à rien : il reste caché.
+  connect() {
+    if (this.hasConsentTarget) this.consentTarget.hidden = false
+  }
+
+  async search() {
+    // Occupé sans être désactivé : le bouton garde le focus.
+    if (this.searching) return
+    this.searching = true
+    this.buttonTarget.setAttribute("aria-disabled", "true")
+    this.statusTarget.textContent = ""
+
+    this.loadScript()
+    const loaded = await this.googlePlacesLoaded()
+    this.searching = false
+    if (!this.element.isConnected) return
+
+    if (loaded) {
+      this.searchTarget.focus() // le bouton va disparaître
+      this.consentTarget.hidden = true
+      this.fieldTarget.hidden = false
+      await this.createAutocompleteElement()
+      this.autocompleteElement.focus()
+    } else {
+      this.buttonTarget.removeAttribute("aria-disabled")
+      this.statusTarget.textContent = this.unavailableValue
     }
+  }
+
+  loadScript() {
+    if (this.script) return
+
+    this.failed = false
+    this.script = document.createElement("script")
+    this.script.src = this.scriptValue
+    this.script.async = true
+    // Google le reprend pour les scripts et les styles qu'il ajoute.
+    this.script.nonce = document.querySelector("meta[name=csp-nonce]")?.content
+    // Un autre clic réessaie.
+    this.script.onerror = () => {
+      this.failed = true
+      this.script.remove()
+      this.script = null
+    }
+    document.head.appendChild(this.script)
+  }
+
+  // L'adresse tapée à la main n'est plus celle de la position choisie.
+  forgetPosition() {
+    this.latitudeTarget.value = ""
+    this.longitudeTarget.value = ""
   }
 
   // Le script arrive après la page, et la bibliothèque Places après le script.
   async googlePlacesLoaded() {
     for (let waited = 0; waited < GIVE_UP_AFTER; waited += CHECK_EVERY) {
       if (window.google?.maps?.places) return true
+      if (this.failed) return false
 
       await new Promise(resolve => setTimeout(resolve, CHECK_EVERY))
     }
     return false
   }
 
-  createAutocompleteElement() {
+  async createAutocompleteElement() {
     const address = this.addressTarget.value
 
     // Create the new PlaceAutocompleteElement
     const autocompleteElement = document.createElement("gmp-place-autocomplete")
 
     // Après un formulaire refusé, l'adresse déjà choisie reste affichée et envoyée.
-    autocompleteElement.setAttribute("placeholder", address || this.addressTarget.placeholder)
+    autocompleteElement.setAttribute("placeholder", address || this.placeholderValue)
     autocompleteElement.style.width = "100%"
 
     // Copy classes from the original input
@@ -42,7 +93,7 @@ export default class extends Controller {
     this.autocompleteElement = autocompleteElement
     if (address) this.setAddress(address)
 
-    this.setupEventListeners()
+    await this.setupEventListeners()
   }
 
   async setupEventListeners() {

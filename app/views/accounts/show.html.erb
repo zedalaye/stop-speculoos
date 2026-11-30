@@ -1,0 +1,15 @@
+<% content_for :title, t("accounts.title") %>
+<% content_for :theme, "kermesse" %>
+<div class="max-w-xl mx-auto space-y-6">
+  <h1 class="title text-3xl"><%= t("accounts.title") %></h1>
+
+  <%= render "accounts/team" %>
+  <%= render "accounts/password" %>
+  <%= render "accounts/sessions" %>
+
+  <section id="deletion" class="box space-y-5">
+    <h2 class="title text-2xl"><%= t("accounts.deletion.title") %></h2>
+    <p><%= t("accounts.deletion.warning") %></p>
+    <%= link_to t("accounts.deletion.link"), new_account_deletion_path, class: "btn btn-plain" %>
+  </section>
+</div>

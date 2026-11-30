@@ -61,7 +61,7 @@ class VisitsController < ApplicationController
     return if current_user.team
 
     session[:return_to] = new_restaurant_visit_path(@restaurant)
-    redirect_to team_path, status: :see_other, alert: t("teams.required")
+    redirect_to account_path, status: :see_other, alert: t("teams.required")
   end
 
   # Seul l'auteur modifie ou supprime sa visite ; pour les autres, 404.

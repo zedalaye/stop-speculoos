@@ -59,6 +59,24 @@ namespace :admin do
     puts "Compte rétabli#{" : #{user.username}" if user.username}."
   end
 
+  desc "Supprime un compte et son contenu, suspendu ou non, à la demande de la personne : bin/rails \"admin:delete_account[adresse@exemple.fr]\""
+  task :delete_account, [ :email ] => :environment do |task, args|
+    abort "Usage : bin/rails \"#{task.name}[adresse@exemple.fr]\"" if args[:email].blank?
+
+    user = User.find_by(email: args[:email]) || abort("Aucun compte avec cette adresse.")
+    puts "Compte : #{user.username || "sans pseudo"}, #{user.visits.count} visite(s). Suppression définitive."
+    print "Retape son adresse pour confirmer : "
+    abort "Ce n'est pas la même adresse : rien n'est supprimé." unless User.normalize_value_for(:email, $stdin.gets.to_s) == user.email
+
+    User.transaction do
+      ModerationAction.record!("delete_account", user)
+      user.delete_account!
+    end
+    puts "Compte supprimé."
+  rescue User::LastAdminError
+    abort "C'est le dernier admin : nommes-en un autre avant de supprimer ce compte."
+  end
+
   desc "Remplace le pseudo d'un compte par un pseudo neutre : bin/rails \"admin:reset_username[adresse@exemple.fr]\" (ou le pseudo)"
   task :reset_username, [ :login ] => :environment do |task, args|
     user = find_member.call(args[:login], task)
