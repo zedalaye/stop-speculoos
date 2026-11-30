@@ -16,7 +16,7 @@
   <% if author %>
     <div class="flex items-center gap-4">
       <%= link_to t("common.edit"), edit_visit_path(@visit), class: "bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700" %>
-      <%= button_to t("common.delete"), visit_path(@visit), method: :delete, form: { data: { turbo_confirm: t("common.confirm") } }, class: "text-red-600 hover:text-red-700 cursor-pointer" %>
+      <%= button_to t("common.delete"), visit_path(@visit), method: :delete, form: { data: { turbo_confirm: t("visits.delete_confirm") } }, class: "text-red-600 hover:text-red-700 cursor-pointer" %>
       <%= link_to t("visits.my_visits"), visits_path, class: "text-indigo-600 hover:text-indigo-500" %>
     </div>
   <% end %>

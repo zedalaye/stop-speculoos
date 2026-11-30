@@ -1,0 +1,15 @@
+<%# Pour les admins : restaurants au nom proche, tout près. Un avertissement, rien de plus. %>
+<% if others.any? %>
+  <div id="<%= dom_id(restaurant, :possible_duplicates) %>" class="text-sm">
+    <p class="font-bold text-red-700"><%= t("admin.restaurants.possible_duplicates", count: others.size, distance: Restaurant::DUPLICATE_DISTANCE) %></p>
+    <ul class="list-disc pl-5">
+      <% others.each do |other| %>
+        <li>
+          <%= link_to other.name, other, class: "font-medium text-indigo-600 hover:text-indigo-500" %>
+          <%= other.address %>
+          <%= status_badge(other) %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

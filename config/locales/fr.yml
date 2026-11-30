@@ -56,9 +56,9 @@ fr:
     advantage:
       title: "Qui a l'avantage"
       scores: "Chaque équipe a sa note, la moyenne de ses avis."
-      thresholds: "Il faut %{count} avis par équipe. Moins de %{gap} d'écart, c'est match nul."
-      latest: "Dans un restaurant, seule ta dernière visite compte."
-      global: "Le grand match fait la moyenne de tous les avis qui comptent, tous restaurants réunis."
+      thresholds: "Il faut les avis de %{count} personnes par équipe. Moins de %{gap} d'écart, c'est match nul."
+      latest: "Dans un restaurant, seule ta dernière visite compte. Une ancienne visite remplacée ne compte plus."
+      global: "Le grand match fait la moyenne de tous les avis qui comptent, tous restaurants réunis. Là aussi, il faut %{count} personnes différentes par équipe."
     promise:
       title: "Notre promesse"
       text: "On met en avant ce qui est bien fait. On ne retire d'étoile à personne, on ne note pas sans photo et on ne vise personne."
@@ -168,6 +168,9 @@ fr:
     reviews:
       one: "1 avis"
       other: "%{count} avis"
+    waiting:
+      one: "Encore 1 personne"
+      other: "Encore %{count} personnes"
 
   # Match entre les deux équipes dans un restaurant
   match:
@@ -236,6 +239,7 @@ fr:
     created_successfully: "Visite enregistrée, en attente de modération"
     updated_successfully: "Visite mise à jour"
     deleted_successfully: "Visite supprimée"
+    delete_confirm: "Tu confirmes ? Une ancienne visite remplacée ne compte plus."
     too_many: "Tu as ajouté trop de visites en peu de temps. Réessaie plus tard."
     too_many_changes: "Tu as modifié tes visites trop souvent en peu de temps. Réessaie plus tard."
     photos:
@@ -314,6 +318,9 @@ fr:
         other: "%{count} restaurants en attente"
       added_by: "ajouté par %{username}, le %{date}"
       unknown_author: "auteur inconnu"
+      possible_duplicates:
+        one: "Peut-être un doublon : un restaurant au nom proche à moins de %{distance} m"
+        other: "Peut-être un doublon : %{count} restaurants au nom proche à moins de %{distance} m"
       changed: "Ce restaurant a changé depuis l'affichage de la page : relis-le avant de décider."
       approve:
         button: "Approuver"

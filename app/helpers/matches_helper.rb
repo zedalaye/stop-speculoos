@@ -11,7 +11,7 @@ module MatchesHelper
     end
   end
 
-  # Tendance du grand match. Les avis qui manquent sont écrits dans l'équipe concernée.
+  # Tendance du grand match. Les personnes qui manquent sont écrites dans l'équipe concernée.
   def grand_match_label(match)
     case match.advantage
     when "draw" then t("grand_match.draw")

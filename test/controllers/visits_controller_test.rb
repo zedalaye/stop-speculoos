@@ -86,7 +86,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     get visit_path(@approved)
     assert_select "#visit-status", "Validée"
     assert_select "a[href=?]", edit_visit_path(@approved)
-    assert_select "form[action=?][data-turbo-confirm] input[name=_method][value=delete]", visit_path(@approved)
+    assert_select "form[action=?][data-turbo-confirm='Tu confirmes ? Une ancienne visite remplacée ne compte plus.'] input[name=_method][value=delete]", visit_path(@approved)
     assert_select "form[action=?]", reject_admin_visit_path(@approved), count: 0
     delete sign_out_path
 

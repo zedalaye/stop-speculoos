@@ -31,9 +31,8 @@ class StrongPointsTest < ActiveSupport::TestCase
     people.each { |person| counted_visit(person, @restaurant, created_at: 2.days.ago, enthusiasm: 3, welcome: 0, ending: 0) }
     assert_equal [ :enthusiasm ], points
 
-    # En attente ou sans photo : l'ancienne compte toujours.
+    # En attente : l'ancienne compte toujours.
     counted_visit(people.first, @restaurant, enthusiasm: 0, welcome: 3, ending: 3, moderated: false)
-    Visit.create!(user: people.first, restaurant: @restaurant, moderated: true, **rated(enthusiasm: 0))
     assert_equal [ :enthusiasm ], points
 
     # Validée : seule la dernière compte, et les anciennes réponses ne s'ajoutent pas.

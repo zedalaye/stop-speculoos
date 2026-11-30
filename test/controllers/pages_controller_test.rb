@@ -27,9 +27,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#example p", "Un speculoos et un service parfait#{NBSP}: 10 chez Love Speculoos, 4 chez Stop Speculoos."
     assert_equal [
       "Chaque équipe a sa note, la moyenne de ses avis.",
-      "Il faut 3 avis par équipe. Moins de 0,5 d'écart, c'est match nul.",
-      "Dans un restaurant, seule ta dernière visite compte.",
-      "Le grand match fait la moyenne de tous les avis qui comptent, tous restaurants réunis."
+      "Il faut les avis de 3 personnes par équipe. Moins de 0,5 d'écart, c'est match nul.",
+      "Dans un restaurant, seule ta dernière visite compte. Une ancienne visite remplacée ne compte plus.",
+      "Le grand match fait la moyenne de tous les avis qui comptent, tous restaurants réunis. Là aussi, il faut 3 personnes différentes par équipe."
     ], css_select("#advantage p").map(&:text)
     assert_select "#promise p", "On met en avant ce qui est bien fait. On ne retire d'étoile à personne, on ne note pas sans photo et on ne vise personne."
     assert_select "#restaurants p", "Une madeleine maison, un speculoos choisi, un café servi avec le sourire#{NBSP}: tout peut faire gagner un match."
@@ -71,7 +71,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#care p", /au moins 4 réponses/
     # 3/4 du biscuit et 1/4 d'un soin parfait sur 20.
     assert_select "#example p", /: 11,8 chez Love Speculoos, 5,8 chez Stop Speculoos\./
-    assert_select "#advantage p", "Il faut 7 avis par équipe. Moins de 1,5 d'écart, c'est match nul."
+    assert_select "#advantage p", "Il faut les avis de 7 personnes par équipe. Moins de 1,5 d'écart, c'est match nul."
+    assert_select "#advantage p", /il faut 7 personnes différentes par équipe/
   end
 
   test "aucun chiffre n'est recopié dans les traductions des règles et de la légende" do
@@ -91,7 +92,9 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "nav a[href=?]", rules_path, "Rules"
     assert_select "#weights", "What comes with your drink counts for 60%, the care for 40%."
     assert_select "#example p", "A speculoos and perfect service: 10 for Love Speculoos, 4 for Stop Speculoos."
-    assert_select "#advantage p", "It takes 3 reviews per team. A gap under 0.5 is a draw."
+    assert_select "#advantage p", "It takes reviews from 3 people per team. A gap under 0.5 is a draw."
+    assert_select "#advantage p", "In a restaurant, only your latest visit counts. An older visit that was replaced no longer counts."
+    assert_select "#advantage p", /it takes 3 different people per team/
     assert_select "#promise h2", "Our promise"
     assert_select "#no-hot-drink h2", "What if you don't have a hot drink?"
     assert_no_match(/translation[ _]missing/i, response.body)

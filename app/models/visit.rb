@@ -51,12 +51,19 @@ class Visit < ApplicationRecord
   before_save -> { self.revised_after_approval_at = nil }, if: -> { moderated? || rejected? }
   before_save -> { self.resubmissions = 0 }, if: :moderated?
 
+  # Une visite validée remplace pour toujours les plus anciennes. Refait quand elle cesse
+  # d'être validée ou est supprimée : rien ne revient, même validée par une version de
+  # l'application d'avant cette règle.
+  after_save :replace_older_visits, if: -> { moderated? || moderated_before_last_save }
+  before_destroy :replace_older_visits, if: :moderated?, unless: :destroyed_by_association
+
   scope :recent, -> { order(created_at: :desc) }
 
-  # Visites qui comptent dans les notes : validées, notées et avec au moins une photo.
+  # Visites qui comptent dans les notes : validées, non remplacées, notées et avec au moins
+  # une photo.
   scope :counted, -> {
     answers = Arel::Nodes::NamedFunction.new("num_nonnulls", Scoring::QUESTIONS.map { |question| arel_table[question] })
-    moderated.where.not(team: nil).where(answers.gteq(Scoring::MIN_ANSWERS))
+    moderated.where(replaced: false).where.not(team: nil).where(answers.gteq(Scoring::MIN_ANSWERS))
       .where("visits.accompaniment <> 'other' OR visits.accompaniment_rating IS NOT NULL")
       .where(id: ActiveStorage::Attachment.where(record_type: "Visit", name: "photos").select(:record_id))
   }
@@ -164,6 +171,16 @@ class Visit < ApplicationRecord
   end
 
   private
+
+  # Celles de la même personne dans le même restaurant, quel que soit leur état : une plus
+  # ancienne validée ensuite ne compte pas. Sans changer updated_at, donc sans gêner leur
+  # modération. Verrouillées de la plus récente à la plus ancienne : des validations
+  # simultanées s'attendent toujours dans le même ordre.
+  def replace_older_visits
+    older = Visit.where(user_id: user_id, restaurant_id: restaurant_id, replaced: false)
+      .where("(visits.created_at, visits.id) < (?, ?)", created_at, id)
+    Visit.where(id: older.order(created_at: :desc, id: :desc).lock.ids).update_all(replaced: true)
+  end
 
   def rating_changed?
     (Scoring::QUESTIONS + %i[accompaniment accompaniment_rating]).any? { |attribute| attribute_changed?(attribute) }

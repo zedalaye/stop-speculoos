@@ -12,6 +12,6 @@
     <p class="grand-match-label adv adv-<%= state %> -rotate-1 text-lg sm:text-2xl"><%= render "shared/icon", name: state %><span class="text-balance"><%= grand_match_label(match) %></span></p>
 
     <%= render "restaurants/scene", match: match %>
-    <%= render "restaurants/team_scores", match: match, id: "grand-match-scores", with_counts: true %>
+    <%= render "restaurants/team_scores", match: match, id: "grand-match-scores", global: true %>
   </div>
 </section>

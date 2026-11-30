@@ -17,7 +17,7 @@ module Scoring
   }.freeze
   BISCUIT_WEIGHT = 6/10r # le reste pour le soin
 
-  MIN_PEOPLE = 3 # par équipe, pour afficher sa note
+  MIN_PEOPLE = 3 # personnes différentes par équipe, pour afficher sa note
   DRAW_GAP = 5/10r # écart en dessous duquel le match est nul
 
   # Note d'une visite sur 10, pour son équipe. answers : réponses aux questions, nil pour
