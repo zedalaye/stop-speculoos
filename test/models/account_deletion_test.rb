@@ -69,6 +69,16 @@ class AccountDeletionTest < ActiveSupport::TestCase
     end
   end
 
+  test "ses visites ne se remplacent pas entre elles en partant, une seule visite supprimée si" do
+    older, latest = [ 2, 1 ].map { |days| Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), created_at: days.days.ago, **rated) }
+    latest.update_columns(moderated: true) # validée par une version d'avant cette règle
+    latest.reload.destroy!
+    assert older.reload.replaced?
+
+    with_method(Visit, :replace_older_visits, -> { raise "remplacée" }) { users(:alice).delete_account! }
+    assert_not Visit.exists?(older.id)
+  end
+
   test "les fichiers partent par le job, même si le stockage est d'abord en panne" do
     require_vips
     photo = add_photos(visits(:petit_cafe_alice)).sole

@@ -68,6 +68,24 @@ class AccountDeletionRaceTest < ActiveSupport::TestCase
     assert_gone
   end
 
+  test "pendant la validation d'une visite qui en remplace de plus anciennes, avant ou après" do
+    oldest, older, latest = [ 3, 2, 1 ].map { |days| Visit.create!(user: @alice, restaurant: restaurants(:nouveau), created_at: days.days.ago, **rated) }
+    locked = Queue.new
+    results = at_once(
+      -> { visit_locked(latest) { |visit| locked << true; sleep 0.5; visit.approve! } },
+      -> { locked.pop; User.find(@alice.id).delete_account(FIXTURE_PASSWORD) }
+    )
+    assert results.none?(Exception), results.inspect
+    assert_gone
+
+    bob = users(:bob)
+    visits = [ 3, 2, 1 ].map { |days| Visit.create!(user: bob, restaurant: restaurants(:nouveau), created_at: days.days.ago, **rated) }
+    results = at_once(-> { slowly(User.find(bob.id)).delete_account(FIXTURE_PASSWORD) }, *visits.map { |visit| -> { sleep 0.4; visit_locked(visit, &:approve!) } })
+    assert_empty results.grep(Exception).reject { |error| error.is_a?(ActiveRecord::RecordNotFound) }, results.inspect
+    assert_not User.exists?(bob.id)
+    assert_empty Visit.where(id: [ oldest, older, latest, *visits ])
+  end
+
   test "pendant une réaction, un signalement, un restaurant ajouté, une connexion" do
     photo = add_photo_record(visits(:petit_cafe_bob))
     both_orders(

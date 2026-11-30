@@ -124,19 +124,21 @@ réservées au compte connecté, sans identifiant dans l'adresse.
   on reste connecté, mais une copie du cookie ne vaut plus rien. Après un mot de passe oublié,
   rien n'est rouvert, on se reconnecte.
 - *Fermer les autres connexions* fait de même, sans mot de passe.
-- *Supprimer le compte* redemande le mot de passe (`User#delete_account!`). Une transaction :
+- *Supprimer le compte* redemande le mot de passe (`User#delete_account`). Une transaction :
   compte, visites et leurs photos, réactions, connexions. Les restaurants ajoutés restent, quel
   que soit leur état, et les signalements de photos des autres aussi, sans auteur ; ceux de ses
   propres photos partent avec elles. Les fichiers sont supprimés ensuite par `PurgePhotoJob`,
   qui réessaie si le stockage est en panne. Les notes sont calculées à l'affichage. Le dernier
   admin ne peut pas partir. Le journal de modération garde des identifiants, ni pseudo ni
-  adresse ; seule la tâche `admin:delete_account` y ajoute une ligne. L'adresse et le pseudo redeviennent libres.
+  adresse ; seule la tâche `admin:delete_account` y ajoute une ligne. L'adresse et
+  le pseudo redeviennent libres.
 - *Verrous*, dans cet ordre partout : les admins (suspension, suppression d'un compte), le compte,
   ses connexions ou ses visites, les photos d'une visite. Plusieurs visites d'un compte se
   verrouillent de la plus récente à la plus ancienne (`created_at`, puis `id`), comme pour en
-  remplacer (`Visit#replace_older_visits`). Le mot de passe et la connexion courante sont
-  revérifiés sous verrou ; une connexion fermée entre-temps renvoie à la page de connexion. Une requête en cours qui ne trouve plus le compte répond 404
-  (`RecordNotFound`), clé étrangère comprise.
+  remplacer (`Visit#replace_older_visits`, que la suppression d'un compte ne lance pas). Le mot
+  de passe et la connexion courante sont revérifiés sous verrou ; une connexion fermée
+  entre-temps renvoie à la page de connexion. Une requête en cours qui ne trouve plus le compte
+  répond 404 (`RecordNotFound`), clé étrangère comprise.
 - *Compte suspendu* : il ne se connecte plus, la page de connexion donne à tout le monde l'adresse
   contact@k-fe.fr (`ApplicationHelper::CONTACT_EMAIL`). Ne pas se fier à l'expéditeur d'une
   demande, qui s'imite : écrire soi-même à l'adresse du compte et attendre sa réponse. Puis, sur
