@@ -69,6 +69,107 @@ fr:
       title: "Et si tu ne prends pas de boisson chaude\u00a0?"
       text: "Ce match n'est pas le tien, et on t'aime quand même."
 
+  # Pied de page, sur toutes les pages
+  footer:
+    label: "Informations légales et contact"
+    contact: "Contact"
+
+  # Mentions légales et données personnelles. Dans les données personnelles, aucun chiffre :
+  # les durées et l'âge sont lus dans le code (User, UserSession, ModerationAction,
+  # PagesHelper::HOSTING_RETENTION), et un test le vérifie.
+  legal:
+    durations:
+      days:
+        one: "1 jour"
+        other: "%{count} jours"
+      weeks:
+        one: "1 semaine"
+        other: "%{count} semaines"
+      months:
+        one: "1 mois"
+        other: "%{count} mois"
+      years:
+        one: "1 an"
+        other: "%{count} ans"
+    notice:
+      title: "Mentions légales"
+      publisher:
+        title: "Éditeur"
+        text: "Site édité par un particulier, à titre non professionnel. Son identité est connue de l'hébergeur (loi du 21 juin 2004, article 1-1)."
+      host:
+        title: "Hébergeur"
+        text: "netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe, Allemagne, +49 721 7540755-0."
+      storage:
+        title: "Photos et sauvegardes"
+        text: "Stockées par Amazon Web Services, région Stockholm (Suède)."
+      contact:
+        title: "Contact, signalement et droit de réponse"
+      ownership: "Le nom et le code appartiennent à leur auteur ; les photos et les commentaires restent à ceux qui les publient."
+    privacy:
+      title: "Données personnelles"
+      # Pseudonyme du responsable, écrit ici seulement (même valeur dans en.yml).
+      controller_name: "PrY"
+      summary:
+        title: "En bref"
+        text: "On garde le minimum, sans publicité ni traceur, et tu peux supprimer ton compte toi-même."
+      controller:
+        title: "Responsable"
+        text_html: "%{name}, %{email}."
+      table:
+        label: "Ce qu'on garde"
+        columns:
+          what: "Ce qu'on garde"
+          why: "Pourquoi"
+          basis: "Base"
+          duration: "Combien de temps"
+        rows:
+          account:
+            what: "E-mail, mot de passe (haché, illisible), pseudo, équipe"
+            why: "ton compte"
+            basis: "le service que tu demandes"
+            duration: "jusqu'à la suppression du compte ; jamais activé : %{pending}"
+          content:
+            what: "Visites, réponses, commentaires, photos, réactions"
+            why: "le match"
+            basis: "le service que tu demandes"
+            duration: "jusqu'à ce que tu les supprimes"
+          sessions:
+            what: "Connexions"
+            why: "rester connecté"
+            basis: "le service que tu demandes"
+            duration: "%{idle} sans visite, %{age} au plus"
+          logs:
+            what: "Adresse IP et pages vues (journaux)"
+            why: "sécurité et pannes"
+            basis: "intérêt légitime"
+            duration: "%{duration} au plus"
+          moderation:
+            what: "Décisions de modération"
+            why: "sécurité, litiges"
+            basis: "intérêt légitime"
+            duration: "%{duration}"
+      required: "Obligatoires pour un compte : e-mail, pseudo, mot de passe, équipe. Pour une visite : une photo et tes réponses. Ton pseudo, ton équipe, tes visites validées et leurs photos sont publics. La position des photos est retirée."
+      recipients:
+        title: "Qui les reçoit"
+        text: "netcup (serveur, Allemagne), AWS (photos et sauvegardes, Suède), Resend (Plus Five Five, Inc., États-Unis ; e-mails), Hatchbox (GoRails, LLC, États-Unis d'après son adresse ; pilotage du serveur), OpenStreetMap (ton adresse IP, quand la carte s'affiche), Google (ton adresse IP et ta recherche, seulement après ton clic)."
+      transfers:
+        title: "Hors de l'Union européenne"
+        text: "Resend traite les e-mails aux États-Unis, avec les clauses types de l'UE et le cadre de protection UE-États-Unis, d'après ses documents. Hatchbox et Google peuvent aussi en traiter hors de l'Union européenne."
+      age:
+        title: "Âge"
+        text: "Il faut avoir %{count} ans ou plus."
+      backups:
+        title: "Sauvegardes"
+        text: "Sauvegardes de la base chez AWS (Stockholm, Suède), gardées %{duration}, parfois un peu plus le temps de leur effacement. Après suppression, tes données y restent jusqu'à leur effacement. Photo retirée : effacée en général en quelques minutes, plus tard en cas d'incident."
+      cookie:
+        title: "Cookie"
+        text: "Un seul, pour rester connecté et protéger les formulaires. Pas de bandeau, aucun traceur."
+      rights:
+        title: "Tes droits"
+        text: "Accéder à tes données, les corriger, les effacer, en limiter l'usage, les récupérer, t'opposer."
+        write_html: "Écris à %{email}, réponse sous un mois."
+        authority_html: "Tu peux aussi saisir la CNIL (%{site})."
+
   # Restaurants
   restaurants:
     title: "Restaurants"
@@ -349,6 +450,7 @@ fr:
 
   # Authentication
   auth:
+    age_confirmation: "J'ai %{count} ans ou plus"
     email: "Email"
     username: "Pseudo"
     password: "Mot de passe"
@@ -486,6 +588,8 @@ fr:
       models:
         user:
           attributes:
+            base:
+              age_not_confirmed: "Confirme que tu as %{count} ans ou plus."
             email:
               blank: "doit être renseigné"
               invalid: "n'est pas valide"

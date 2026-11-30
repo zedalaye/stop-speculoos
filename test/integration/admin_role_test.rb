@@ -6,7 +6,7 @@ class AdminRoleTest < ActionDispatch::IntegrationTest
 
   test "l'inscription ignore admin" do
     perform_enqueued_jobs do
-      post sign_up_path, params: { user: { email: "dora@example.com", admin: true } }
+      post sign_up_path, params: { user: { email: "dora@example.com", age_confirmed: "1", admin: true } }
     end
     assert_not User.find_by!(email: "dora@example.com").admin?
   end

@@ -44,7 +44,7 @@ class Accounts::DeletionsControllerTest < ActionDispatch::IntegrationTest
       assert_equal I18n.t("auth.invalid_or_expired_token"), flash[:alert]
     end
     assert_no_enqueued_emails_for("alice@example.com")
-    perform_enqueued_jobs { post sign_up_path, params: { user: { email: "alice@example.com" } } }
+    perform_enqueued_jobs { post sign_up_path, params: { user: { email: "alice@example.com", age_confirmed: "1" } } }
     assert_not User.find_by!(email: "alice@example.com").activated?
     assert User.new(username: "alice").tap(&:validate).errors[:username].empty?
   end

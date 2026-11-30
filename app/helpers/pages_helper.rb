@@ -1,4 +1,21 @@
 module PagesHelper
+  # Durées fixées chez l'hébergement et chez AWS, hors du code : l'application ne peut pas les
+  # lire. Écrites ici seulement : si un réglage change là-bas, changer la valeur ici (page
+  # « Données personnelles »). Les autres durées de cette page sont lues dans le code.
+  HOSTING_RETENTION = {
+    server_logs: 30.days,      # journaux du serveur (adresse IP, pages vues)
+    database_backups: 30.days  # sauvegardes de la base
+  }.freeze
+
+  # « 14 jours », « 1 an » : une durée du code, dans la langue de la page.
+  def legal_duration(duration)
+    duration.parts.map { |unit, count| t("legal.durations.#{unit}", count: count) }.join(" ")
+  end
+
+  def contact_link
+    mail_to ApplicationHelper::CONTACT_EMAIL, class: "link break-all"
+  end
+
   # Chiffre des règles, lu dans le code : sans décimale inutile, au format de la langue.
   def rules_number(value)
     number_with_precision(value, precision: 1, strip_insignificant_zeros: true)

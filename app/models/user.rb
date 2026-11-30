@@ -5,6 +5,7 @@ class User < ApplicationRecord
   MAX_PASSWORD_BYTES = ActiveModel::SecurePassword::MAX_PASSWORD_LENGTH_ALLOWED
   PASSWORD_RESET_DELAY = 15.minutes
   ACTIVATION_DELAY = 30.days
+  MINIMUM_AGE = 15 # demandé à l'inscription, sans date de naissance ni autre donnée
   TEAM_CHANGE_DELAY = 30.days
 
   # Suspendre ou supprimer le dernier admin laisserait le site sans modération.

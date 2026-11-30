@@ -41,7 +41,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
   test "même réponse et mêmes requêtes SQL que l'adresse soit inconnue, en attente ou activée" do
     responses = %w[dora@example.com carole@example.com alice@example.com].map do |email|
-      queries = capture_sql { post sign_up_path, params: { user: { email: email } } }
+      queries = capture_sql { post sign_up_path, params: { user: { email: email, age_confirmed: "1" } } }
       [ response.status, response.location, flash[:notice], queries ]
     end
     assert_equal [ [ 302, root_url, I18n.t("auth.sign_up_email_sent"), [] ] ], responses.uniq
@@ -50,14 +50,57 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
   test "adresse mal formée : formulaire réaffiché, rien d'envoyé" do
     [ "", "pas-un-email", "a@b.fr\nBcc: x@example.com", "#{'a' * 250}@example.com", [ "dora@example.com" ] ].each do |email|
-      assert_no_enqueued_jobs { post sign_up_path, params: { user: { email: email } } }
+      assert_no_enqueued_jobs { post sign_up_path, params: { user: { email: email, age_confirmed: "1" } } }
       assert_includes [ 400, 422 ], response.status
     end
   end
 
+  test "le formulaire demande l'âge par une case obligatoire, avec le lien vers les données" do
+    { "fr" => [ "J'ai 15 ans ou plus", "Données personnelles" ], "en" => [ "I am 15 or older", "Personal data" ] }.each do |locale, (label, link)|
+      get sign_up_path, headers: { "Accept-Language" => locale }
+      assert_select "input[type=checkbox][name='user[age_confirmed]'][value='1'][required]:not([checked])"
+      assert_select "label[for=user_age_confirmed]", label
+      assert_select "main a[href=?]", privacy_path, link
+    end
+  end
+
+  test "sans la case de l'âge : refus côté serveur, rien de compté ni d'envoyé, et même réponse pour toute adresse" do
+    [ nil, "", "0", "true", [ "1" ] ].each do |value|
+      responses = %w[dora@example.com carole@example.com alice@example.com].map do |email|
+        queries = nil
+        assert_no_difference -> { User.count } do
+          assert_no_enqueued_jobs do
+            queries = capture_sql { post sign_up_path, params: { user: { email: email, age_confirmed: value }.compact } }
+          end
+        end
+        [ response.status, css_select("[role=alert] li").map(&:text), queries ]
+      end
+      assert_equal [ [ 422, [ "Confirme que tu as 15 ans ou plus." ], [] ] ], responses.uniq, value.inspect
+    end
+    assert_select "input[name='user[email]'][value=?]", "alice@example.com"
+  end
+
+  test "sans la case, le plafond d'e-mails du site n'est pas entamé" do
+    spent = false
+    with_method(EmailBudget, :spend, -> { spent = true }) do
+      post sign_up_path, params: { user: { email: "dora@example.com" } }
+    end
+    assert_response :unprocessable_entity
+    assert_not spent
+  end
+
+  test "adresse mal formée et case absente : les deux erreurs ; la case cochée reste cochée" do
+    post sign_up_path, params: { user: { email: "pas-un-email" } }
+    assert_select "[role=alert] li", 2
+
+    post sign_up_path, params: { user: { email: "pas-un-email", age_confirmed: "1" } }
+    assert_select "[role=alert] li", 1
+    assert_select "input[type=checkbox][checked]"
+  end
+
   test "l'inscription ne permet de choisir ni activated_at ni le pseudo" do
     perform_enqueued_jobs do
-      post sign_up_path, params: { user: { email: "eve@example.com", username: "eve", activated_at: Time.current } }
+      post sign_up_path, params: { user: { email: "eve@example.com", age_confirmed: "1", username: "eve", activated_at: Time.current } }
     end
     user = User.find_by!(email: "eve@example.com")
     assert_not user.activated?
@@ -67,7 +110,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
   private
 
   def sign_up(email)
-    perform_enqueued_jobs { post sign_up_path, params: { user: { email: email } } }
+    perform_enqueued_jobs { post sign_up_path, params: { user: { email: email, age_confirmed: "1" } } }
   end
 
   def last_mail

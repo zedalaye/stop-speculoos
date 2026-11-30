@@ -45,7 +45,7 @@
 @layer components {
   .kermesse { background: var(--color-sky); color: var(--color-ink); font-family: var(--font-fete); font-weight: 500; }
 
-  :is(.kermesse main, .site-nav) :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 7px #fff; }
+  :is(.kermesse main, .site-nav, .site-footer) :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 7px #fff; }
 
   .title { font-family: var(--font-title); font-weight: 400; line-height: 1.15; overflow-wrap: anywhere; }
 
@@ -104,6 +104,22 @@
   .points-table th[scope="rowgroup"] { background: var(--color-sun); }
   .points-table .points-answer { padding-left: 0.6rem; font-weight: 700; }
   .points-table td { text-align: center; font-family: var(--font-title); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+
+  /* Tableau de la page des données personnelles. Sur petit écran, une fiche par ligne,
+     chaque case précédée du titre de sa colonne. */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table :is(th, td) { border: 2px solid var(--color-ink); padding: 0.5rem; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+  .data-table thead th { background: var(--color-sun); font-weight: 800; }
+  .data-table tbody th { font-weight: 800; }
+  .data-table .data-label { display: none; }
+  @media (width < 48rem) {
+    .data-table, .data-table :is(tbody, tr, th, td) { display: block; }
+    .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .data-table tr { border: 2px solid var(--color-ink); border-radius: 12px; overflow: hidden; margin-bottom: 0.75rem; }
+    .data-table :is(th, td) { border: 0; }
+    .data-table tbody th { background: var(--color-sun); border-bottom: 2px solid var(--color-ink); }
+    .data-table .data-label { display: block; font-size: 0.875rem; font-weight: 800; }
+  }
 
   .chip { border: 2px solid var(--color-ink); border-radius: 999px; padding: 0.15rem 0.8rem; font-weight: 800; background: var(--color-candy-soft); }
 

@@ -68,6 +68,106 @@ en:
       title: "What if you don't have a hot drink?"
       text: "Then this match isn't yours, and we love you anyway."
 
+  # Footer, on every page
+  footer:
+    label: "Legal information and contact"
+    contact: "Contact"
+
+  # Legal notice and personal data. No digits in the personal data texts: durations and age
+  # are read from the code.
+  legal:
+    durations:
+      days:
+        one: "1 day"
+        other: "%{count} days"
+      weeks:
+        one: "1 week"
+        other: "%{count} weeks"
+      months:
+        one: "1 month"
+        other: "%{count} months"
+      years:
+        one: "1 year"
+        other: "%{count} years"
+    notice:
+      title: "Legal notice"
+      publisher:
+        title: "Publisher"
+        text: "This site is published by a private individual, on a non-professional basis. Their identity is known to the hosting provider (French law of 21 June 2004, article 1-1)."
+      host:
+        title: "Hosting provider"
+        text: "netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe, Germany, +49 721 7540755-0."
+      storage:
+        title: "Photos and backups"
+        text: "Stored by Amazon Web Services, Stockholm region (Sweden)."
+      contact:
+        title: "Contact, reporting and right of reply"
+      ownership: "The name and the code belong to their author; photos and comments remain the property of those who post them."
+    privacy:
+      title: "Personal data"
+      # Controller's pen name, written here only (same value in fr.yml).
+      controller_name: "PrY"
+      summary:
+        title: "In short"
+        text: "We keep as little as possible, with no ads and no trackers, and you can delete your account yourself."
+      controller:
+        title: "Data controller"
+        text_html: "%{name}, %{email}."
+      table:
+        label: "What we keep"
+        columns:
+          what: "What we keep"
+          why: "Why"
+          basis: "Legal basis"
+          duration: "How long"
+        rows:
+          account:
+            what: "Email, password (hashed, unreadable), username, team"
+            why: "your account"
+            basis: "the service you ask for"
+            duration: "until the account is deleted; never activated: %{pending}"
+          content:
+            what: "Visits, answers, comments, photos, reactions"
+            why: "the match"
+            basis: "the service you ask for"
+            duration: "until you delete them"
+          sessions:
+            what: "Sign-ins"
+            why: "keeping you signed in"
+            basis: "the service you ask for"
+            duration: "%{idle} without a visit, %{age} at most"
+          logs:
+            what: "IP address and pages viewed (logs)"
+            why: "security and outages"
+            basis: "legitimate interest"
+            duration: "%{duration} at most"
+          moderation:
+            what: "Moderation decisions"
+            why: "security, disputes"
+            basis: "legitimate interest"
+            duration: "%{duration}"
+      required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public. Location data is removed from photos."
+      recipients:
+        title: "Who receives them"
+        text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States according to its address; server management), OpenStreetMap (your IP address, when the map is displayed), Google (your IP address and your search, only after your click)."
+      transfers:
+        title: "Outside the European Union"
+        text: "Resend processes emails in the United States, with the EU standard contractual clauses and the EU-US Data Privacy Framework, according to its documents. Hatchbox and Google may also process data outside the European Union."
+      age:
+        title: "Age"
+        text: "You must be %{count} or older."
+      backups:
+        title: "Backups"
+        text: "Database backups at AWS (Stockholm, Sweden), kept for %{duration}, sometimes a little longer while they are being erased. After deletion, your data stays in them until they are erased. Removed photo: usually erased within a few minutes, later in case of an incident."
+      cookie:
+        title: "Cookie"
+        text: "Just one, to keep you signed in and to protect forms. No banner, no trackers."
+      rights:
+        title: "Your rights"
+        text: "You can access your data, correct it, erase it, restrict its use, get a copy of it, or object."
+        write_html: "Write to %{email}, we reply within one month."
+        authority_html: "You can also lodge a complaint with the CNIL, the French data protection authority (%{site})."
+
   # Restaurants
   restaurants:
     title: "Restaurants"
@@ -350,6 +450,7 @@ en:
 
   # Authentication
   auth:
+    age_confirmation: "I am %{count} or older"
     email: "Email"
     username: "Username"
     password: "Password"
@@ -482,6 +583,8 @@ en:
       models:
         user:
           attributes:
+            base:
+              age_not_confirmed: "Confirm that you are %{count} or older."
             email:
               blank: "can't be blank"
               invalid: "is invalid"
