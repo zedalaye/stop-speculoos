@@ -2,7 +2,7 @@ require "test_helper"
 
 # Mentions légales, données personnelles et pied de page.
 class LegalPagesTest < ActionDispatch::IntegrationTest
-  PRIVACY_ROWS = %w[account content sessions logs moderation].freeze
+  PRIVACY_ROWS = %w[account content contributions sessions logs rate_limits moderation].freeze
 
   test "les mentions légales en français" do
     get "/mentions-legales"
@@ -38,10 +38,19 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_equal [
       "jusqu'à la suppression du compte ; jamais activé : 30 jours",
       "jusqu'à ce que tu les supprimes",
+      "gardés, sans ton nom après la suppression du compte",
       "14 jours sans visite, 60 jours au plus",
       "30 jours au plus",
+      "environ 2 semaines, parfois un peu plus",
       "1 an"
     ], retention_cells
+    assert_equal PRIVACY_ROWS, css_select(".data-table tbody tr[data-row]").map { |row| row["data-row"] }
+    assert_select "tr[data-row=contributions] th", "Restaurants ajoutés, signalements de photos"
+    assert_select "tr[data-row=contributions] .data-value", "le match et la modération"
+    assert_select "tr[data-row=rate_limits] th", "Adresse IP (limites d'essais)"
+    assert_select "tr[data-row=rate_limits] .data-value", "éviter les abus"
+    assert_select "#recipients p", /Hatchbox \(GoRails, LLC, États-Unis\u00a0; pilotage du serveur\)/
+    assert_select "#backups p", /jusqu'à leur effacement\. Les adresses IP des limites d'essais y sont aussi\./
     assert_select ".data-table tbody tr[data-row] > th[scope=row]", PRIVACY_ROWS.size
     assert_select "#age p", "Il faut avoir 15 ans ou plus."
     assert_select "#backups p", /gardées 30 jours, parfois un peu plus/
@@ -56,8 +65,11 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "#controller p", "PrY, #{ApplicationHelper::CONTACT_EMAIL}."
     assert_equal [
       "until the account is deleted; never activated: 30 days", "until you delete them",
-      "14 days without a visit, 60 days at most", "30 days at most", "1 year"
+      "kept, without your name after the account is deleted", "14 days without a visit, 60 days at most", "30 days at most",
+      "about 2 weeks, sometimes a little longer", "1 year"
     ], retention_cells
+    assert_select "#recipients p", /Hatchbox \(GoRails, LLC, United States; server management\)/
+    assert_select "#backups p", /The IP addresses used for attempt limits are in them too\./
     assert_select "#age p", "You must be 15 or older."
     assert_no_match(/translation[ _]missing/i, response.body)
   end
@@ -66,11 +78,12 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     with_constants(User, ACTIVATION_DELAY: 11.days, MINIMUM_AGE: 17) do
       with_constants(UserSession, IDLE_LIMIT: 12.days, AGE_LIMIT: 13.days) do
         with_constants(ModerationAction, RETENTION: 2.years) do
-          with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days }) do
+          with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days }, RATE_LIMIT_IP_RETENTION: 3.weeks) do
             get privacy_path
             assert_equal [
               "jusqu'à la suppression du compte ; jamais activé : 11 jours", "jusqu'à ce que tu les supprimes",
-              "12 jours sans visite, 13 jours au plus", "21 jours au plus", "2 ans"
+              "gardés, sans ton nom après la suppression du compte",
+              "12 jours sans visite, 13 jours au plus", "21 jours au plus", "environ 3 semaines, parfois un peu plus", "2 ans"
             ], retention_cells
             assert_select "#age p", "Il faut avoir 17 ans ou plus."
             assert_select "#backups p", /gardées 22 jours,/
@@ -80,6 +93,12 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
         assert_select "label[for=user_age_confirmed]", "J'ai 17 ans ou plus"
       end
     end
+  end
+
+  test "la durée des adresses IP des limites d'essais est celle de Solid Cache" do
+    options = YAML.load(ERB.new(Rails.root.join("config/cache.yml").read).result, aliases: true).fetch("production").fetch("store_options")
+    assert_not options.key?("max_age"), "max_age est fixé : le reporter sur la page des données personnelles"
+    assert_equal SolidCache::Store.new({}).max_age, PagesHelper::RATE_LIMIT_IP_RETENTION.to_i
   end
 
   test "aucun chiffre n'est recopié dans les traductions des données personnelles ni de l'âge" do

@@ -133,6 +133,11 @@ fr:
             why: "le match"
             basis: "le service que tu demandes"
             duration: "jusqu'à ce que tu les supprimes"
+          contributions:
+            what: "Restaurants ajoutés, signalements de photos"
+            why: "le match et la modération"
+            basis: "le service que tu demandes"
+            duration: "gardés, sans ton nom après la suppression du compte"
           sessions:
             what: "Connexions"
             why: "rester connecté"
@@ -143,6 +148,11 @@ fr:
             why: "sécurité et pannes"
             basis: "intérêt légitime"
             duration: "%{duration} au plus"
+          rate_limits:
+            what: "Adresse IP (limites d'essais)"
+            why: "éviter les abus"
+            basis: "intérêt légitime"
+            duration: "environ %{duration}, parfois un peu plus"
           moderation:
             what: "Décisions de modération"
             why: "sécurité, litiges"
@@ -151,7 +161,7 @@ fr:
       required: "Obligatoires pour un compte : e-mail, pseudo, mot de passe, équipe. Pour une visite : une photo et tes réponses. Ton pseudo, ton équipe, tes visites validées et leurs photos sont publics. La position des photos est retirée."
       recipients:
         title: "Qui les reçoit"
-        text: "netcup (serveur, Allemagne), AWS (photos et sauvegardes, Suède), Resend (Plus Five Five, Inc., États-Unis ; e-mails), Hatchbox (GoRails, LLC, États-Unis d'après son adresse ; pilotage du serveur), OpenStreetMap (ton adresse IP, quand la carte s'affiche), Google (ton adresse IP et ta recherche, seulement après ton clic)."
+        text: "netcup (serveur, Allemagne), AWS (photos et sauvegardes, Suède), Resend (Plus Five Five, Inc., États-Unis ; e-mails), Hatchbox (GoRails, LLC, États-Unis ; pilotage du serveur), OpenStreetMap (ton adresse IP, quand la carte s'affiche), Google (ton adresse IP et ta recherche, seulement après ton clic)."
       transfers:
         title: "Hors de l'Union européenne"
         text: "Resend traite les e-mails aux États-Unis, avec les clauses types de l'UE et le cadre de protection UE-États-Unis, d'après ses documents. Hatchbox et Google peuvent aussi en traiter hors de l'Union européenne."
@@ -160,7 +170,7 @@ fr:
         text: "Il faut avoir %{count} ans ou plus."
       backups:
         title: "Sauvegardes"
-        text: "Sauvegardes de la base chez AWS (Stockholm, Suède), gardées %{duration}, parfois un peu plus le temps de leur effacement. Après suppression, tes données y restent jusqu'à leur effacement. Photo retirée : effacée en général en quelques minutes, plus tard en cas d'incident."
+        text: "Sauvegardes de la base chez AWS (Stockholm, Suède), gardées %{duration}, parfois un peu plus le temps de leur effacement. Après suppression, tes données y restent jusqu'à leur effacement. Les adresses IP des limites d'essais y sont aussi. Photo retirée : effacée en général en quelques minutes, plus tard en cas d'incident."
       cookie:
         title: "Cookie"
         text: "Un seul, pour rester connecté et protéger les formulaires. Pas de bandeau, aucun traceur."

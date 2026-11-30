@@ -7,6 +7,12 @@ module PagesHelper
     database_backups: 30.days  # sauvegardes de la base
   }.freeze
 
+  # Adresses IP des limites d'essais (rate_limit, dans Solid Cache). config/cache.yml ne fixe
+  # pas max_age : c'est la valeur par défaut de la gem, recopiée ici. L'effacement suit les
+  # écritures, d'où « parfois un peu plus ». Si max_age est fixé un jour, le lire ou le
+  # reporter ici ; un test le rappelle.
+  RATE_LIMIT_IP_RETENTION = 2.weeks
+
   # « 14 jours », « 1 an » : une durée du code, dans la langue de la page.
   def legal_duration(duration)
     duration.parts.map { |unit, count| t("legal.durations.#{unit}", count: count) }.join(" ")

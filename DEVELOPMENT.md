@@ -509,6 +509,8 @@ port: 5432
 - Aucun chiffre dans `legal.privacy` : âge et durées sont lus dans `User`, `UserSession` et
   `ModerationAction`. Les durées réglées hors de l'application (journaux du serveur, sauvegardes
   de la base) sont dans `PagesHelper::HOSTING_RETENTION` : les changer là si le réglage change.
+  À côté, `RATE_LIMIT_IP_RETENTION` reprend le `max_age` par défaut de Solid Cache, qui garde les
+  adresses IP des limites d'essais (`config/cache.yml` ne le fixe pas).
 - Le reste de ces pages décrit le code et l'hébergement. À relire quand on ajoute une donnée, un
   cookie, un prestataire ou un appel à un service extérieur depuis le navigateur.
 

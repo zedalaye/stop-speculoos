@@ -131,6 +131,11 @@ en:
             why: "the match"
             basis: "the service you ask for"
             duration: "until you delete them"
+          contributions:
+            what: "Added restaurants, photo reports"
+            why: "the match and moderation"
+            basis: "the service you ask for"
+            duration: "kept, without your name after the account is deleted"
           sessions:
             what: "Sign-ins"
             why: "keeping you signed in"
@@ -141,6 +146,11 @@ en:
             why: "security and outages"
             basis: "legitimate interest"
             duration: "%{duration} at most"
+          rate_limits:
+            what: "IP address (attempt limits)"
+            why: "preventing abuse"
+            basis: "legitimate interest"
+            duration: "about %{duration}, sometimes a little longer"
           moderation:
             what: "Moderation decisions"
             why: "security, disputes"
@@ -149,7 +159,7 @@ en:
       required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public. Location data is removed from photos."
       recipients:
         title: "Who receives them"
-        text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States according to its address; server management), OpenStreetMap (your IP address, when the map is displayed), Google (your IP address and your search, only after your click)."
+        text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States; server management), OpenStreetMap (your IP address, when the map is displayed), Google (your IP address and your search, only after your click)."
       transfers:
         title: "Outside the European Union"
         text: "Resend processes emails in the United States, with the EU standard contractual clauses and the EU-US Data Privacy Framework, according to its documents. Hatchbox and Google may also process data outside the European Union."
@@ -158,7 +168,7 @@ en:
         text: "You must be %{count} or older."
       backups:
         title: "Backups"
-        text: "Database backups at AWS (Stockholm, Sweden), kept for %{duration}, sometimes a little longer while they are being erased. After deletion, your data stays in them until they are erased. Removed photo: usually erased within a few minutes, later in case of an incident."
+        text: "Database backups at AWS (Stockholm, Sweden), kept for %{duration}, sometimes a little longer while they are being erased. After deletion, your data stays in them until they are erased. The IP addresses used for attempt limits are in them too. Removed photo: usually erased within a few minutes, later in case of an incident."
       cookie:
         title: "Cookie"
         text: "Just one, to keep you signed in and to protect forms. No banner, no trackers."
