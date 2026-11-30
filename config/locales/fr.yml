@@ -133,11 +133,16 @@ fr:
             why: "le match"
             basis: "le service que tu demandes"
             duration: "jusqu'à ce que tu les supprimes"
-          contributions:
-            what: "Restaurants ajoutés, signalements de photos"
+          restaurants:
+            what: "Restaurants ajoutés"
             why: "le match et la modération"
             basis: "le service que tu demandes"
             duration: "gardés, sans ton nom après la suppression du compte"
+          photo_reports:
+            what: "Signalements de photos"
+            why: "le match et la modération"
+            basis: "le service que tu demandes"
+            duration: "jusqu'à leur traitement par l'équipe ou à la disparition de la photo ; sans ton nom après la suppression du compte"
           sessions:
             what: "Connexions"
             why: "rester connecté"

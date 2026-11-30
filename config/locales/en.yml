@@ -131,11 +131,16 @@ en:
             why: "the match"
             basis: "the service you ask for"
             duration: "until you delete them"
-          contributions:
-            what: "Added restaurants, photo reports"
+          restaurants:
+            what: "Added restaurants"
             why: "the match and moderation"
             basis: "the service you ask for"
             duration: "kept, without your name after the account is deleted"
+          photo_reports:
+            what: "Photo reports"
+            why: "the match and moderation"
+            basis: "the service you ask for"
+            duration: "until the team handles them or the photo is gone; without your name after the account is deleted"
           sessions:
             what: "Sign-ins"
             why: "keeping you signed in"

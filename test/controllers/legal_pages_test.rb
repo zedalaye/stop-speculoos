@@ -2,7 +2,7 @@ require "test_helper"
 
 # Mentions légales, données personnelles et pied de page.
 class LegalPagesTest < ActionDispatch::IntegrationTest
-  PRIVACY_ROWS = %w[account content contributions sessions logs rate_limits moderation].freeze
+  PRIVACY_ROWS = %w[account content restaurants photo_reports sessions logs rate_limits moderation].freeze
 
   test "les mentions légales en français" do
     get "/mentions-legales"
@@ -39,14 +39,18 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       "jusqu'à la suppression du compte ; jamais activé : 30 jours",
       "jusqu'à ce que tu les supprimes",
       "gardés, sans ton nom après la suppression du compte",
+      "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",
       "14 jours sans visite, 60 jours au plus",
       "30 jours au plus",
       "environ 2 semaines, parfois un peu plus",
       "1 an"
     ], retention_cells
     assert_equal PRIVACY_ROWS, css_select(".data-table tbody tr[data-row]").map { |row| row["data-row"] }
-    assert_select "tr[data-row=contributions] th", "Restaurants ajoutés, signalements de photos"
-    assert_select "tr[data-row=contributions] .data-value", "le match et la modération"
+    { "restaurants" => "Restaurants ajoutés", "photo_reports" => "Signalements de photos" }.each do |row, what|
+      assert_select "tr[data-row=#{row}] th", what
+      assert_select "tr[data-row=#{row}] .data-value", "le match et la modération"
+      assert_select "tr[data-row=#{row}] .data-value", "le service que tu demandes"
+    end
     assert_select "tr[data-row=rate_limits] th", "Adresse IP (limites d'essais)"
     assert_select "tr[data-row=rate_limits] .data-value", "éviter les abus"
     assert_select "#recipients p", /Hatchbox \(GoRails, LLC, États-Unis\u00a0; pilotage du serveur\)/
@@ -65,7 +69,9 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "#controller p", "PrY, #{ApplicationHelper::CONTACT_EMAIL}."
     assert_equal [
       "until the account is deleted; never activated: 30 days", "until you delete them",
-      "kept, without your name after the account is deleted", "14 days without a visit, 60 days at most", "30 days at most",
+      "kept, without your name after the account is deleted",
+      "until the team handles them or the photo is gone; without your name after the account is deleted",
+      "14 days without a visit, 60 days at most", "30 days at most",
       "about 2 weeks, sometimes a little longer", "1 year"
     ], retention_cells
     assert_select "#recipients p", /Hatchbox \(GoRails, LLC, United States; server management\)/
@@ -83,6 +89,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
             assert_equal [
               "jusqu'à la suppression du compte ; jamais activé : 11 jours", "jusqu'à ce que tu les supprimes",
               "gardés, sans ton nom après la suppression du compte",
+              "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",
               "12 jours sans visite, 13 jours au plus", "21 jours au plus", "environ 3 semaines, parfois un peu plus", "2 ans"
             ], retention_cells
             assert_select "#age p", "Il faut avoir 17 ans ou plus."

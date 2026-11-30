@@ -4,7 +4,8 @@
 <% rows = {
      account: { pending: legal_duration(User::ACTIVATION_DELAY) },
      content: {},
-     contributions: {},
+     restaurants: {},
+     photo_reports: {},
      sessions: { idle: legal_duration(UserSession::IDLE_LIMIT), age: legal_duration(UserSession::AGE_LIMIT) },
      logs: { duration: legal_duration(PagesHelper::HOSTING_RETENTION[:server_logs]) },
      rate_limits: { duration: legal_duration(PagesHelper::RATE_LIMIT_IP_RETENTION) },
