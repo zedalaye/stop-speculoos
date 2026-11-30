@@ -165,9 +165,9 @@ fr:
             duration: "environ %{duration}, parfois un peu plus"
           failed_emails:
             what: "E-mails dont l'envoi a échoué (adresse chiffrée)"
-            why: "réessayer et comprendre les pannes"
+            why: "comprendre les pannes"
             basis: "intérêt légitime"
-            duration: "%{duration}"
+            duration: "%{duration}, parfois un jour de plus"
           moderation:
             what: "Décisions de modération"
             why: "sécurité, litiges"

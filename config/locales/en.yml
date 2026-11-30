@@ -163,9 +163,9 @@ en:
             duration: "about %{duration}, sometimes a little longer"
           failed_emails:
             what: "Emails that could not be sent (encrypted address)"
-            why: "retrying and understanding outages"
+            why: "understanding outages"
             basis: "legitimate interest"
-            duration: "%{duration}"
+            duration: "%{duration}, sometimes one day more"
           moderation:
             what: "Moderation decisions"
             why: "security, disputes"

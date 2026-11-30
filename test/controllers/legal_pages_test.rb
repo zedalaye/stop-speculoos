@@ -44,7 +44,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       "14 jours sans visite, 60 jours au plus",
       "30 jours au plus",
       "environ 2 semaines, parfois un peu plus",
-      "30 jours",
+      "30 jours, parfois un jour de plus",
       "1 an\u00a0; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
     ], retention_cells
     assert_equal PRIVACY_ROWS, css_select(".data-table tbody tr[data-row]").map { |row| row["data-row"] }
@@ -57,7 +57,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "#recipients p", /OpenStreetMap \(OpenStreetMap Foundation, Royaume-Uni\u00a0; ton adresse IP, quand la carte s'affiche\)/
     assert_select "#transfers p", /OpenStreetMap Foundation est au Royaume-Uni\. Infomaniak est en Suisse\./
     assert_select "tr[data-row=failed_emails] th", "E-mails dont l'envoi a échoué (adresse chiffrée)"
-    assert_select "tr[data-row=failed_emails] .data-value", "réessayer et comprendre les pannes"
+    assert_select "tr[data-row=failed_emails] .data-value", "comprendre les pannes"
     assert_select "tr[data-row=failed_emails] .data-value", "intérêt légitime"
     assert_select "#contact-recipients", "Messages à #{ApplicationHelper::CONTACT_EMAIL}\u00a0: Infomaniak (Suisse) et Google (boîte du responsable)\u00a0; gardés le temps de traiter ta demande, 1 an au plus."
     assert_select "tr[data-row=rate_limits] .data-value", "éviter les abus"
@@ -81,7 +81,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       "kept, without your name after the account is deleted",
       "until the team handles them or the photo is gone; without your name after the account is deleted",
       "14 days without a visit, 60 days at most", "30 days at most",
-      "about 2 weeks, sometimes a little longer", "30 days",
+      "about 2 weeks, sometimes a little longer", "30 days, sometimes one day more",
       "1 year; kept with the number of the admin or of the account concerned, without a name, even after the account is deleted"
     ], retention_cells
     assert_select "#recipients p", /Hatchbox \(GoRails, LLC, United States; server management\)/
@@ -105,7 +105,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
                 "jusqu'à ce que tu les retires (possible tant que le contenu est publié), ou jusqu'à la suppression de ton compte, de la visite ou du restaurant",
                 "gardés, sans ton nom après la suppression du compte",
                 "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",
-                "12 jours sans visite, 13 jours au plus", "21 jours au plus", "environ 3 semaines, parfois un peu plus", "23 jours", "2 ans\u00a0; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
+                "12 jours sans visite, 13 jours au plus", "21 jours au plus", "environ 3 semaines, parfois un peu plus", "23 jours, parfois un jour de plus", "2 ans\u00a0; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
               ], retention_cells
               assert_select "#age p", "Il faut avoir 17 ans ou plus."
               assert_select "#contact-recipients", /ta demande, 4 mois au plus\./
