@@ -4,7 +4,7 @@ class ApplicationController < ActionController::Base
   include RequestLimits
 
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
-  allow_browser versions: :modern
+  allow_browser versions: :modern, unless: :readable_by_any_browser?
 
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
@@ -12,6 +12,11 @@ class ApplicationController < ActionController::Base
   around_action :use_locale
 
   private
+
+  # Pages à lire avec n'importe quel navigateur (PagesController).
+  def readable_by_any_browser?
+    false
+  end
 
   # Le temps de la requête seulement : la langue ne reste pas sur le processus.
   def use_locale(&)

@@ -7,4 +7,11 @@ class PagesController < ApplicationController
 
   def privacy
   end
+
+  private
+
+  # Les règles et les pages légales s'ouvrent aussi avec un vieux navigateur.
+  def readable_by_any_browser?
+    true
+  end
 end
