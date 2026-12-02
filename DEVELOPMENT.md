@@ -202,8 +202,10 @@ une visite d'avant les notes reste modérable.
 Une photo retirée par un admin laisse la visite publiée, hors des notes tant que l'auteur n'en
 a pas ajouté une autre, validée. C'est l'admin qui juge si la photo montre bien la boisson.
 
-**Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 5 Mo et
-25 mégapixels chacune.
+**Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 15 Mo chacune, 50 mégapixels
+pour un JPEG et 25 pour un PNG ou un WebP (décodés en entier, 500 Mo à 50 mégapixels). Le navigateur
+réduit d'abord chaque photo à 2560 pixels (JPEG, qualité 0,9, `app/javascript/photos/`) ; sans
+JavaScript ou si la réduction échoue, le fichier d'origine part et le serveur juge.
 
 - `Visit::PhotoFile` décode chaque fichier avec libvips, sans se fier au type annoncé, et le
   réencode en WebP : orientation appliquée, sRGB, 2048 pixels au plus, aucune métadonnée
@@ -703,27 +705,27 @@ puis désactiver et supprimer l'ancienne. En cas de fuite, la désactiver d'abor
 `bin/rails runner 'p Visit::PhotoFile.vips_available?'` doit répondre `true`.
 
 **Charge** : le réencodage se fait pendant la requête, une image à la fois par processus :
-0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 2 s et environ 200 Mo de mémoire
-pour les plus grosses acceptées (`VIPS_CONCURRENCY=1` ou `2` limite les deux sur un petit
-serveur). L'affichage passe par l'application : chaque photo occupe un thread Puma le temps
+0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 2 s et 100 à 200 Mo de mémoire
+pour un JPEG de 50 mégapixels ; un PNG ou un WebP, décodé en entier, coûte environ 10 Mo par mégapixel, d'où sa limite à 25
+(`VIPS_CONCURRENCY=1` ou `2` limite les deux sur un petit serveur). L'affichage passe par l'application : chaque photo occupe un thread Puma le temps
 d'une lecture sur S3 (quelques dizaines de millisecondes), là où une redirection vers une
 adresse S3 signée ne coûterait rien, mais resterait valable après un retrait. Avec les 3
 threads par défaut, compter 30 à 60 photos par seconde et par processus, et les pages sont
 servies par ces mêmes threads. Si cela devient une gêne : `WEB_CONCURRENCY` ou
 `RAILS_MAX_THREADS`, puis un CDN qui respecte `Cache-Control`.
 
-**Taille des requêtes** : Puma refuse (413) au-delà de 30 Mo (`config/puma.rb`), soit 5
-photos de 5 Mo ; le formulaire vérifie nombre et taille avant l'envoi. Caddy, le proxy de
+**Taille des requêtes** : Puma refuse (413) au-delà de 80 Mo (`config/puma.rb`), soit 5
+photos de 15 Mo ; le formulaire vérifie nombre et taille avant l'envoi. Caddy, le proxy de
 Hatchbox, n'a pas de limite par défaut. Pour couper plus tôt, dans le bloc du site, si
 Hatchbox permet de le modifier :
 
 ```
 request_body {
-    max_size 30MB
+    max_size 80MB
 }
 ```
 
-Une limite plus basse ailleurs (CDN, autre proxy) doit laisser passer 26 Mo.
+Une limite plus basse ailleurs (CDN, autre proxy) doit laisser passer 76 Mo (cinq photos de 15 Mo et le reste du formulaire). Au-delà, la personne voit une page d'erreur brute, que seul un envoi sans JavaScript peut provoquer.
 
 **Sauvegardes** : la base et le bucket vont ensemble, et la sauvegarde de la base ne contient
 pas les photos. Copier le bucket ailleurs (réplication, AWS Backup ou `aws s3 sync` avec une

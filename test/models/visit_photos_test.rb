@@ -48,6 +48,27 @@ class VisitPhotosTest < ActiveSupport::TestCase
     end
   end
 
+  test "une photo trop lourde est refusée avec sa taille et un conseil, dans les deux langues" do
+    heavy = image.write_to_buffer(".png")
+    heavy += "\0" * (16.megabytes - heavy.bytesize)
+    { fr: "doivent faire 15 Mo au plus chacune : l'une d'elles en fait 16. Choisis-en une plus légère",
+      en: "must be 15 MB at most each: one of them is 16. Choose a lighter one" }.each do |locale, expected|
+      I18n.with_locale(locale) do
+        visit = new_visit
+        assert_not visit.submit(new_photos: [ upload(heavy) ])
+        assert_includes visit.errors.full_messages.to_sentence, expected
+      end
+    end
+  end
+
+  test "une photo de téléphone de 8 Mo passe" do
+    noise = Vips::Image.gaussnoise(2000, 1500, seed: 3).cast(:uchar)
+    photo = noise.bandjoin([ noise.rot180, noise ]).copy(interpretation: :srgb)
+    bytes = photo.write_to_buffer(".png")
+    assert_operator bytes.bytesize, :>, 5.megabytes
+    assert new_visit.submit(new_photos: [ upload(bytes) ])
+  end
+
   test "100 photos par compte, toutes visites confondues" do
     with_quota(3) do
       visit = visits(:petit_cafe_alice)

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réduction des photos : essais dans le navigateur</title>
+<!-- Servi par run.sh avec /stimulus.js, /photos/ et /controllers/ pointant vers l'application. -->
+<script type="importmap">
+{ "imports": {
+  "@hotwired/stimulus": "/stimulus.js",
+  "photos/resize": "/photos/resize.js",
+  "controllers/photo_input_controller": "/controllers/photo_input_controller.js"
+} }
+</script>
+</head>
+<body>
+<form id="form" action="#">
+  <div id="root" data-controller="photo-input"
+       data-photo-input-max-count-value="5" data-photo-input-max-bytes-value="15728640"
+       data-photo-input-max-side-value="2560" data-photo-input-quality-value="0.9"
+       data-photo-input-count-message-value="Trop de photos"
+       data-photo-input-size-message-value="La photo « {name} » fait {size} Mo, et {limit} Mo au plus sont acceptés."
+       data-photo-input-heic-message-value="HEIC refusé"
+       data-photo-input-preparing-message-value="Préparation des photos…">
+    <input id="input" type="file" multiple accept="image/jpeg,image/png,image/webp"
+           data-photo-input-target="input" data-action="photo-input#check">
+  </div>
+  <button id="send">Envoyer</button>
+</form>
+<pre id="out">en cours</pre>
+<script type="module">
+import { Application } from "@hotwired/stimulus"
+import Controller from "controllers/photo_input_controller"
+
+const application = Application.start()
+application.register("photo-input", Controller)
+
+const input = document.getElementById("input")
+const form = document.getElementById("form")
+const results = []
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const check = (name, ok, detail = "") => results.push(`${ok ? "OK  " : "FAIL"} ${name} ${detail}`)
+
+async function load(name, type) {
+  const response = await fetch(`/fx/${name}`)
+  return new File([await response.blob()], name, { type })
+}
+
+async function choose(files) {
+  const transfer = new DataTransfer()
+  files.forEach((file) => transfer.items.add(file))
+  input.files = transfer.files
+  input.dispatchEvent(new Event("input", { bubbles: true })) // l'événement par défaut de Stimulus pour un champ
+}
+
+async function settled() {
+  const status = () => document.querySelector("[role=status]")
+  for (let i = 0; i < 300; i++) {
+    await sleep(100)
+    if (i > 2 && !(status()?.textContent)) { await sleep(100); return }
+  }
+  throw new Error("jamais terminé")
+}
+
+async function pixels(file) {
+  const bitmap = await createImageBitmap(file)
+  const canvas = document.createElement("canvas")
+  canvas.width = bitmap.width; canvas.height = bitmap.height
+  const context = canvas.getContext("2d")
+  context.drawImage(bitmap, 0, 0)
+  const at = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data)
+  return { width: bitmap.width, height: bitmap.height, at }
+}
+
+try {
+  if (location.hash === "#debug") {
+    const { reduceImage } = await import("photos/resize")
+    try { const f = await reduceImage(await load("telephone.jpg", "image/jpeg"), { maxSide: 2560, quality: 0.9 }); results.push("direct " + f.size) } catch (e) { results.push("direct erreur " + e.message) }
+  }
+  const phone = await load("telephone.jpg", "image/jpeg")
+  await choose([phone]); await settled()
+  let file = input.files[0]
+  check("téléphone : remplacé par un JPEG réduit", file !== phone && file.type === "image/jpeg" && file.name === "telephone.jpg", `${phone.size} -> ${file.size} octets`)
+  check("téléphone : bien plus léger", file.size < phone.size / 2 && file.size < 5 * 1024 * 1024)
+  let picture = await pixels(file)
+  check("téléphone : orientation appliquée, plus grand côté 2560", picture.width === 1920 && picture.height === 2560, `${picture.width}×${picture.height}`)
+  check("téléphone : haut clair, bas sombre (rotation 90°)", picture.at(900, 100)[0] > 180 && picture.at(900, 2400)[0] < 80, `${picture.at(900, 100)} ${picture.at(900, 2400)}`)
+  check("téléphone : aucun message d'erreur", input.validationMessage === "")
+
+  const p3 = await load("p3.jpg", "image/jpeg")
+  await choose([p3]); await settled()
+  picture = await pixels(input.files[0])
+  const red = picture.at(1000, 800)
+  check("Display P3 : rouge converti en sRGB (pas délavé)", red[0] > 200 && red[1] < 70 && red[2] < 70, `${red}`)
+
+  const small = await load("petite.jpg", "image/jpeg")
+  await choose([small]); await settled()
+  check("petite photo : envoyée telle quelle", input.files[0] === small)
+
+  const broken = await load("illisible.jpg", "image/jpeg")
+  await choose([broken]); await settled()
+  check("fichier illisible : original conservé, le serveur décide", input.files[0] === broken && input.validationMessage === "")
+
+  const png = await load("transparent.png", "image/png")
+  await choose([png]); await settled()
+  file = input.files[0]
+  picture = await pixels(file)
+  check("PNG transparent : JPEG sur fond blanc", file.type === "image/jpeg" && file.name === "transparent.jpg" && picture.at(10, 10)[0] > 245 && picture.at(10, 10)[2] > 245, `${png.size} -> ${file.size}`)
+
+  const huge = new File([new Uint8Array(16 * 1024 * 1024)], "énorme.jpg", { type: "image/jpeg" })
+  await choose([huge]); await settled()
+  check("trop lourd et illisible : taille et limite dans le message", input.validationMessage.includes("« énorme.jpg »") && /16/.test(input.validationMessage) && /15/.test(input.validationMessage), input.validationMessage)
+
+  const six = await Promise.all(Array.from({ length: 6 }, () => load("petite.jpg", "image/jpeg")))
+  await choose(six); await settled()
+  check("6 photos : message", input.validationMessage === "Trop de photos", input.validationMessage)
+  const five = six.slice(0, 5)
+  await choose(five); await settled()
+  check("5 photos : acceptées", input.validationMessage === "" && input.files.length === 5)
+
+  const phones = await Promise.all(Array.from({ length: 5 }, () => load("telephone.jpg", "image/jpeg")))
+  await choose(phones); await settled()
+  const sizes = Array.from(input.files).map((f) => f.size)
+  check("5 photos de téléphone : toutes réduites", sizes.every((size) => size < 2 * 1024 * 1024), sizes.join(","))
+
+  // Envoi demandé pendant la réduction : retenu, puis envoyé avec les photos réduites.
+  const sent = []
+  form.addEventListener("submit", (event) => { event.preventDefault(); sent.push(Array.from(input.files).map((f) => f.size)) })
+  await choose([phone])
+  form.requestSubmit()
+  check("envoi pendant la réduction : retenu", sent.length === 0)
+  await settled(); await sleep(300)
+  check("envoi retenu, puis fait avec la photo réduite", sent.length === 1 && sent[0][0] < phone.size / 2, JSON.stringify(sent))
+} catch (error) {
+  check("exception", false, `${error.message}`)
+}
+document.getElementById("out").textContent = results.join("\n") + "\nFINI"
+</script>
+</body>
+</html>

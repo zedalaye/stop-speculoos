@@ -215,7 +215,7 @@ class Visit < ApplicationRecord
 
     error = (limit_exceeded(kept + files.size) if files.any?) || batch.store
     if error
-      add_photo_error(error)
+      add_photo_error(error, **batch.details)
       return false
     end
 
@@ -255,7 +255,7 @@ class Visit < ApplicationRecord
     :quota if other_photos.count + count > MAX_PHOTOS_PER_USER
   end
 
-  def add_photo_error(key)
-    errors.add(:photos, key, count: key == :quota ? MAX_PHOTOS_PER_USER : MAX_PHOTOS)
+  def add_photo_error(key, **details)
+    errors.add(:photos, key, count: key == :quota ? MAX_PHOTOS_PER_USER : MAX_PHOTOS, **details)
   end
 end
