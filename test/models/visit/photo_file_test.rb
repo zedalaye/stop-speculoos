@@ -103,16 +103,34 @@ class Visit::PhotoFileTest < ActiveSupport::TestCase
     end
   end
 
-  test "limite le nombre de pixels, même pour un petit fichier" do
-    bytes = Vips::Image.black(5001, 5000).write_to_buffer(".png")
-    assert_operator bytes.bytesize, :<, 1.megabyte
-    assert_rejected :too_many_pixels, bytes
+  test "PNG et WebP : 25 mégapixels au plus, décodés en entier" do
+    %w[.png .webp].each do |extension|
+      bytes = Vips::Image.black(5001, 5000).write_to_buffer(extension)
+      assert_operator bytes.bytesize, :<, 1.megabyte
+      error = assert_raises(Visit::PhotoFile::Rejected) { sanitize(bytes) }
+      assert_equal [ :too_many_pixels, { size: 25, limit: 25 } ], [ error.key, error.details ]
+    end
 
     assert_equal 2048, sanitize(Vips::Image.black(5000, 5000).write_to_buffer(".png")).width
   end
 
-  test "limite la taille" do
-    assert_rejected :too_large, image.write_to_buffer(".png") + "\0" * 5.megabytes
+  test "JPEG : 50 mégapixels au plus, même pour un petit fichier" do
+    assert_equal 2048, sanitize(Vips::Image.black(10_000, 5000).write_to_buffer(".jpg")).width
+
+    bytes = Vips::Image.black(10_001, 5000).write_to_buffer(".jpg")
+    assert_operator bytes.bytesize, :<, 1.megabyte
+    error = assert_raises(Visit::PhotoFile::Rejected) { sanitize(bytes) }
+    assert_equal [ :too_many_pixels, { size: 50, limit: 50 } ], [ error.key, error.details ]
+  end
+
+  test "limite la taille à 15 Mo, et dit la taille du fichier" do
+    assert_equal 15.megabytes, Visit::PhotoFile::MAX_BYTES
+    just_enough = image.write_to_buffer(".png")
+    just_enough += "\0" * (15.megabytes - just_enough.bytesize)
+    assert_equal 20, sanitize(just_enough).width, "des octets en trop après l'image ne gênent pas à la limite"
+
+    error = assert_raises(Visit::PhotoFile::Rejected) { sanitize(just_enough + "\0" * 1.megabyte) }
+    assert_equal [ :too_large, { size: "16", limit: 15 } ], [ error.key, error.details ]
   end
 
   test "refuse une image animée" do

@@ -3,7 +3,9 @@
       controller: "photo-input",
       photo_input_max_count_value: Visit::MAX_PHOTOS, photo_input_max_bytes_value: Visit::PhotoFile::MAX_BYTES,
       photo_input_count_message_value: t("visits.photos.too_many", count: Visit::MAX_PHOTOS),
-      photo_input_size_message_value: t("visits.photos.too_large"),
+      photo_input_size_message_value: t("visits.photos.too_large", name: "{name}", size: "{size}", limit: "{limit}"),
+      photo_input_max_side_value: Visit::PhotoFile::BROWSER_SIDE, photo_input_quality_value: Visit::PhotoFile::BROWSER_QUALITY,
+      photo_input_preparing_message_value: t("visits.photos.preparing"),
       photo_input_heic_message_value: t("visits.photos.heic")
     } do %>
   <% if photos.any? %>

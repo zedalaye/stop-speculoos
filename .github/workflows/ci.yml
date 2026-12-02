@@ -140,6 +140,8 @@ jobs:
           bundler-cache: true
       - name: libvips (vérification et variantes des photos)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libvips42t64
+      - name: Tests JavaScript (logique de la réduction des photos, Node de l'image du runner)
+        run: node --test test/javascript/resize_test.mjs
       - name: Schéma
         run: bin/rails db:test:prepare
       - name: Tests (modèles, écrans, e-mails)

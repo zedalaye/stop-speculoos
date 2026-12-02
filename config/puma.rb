@@ -31,9 +31,10 @@ threads threads_count, threads_count
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.
 port ENV.fetch("PORT", 3000)
 
-# Requête refusée (413) au-delà de 30 Mo : cinq photos de 5 Mo (Visit::PhotoFile) et de la
-# marge. Le proxy peut refuser plus tôt, voir DEVELOPMENT.md.
-http_content_length_limit 30 * 1024 * 1024
+# Requête refusée (413) au-delà de 80 Mo : cinq photos de 15 Mo (Visit::PhotoFile) et de la
+# marge. Ce n'est atteint que sans JavaScript : le navigateur réduit les photos avant l'envoi
+# et vérifie leur taille. Le proxy peut refuser plus tôt, voir DEVELOPMENT.md.
+http_content_length_limit 80 * 1024 * 1024
 
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart

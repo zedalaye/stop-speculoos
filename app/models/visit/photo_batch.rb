@@ -5,7 +5,8 @@ class Visit::PhotoBatch
   # Marque les images passées par PhotoFile : Visit n'accepte qu'elles.
   MARK = "sanitized"
 
-  attr_reader :blobs
+  # details : valeurs à afficher dans le message de la première erreur.
+  attr_reader :blobs, :details
 
   def self.sanitized?(blob)
     blob.metadata[MARK] == true
@@ -14,6 +15,7 @@ class Visit::PhotoBatch
   def initialize(files)
     @files = files
     @blobs = []
+    @details = {}
   end
 
   # Réencode puis stocke les fichiers. Renvoie la clé de la première erreur, ou nil.
@@ -22,6 +24,7 @@ class Visit::PhotoBatch
     images.each { |image| upload(image) }
     nil
   rescue Visit::PhotoFile::Rejected => error
+    @details = error.details
     error.key
   rescue StandardError => error # tout ce que le stockage peut lever, selon le service
     Rails.logger.error("[photos] stockage impossible : #{error.class} #{error.message}")

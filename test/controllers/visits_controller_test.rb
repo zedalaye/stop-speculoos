@@ -251,6 +251,35 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     visit.photos.each { |photo| assert_equal "image/webp", photo.content_type }
   end
 
+  test "formulaire : réduction dans le navigateur en plus, mais envoi classique sans JavaScript" do
+    sign_in_as users(:alice)
+    get new_restaurant_visit_path(@restaurant)
+
+    assert_select "form[enctype='multipart/form-data'] input[type=file][name='visit[new_photos][]']"
+    assert_select "#photos-help", /15 Mo chacune/
+    assert_select "[data-controller=photo-input][data-photo-input-max-bytes-value='#{15.megabytes}'][data-photo-input-max-side-value='2560']"
+    assert_select "[data-photo-input-size-message-value*='{size}'][data-photo-input-size-message-value*='{limit}']"
+  end
+
+  test "création sans JavaScript : une photo de 8 Mo passe, une de 16 Mo est refusée avec sa taille" do
+    require_vips
+    sign_in_as users(:alice)
+    noise = Vips::Image.gaussnoise(2400, 1800, seed: 3).cast(:uchar)
+    heavy = noise.bandjoin([ noise.rot180, noise ]).copy(interpretation: :srgb).write_to_buffer(".png")
+    assert_operator heavy.bytesize, :>, 8.megabytes
+
+    assert_difference "Visit.count" do
+      post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(heavy) ]) }
+    end
+
+    too_heavy = heavy + "\0" * (16.megabytes - heavy.bytesize)
+    assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
+      post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(too_heavy) ]) }
+    end
+    assert_response :unprocessable_entity
+    assert_select "[role=alert] li", /faire 15 Mo au plus chacune : l'une d'elles en fait 16\. Choisis-en une plus légère/
+  end
+
   test "création : 5 photos au plus, rien n'est enregistré au-delà" do
     require_vips
     sign_in_as users(:alice)

@@ -7,6 +7,6 @@ class RequestSizeTest < ActiveSupport::TestCase
     configuration.clamp
     limit = configuration.options[:http_content_length_limit]
     assert_operator limit, :>=, Visit::MAX_PHOTOS * Visit::PhotoFile::MAX_BYTES + 1.megabyte
-    assert_operator limit, :<=, 32.megabytes
+    assert_operator limit, :<=, 96.megabytes
   end
 end
