@@ -1,0 +1,21 @@
+<% content_for :title, t("legal.notice.title") %>
+<% content_for :theme, "kermesse" %>
+<div class="max-w-2xl mx-auto">
+  <article class="box space-y-5 text-lg">
+    <h1 class="title text-center text-4xl text-balance sm:text-5xl"><%= t("legal.notice.title") %></h1>
+
+    <% %w[publisher host storage].each do |part| %>
+      <section id="<%= part %>" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+        <h2 class="title text-2xl"><%= t("legal.notice.#{part}.title") %></h2>
+        <p><%= t("legal.notice.#{part}.text") %></p>
+      </section>
+    <% end %>
+
+    <section id="legal-contact" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+      <h2 class="title text-2xl"><%= t("legal.notice.contact.title") %></h2>
+      <p><%= contact_link %></p>
+    </section>
+
+    <p id="rights-owners" class="border-t-2 border-dashed border-ink/30 pt-5"><%= t("legal.notice.ownership") %></p>
+  </article>
+</div>

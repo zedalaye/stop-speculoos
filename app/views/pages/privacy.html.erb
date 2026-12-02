@@ -1,0 +1,88 @@
+<% content_for :title, t("legal.privacy.title") %>
+<% content_for :theme, "kermesse" %>
+<%# Les durées viennent du code, ou de PagesHelper::HOSTING_RETENTION, jamais des traductions. %>
+<% rows = {
+     account: { pending: legal_duration(User::ACTIVATION_DELAY) },
+     content: {},
+     reactions: {},
+     restaurants: {},
+     photo_reports: {},
+     sessions: { idle: legal_duration(UserSession::IDLE_LIMIT), age: legal_duration(UserSession::AGE_LIMIT) },
+     logs: { duration: legal_duration(PagesHelper::HOSTING_RETENTION[:server_logs]) },
+     rate_limits: { duration: legal_duration(PagesHelper::RATE_LIMIT_IP_RETENTION) },
+     failed_emails: { duration: legal_duration(PurgeFailedJobsJob::RETENTION) },
+     moderation: { duration: legal_duration(ModerationAction::RETENTION) }
+   } %>
+<div class="max-w-3xl mx-auto">
+  <article class="box space-y-5 text-lg">
+    <h1 class="title text-center text-4xl text-balance sm:text-5xl"><%= t("legal.privacy.title") %></h1>
+
+    <section id="summary" class="rounded-xl border-2 border-ink bg-candy-soft p-3">
+      <h2 class="title text-2xl"><%= t("legal.privacy.summary.title") %></h2>
+      <p class="font-bold"><%= t("legal.privacy.summary.text") %></p>
+    </section>
+
+    <section id="controller" class="space-y-2">
+      <h2 class="title text-2xl"><%= t("legal.privacy.controller.title") %></h2>
+      <p><%= t("legal.privacy.controller.text_html", name: t("legal.privacy.controller_name"), email: contact_link) %></p>
+    </section>
+
+    <%# Sur petit écran, une fiche par ligne : les rôles gardent le tableau pour les lecteurs d'écran. %>
+    <table class="data-table text-base" role="table" aria-label="<%= t("legal.privacy.table.label") %>">
+      <thead role="rowgroup">
+        <tr role="row">
+          <% %w[what why basis duration].each do |column| %>
+            <th scope="col" role="columnheader"><%= t("legal.privacy.table.columns.#{column}") %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <% rows.each do |row, durations| %>
+          <tr role="row" data-row="<%= row %>">
+            <th scope="row" role="rowheader"><%= t("legal.privacy.table.rows.#{row}.what") %></th>
+            <% %w[why basis duration].each do |column| %>
+              <td role="cell" data-column="<%= column %>">
+                <span class="data-label" aria-hidden="true"><%= t("legal.privacy.table.columns.#{column}") %></span>
+                <span class="data-value"><%= t("legal.privacy.table.rows.#{row}.#{column}", **durations) %></span>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+
+    <p id="required"><%= t("legal.privacy.required") %></p>
+
+    <% %w[recipients transfers].each do |part| %>
+      <section id="<%= part %>" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+        <h2 class="title text-2xl"><%= t("legal.privacy.#{part}.title") %></h2>
+        <p><%= t("legal.privacy.#{part}.text") %></p>
+        <% if part == "recipients" %>
+          <p id="contact-recipients"><%= t("legal.privacy.recipients.contact_html", email: contact_link, duration: legal_duration(PagesHelper::CONTACT_RETENTION)) %></p>
+        <% end %>
+      </section>
+    <% end %>
+
+    <section id="age" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+      <h2 class="title text-2xl"><%= t("legal.privacy.age.title") %></h2>
+      <p><%= t("legal.privacy.age.text", count: User::MINIMUM_AGE) %></p>
+    </section>
+
+    <section id="backups" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+      <h2 class="title text-2xl"><%= t("legal.privacy.backups.title") %></h2>
+      <p><%= t("legal.privacy.backups.text", duration: legal_duration(PagesHelper::HOSTING_RETENTION[:database_backups])) %></p>
+    </section>
+
+    <section id="cookie" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+      <h2 class="title text-2xl"><%= t("legal.privacy.cookie.title") %></h2>
+      <p><%= t("legal.privacy.cookie.text") %></p>
+    </section>
+
+    <section id="your-rights" class="space-y-2 border-t-2 border-dashed border-ink/30 pt-5">
+      <h2 class="title text-2xl"><%= t("legal.privacy.rights.title") %></h2>
+      <p><%= t("legal.privacy.rights.text") %></p>
+      <p><%= t("legal.privacy.rights.write_html", email: contact_link) %></p>
+      <p><%= t("legal.privacy.rights.authority_html", site: link_to("cnil.fr", "https://www.cnil.fr", class: "link")) %></p>
+    </section>
+  </article>
+</div>

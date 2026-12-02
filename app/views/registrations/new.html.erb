@@ -15,6 +15,16 @@
         </div>
       </div>
 
+      <div class="space-y-2">
+        <div class="flex items-start gap-2">
+          <%= check_box_tag "user[age_confirmed]", "1", @age_confirmed, id: "user_age_confirmed", required: true, class: "mt-0.5 h-4 w-4 shrink-0 accent-indigo-600 cursor-pointer" %>
+          <%= label_tag "user_age_confirmed", t("auth.age_confirmation", count: User::MINIMUM_AGE), class: "text-sm text-gray-700 cursor-pointer" %>
+        </div>
+        <p class="text-sm">
+          <%= link_to t("legal.privacy.title"), privacy_path, class: "font-medium text-indigo-600 underline hover:text-indigo-500" %>
+        </p>
+      </div>
+
       <div>
         <%= f.submit t('auth.sign_up'), class: "group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer" %>
       </div>

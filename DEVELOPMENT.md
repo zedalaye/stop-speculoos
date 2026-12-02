@@ -63,6 +63,11 @@
 3. User clique sur le lien → formulaire pour choisir son pseudo, son mot de passe et son équipe
 4. Soumission → compte activé (`activated_at` set) + connexion auto
 
+**Âge :** le formulaire d'inscription a une case obligatoire « J'ai 15 ans ou plus »
+(`User::MINIMUM_AGE`), vérifiée par `RegistrationsController`. Rien n'est enregistré, ni date
+de naissance ni la case. Sans elle, ni e-mail ni plafond d'e-mails entamé ; la réponse ne
+dépend toujours pas de l'adresse. Les limites de débit comptent la requête comme les autres.
+
 **Équipe :** obligatoire à l'activation, puis modifiable sur « Mon compte » une fois par 30 jours
 (`User#choose_team`, `TEAM_CHANGE_DELAY`), le premier choix comptant. Un compte sans équipe
 la choisit avant sa prochaine visite.
@@ -325,6 +330,9 @@ purgées chaque jour (`Reaction.orphaned`).
 - `POST /visits/:visit_id/photos/:id/report` → PhotoReports#create
 - `/admin/photos` : photos signalées, `PATCH …/keep`, `DELETE` pour retirer
 - `GET /regles` → Pages#rules ; `/manifesto`, l'ancienne adresse, y redirige (301)
+- `GET /mentions-legales` → Pages#legal_notice ; `GET /donnees-personnelles` → Pages#privacy
+- Les pages de `PagesController` s'ouvrent aussi avec un ancien navigateur ; les autres le
+  refusent (`allow_browser`, 406)
 
 ## Configuration Requise
 
@@ -378,6 +386,13 @@ Configuration dans `config/environments/production.rb` et
 4. Attendre que Resend affiche le domaine « Verified ».
 5. Créer une clé API « Sending access » limitée à ce domaine et la mettre dans
    `RESEND_API_KEY` sur Hatchbox, jamais dans le dépôt.
+
+### Journaux et jobs
+- Les saisies des formulaires sont filtrées des journaux
+  (`config/initializers/filter_parameter_logging.rb`) ; les identifiants restent. Tout nouveau
+  champ s'ajoute au filtre et à `test/integration/form_logs_test.rb`.
+- Jobs terminés effacés par une tâche de `config/recurring.yml` ; jobs en échec par
+  `PurgeFailedJobsJob`, après `PurgeFailedJobsJob::RETENTION`. Pour en relancer un, le faire avant.
 
 ### Base de données PostgreSQL
 Connexion Docker configurée dans `config/database.yml`:
@@ -492,6 +507,22 @@ port: 5432
 - Rails 8 fournit `generate_token_for` qui simplifie énormément
 - Plus léger et adapté aux besoins précis du projet
 - Workflow d'activation custom (email → définir password)
+
+### Mentions légales et données personnelles
+- Textes dans `legal.*`, validés : ne pas en ajouter ni les reformuler sans accord. Le pied de
+  page (`shared/_footer`, dans la mise en page, donc pas dans les e-mails) mène aux deux pages et
+  à `ApplicationHelper::CONTACT_EMAIL`, seule source de l'adresse.
+- Le responsable est désigné par un pseudonyme, la clé `legal.privacy.controller_name` (même
+  valeur dans les deux langues). Le nom de l'auteur du projet n'apparaît nulle part sur le site ;
+  un test le lit dans `LICENSE` et le vérifie.
+- Aucun chiffre dans `legal.privacy` : âge et durées sont lus dans `User`, `UserSession` et
+  `ModerationAction`. Les durées réglées hors de l'application (journaux du serveur, sauvegardes
+  de la base) sont dans `PagesHelper::HOSTING_RETENTION` : les changer là si le réglage change.
+  La durée des messages reçus à l'adresse de contact est `PagesHelper::CONTACT_RETENTION`.
+  À côté, `RATE_LIMIT_IP_RETENTION` reprend le `max_age` par défaut de Solid Cache, qui garde les
+  adresses IP des limites d'essais (`config/cache.yml` ne le fixe pas).
+- Le reste de ces pages décrit le code et l'hébergement. À relire quand on ajoute une donnée, un
+  cookie, un prestataire ou un appel à un service extérieur depuis le navigateur.
 
 ### Affichage « kermesse »
 - Couleurs, polices et composants (`.box`, `.btn`, `.adv`, `.choice`…) dans

@@ -46,7 +46,7 @@ class SuspendedAccountsTest < ActionDispatch::IntegrationTest
     %i[alice carole].each do |name|
       users(name).suspend!
       assert_no_changes -> { users(name).reload.attributes } do
-        assert_no_emails { perform_enqueued_jobs { post sign_up_path, params: { user: { email: users(name).email } } } }
+        assert_no_emails { perform_enqueued_jobs { post sign_up_path, params: { user: { email: users(name).email, age_confirmed: "1" } } } }
       end
       assert_redirected_to root_path
       assert_equal I18n.t("auth.sign_up_email_sent"), flash[:notice]

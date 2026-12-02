@@ -14,15 +14,19 @@ class RegistrationsController < ApplicationController
   # SignUpJob. La réponse est donc la même dans tous les cas.
   def create
     email = text_param(registration_params[:email])
+    # La case de l'âge est vérifiée, jamais enregistrée.
+    @age_confirmed = registration_params[:age_confirmed] == "1"
+    well_formed = User.well_formed_email?(email)
 
-    if User.well_formed_email?(email)
+    if well_formed && @age_confirmed
       return too_many_requests("errors.too_many_sign_ups") unless EmailBudget.sign_up.spend
 
       SignUpJob.request(email)
       redirect_to root_path, notice: I18n.t("auth.sign_up_email_sent")
     else
       @user = User.new(email: email)
-      @user.errors.add(:email, :invalid)
+      @user.errors.add(:email, :invalid) unless well_formed
+      @user.errors.add(:base, :age_not_confirmed, count: User::MINIMUM_AGE) unless @age_confirmed
       render :new, status: :unprocessable_entity
     end
   end
@@ -30,6 +34,6 @@ class RegistrationsController < ApplicationController
   private
 
   def registration_params
-    params.expect(user: [ :email ])
+    params.expect(user: [ :email, :age_confirmed ])
   end
 end

@@ -1,0 +1,9 @@
+<footer class="site-footer border-t-[3px] border-ink bg-white text-ink font-fete">
+  <nav class="container mx-auto px-4 py-3" aria-label="<%= t("footer.label") %>">
+    <ul class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+      <li><%= nav_link t("legal.notice.title"), legal_notice_path %></li>
+      <li><%= nav_link t("legal.privacy.title"), privacy_path %></li>
+      <li><%= mail_to ApplicationHelper::CONTACT_EMAIL, t("footer.contact"), class: "nav-link" %></li>
+    </ul>
+  </nav>
+</footer>

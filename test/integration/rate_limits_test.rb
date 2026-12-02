@@ -338,7 +338,7 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
   end
 
   def sign_up(email)
-    post sign_up_path, params: { user: { email: email } }, headers: from(@ip)
+    post sign_up_path, params: { user: { email: email, age_confirmed: "1" } }, headers: from(@ip)
   end
 
   def sign_up_from_network(number, email)

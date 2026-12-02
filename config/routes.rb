@@ -61,6 +61,8 @@ Rails.application.routes.draw do
 
   # Static pages
   get "regles", to: "pages#rules", as: :rules
+  get "mentions-legales", to: "pages#legal_notice", as: :legal_notice
+  get "donnees-personnelles", to: "pages#privacy", as: :privacy
   # Ancienne adresse de la page : redirection définitive (301).
   get "manifesto", to: redirect("/regles")
 
