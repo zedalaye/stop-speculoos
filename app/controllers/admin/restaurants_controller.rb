@@ -16,5 +16,10 @@ module Admin
     def included_associations
       [ :user ]
     end
+
+    # Décidé depuis la file des visites, avec la visite qui l'a proposé : on y revient.
+    def queue_path
+      params[:from] == "visits" ? admin_visits_path : super
+    end
   end
 end

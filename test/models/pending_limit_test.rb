@@ -12,17 +12,21 @@ class PendingLimitTest < ActiveSupport::TestCase
   end
 
   test "visites et restaurants en attente comptent ensemble, une décision libère une place" do
-    fill_queue(MAX - 2)
-    assert restaurant.submit
+    require_vips
+    fill_queue(MAX - 3) # avec le restaurant d'Alice en attente
+    assert restaurant.submit(new_photos: [ upload ]) # le restaurant et sa visite
     refused = restaurant
-    assert_not refused.submit
+    assert_not refused.submit(new_photos: [ upload ])
     assert_equal [ FULL ], refused.errors.full_messages
     assert_equal MAX, @alice.pending_submissions_count
 
     @alice.visits.pending_moderation.first.reject!
-    assert refused.submit
-    assert_not restaurant.submit
-    assert restaurant(users(:bob)).submit
+    assert_not refused.submit(new_photos: [ upload ]), "deux places, il n'en reste qu'une"
+    assert Visit.new(user: @alice, restaurant: restaurants(:nouveau), **rated).submit(new_photos: [ upload ])
+    2.times { @alice.visits.pending_moderation.first.reject! }
+    assert refused.submit(new_photos: [ upload ])
+    assert_not restaurant.submit(new_photos: [ upload ])
+    assert restaurant(users(:bob)).submit(new_photos: [ upload ])
   end
 
   test "une nouvelle visite est refusée au-delà, sans traiter ses photos" do
@@ -60,7 +64,7 @@ class PendingLimitTest < ActiveSupport::TestCase
 
   test "un compte déjà au-dessus du plafond garde ses contenus" do
     fill_queue(MAX + 3)
-    assert_not restaurant.submit
+    assert_not restaurant.submit(new_photos: [ upload("octets") ])
     assert_equal MAX + 4, @alice.reload.pending_submissions_count
   end
 
@@ -102,8 +106,9 @@ class PendingLimitTest < ActiveSupport::TestCase
 
   private
 
+  # Une visite et son restaurant nouveau : deux places.
   def restaurant(user = @alice)
-    user.restaurants.new(name: "Encore un", address: "6 rue des Arts, 31000 Toulouse", latitude: 43.6, longitude: 1.4)
+    visit_with_new_restaurant(User.find(user.id))
   end
 
   def fill_queue(count)

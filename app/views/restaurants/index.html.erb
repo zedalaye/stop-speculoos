@@ -5,7 +5,9 @@
   <div id="home-intro" class="box space-y-3">
     <h1 class="title text-4xl sm:text-5xl"><%= t("app.name") %></h1>
     <p id="tagline" class="text-lg font-extrabold text-balance sm:text-2xl"><%= t("app.tagline") %></p>
-    <% unless user_signed_in? %>
+    <% if user_signed_in? %>
+      <p class="pt-1"><%= add_visit_link class: "btn", id: "home-add-visit" %></p>
+    <% else %>
       <p id="presentation" class="max-w-3xl sm:text-lg"><%= t("home.presentation") %></p>
       <div class="flex flex-wrap gap-3 pt-1">
         <%= link_to t("home.pick_team"), sign_up_path, class: "btn" %>
@@ -46,12 +48,7 @@
   </section>
 
   <section class="box">
-    <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
-      <h2 class="title text-2xl"><%= t("restaurants.title") %></h2>
-      <% if user_signed_in? %>
-        <%= link_to t("restaurants.add"), new_restaurant_path, data: { turbo: false }, class: "btn" %>
-      <% end %>
-    </div>
+    <h2 class="title text-2xl mb-5"><%= t("restaurants.title") %></h2>
 
     <% if @restaurants.any? %>
       <div id="restaurants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -64,11 +61,7 @@
         <svg class="mx-auto h-24 w-auto" viewBox="-4 0 116 136" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: "stop" %></svg>
         <h3 class="title text-xl"><%= t("restaurants.empty.title") %></h3>
         <p><%= t("restaurants.empty.message") %></p>
-        <% if user_signed_in? %>
-          <%= link_to t("restaurants.add"), new_restaurant_path, data: { turbo: false }, class: "btn" %>
-        <% else %>
-          <%= link_to t("auth.sign_up"), sign_up_path, class: "btn" %>
-        <% end %>
+        <%= add_visit_link class: "btn" %>
       </div>
     <% end %>
   </section>

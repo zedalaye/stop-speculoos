@@ -1,5 +1,6 @@
-# Complétion d'adresse de Google : ses sources, sur les seules pages qui affichent le
-# formulaire d'un restaurant. Son script n'y est chargé qu'après un clic
+# Complétion d'adresse de Google : ses sources, sur la seule page qui affiche le formulaire
+# d'un restaurant nouveau, celle d'une visite sans restaurant choisi
+# (VisitsController#new et create). Son script n'y est chargé qu'après un clic
 # (places_autocomplete_controller.js) : la page ne contient que son adresse. Ces pages se chargent et se quittent toujours
 # entièrement, sinon Turbo garderait la CSP et les scripts de la page d'avant.
 module GooglePlaces

@@ -15,17 +15,22 @@ class PendingLimitRaceTest < ActiveSupport::TestCase
     assert_empty ActiveStorage::Blob.all
   end
 
-  test "restaurants, visites modifiées : le plafond tient si tout arrive ensemble" do
+  test "restaurants avec leur visite, visites modifiées : le plafond tient si tout arrive ensemble" do
+    require_vips
     visits = @alice.visits.moderated.first(2).each { |visit| add_photo_record(visit) }
-    missing = Moderatable::MAX_PENDING - 1 - @alice.pending_submissions_count
+    missing = Moderatable::MAX_PENDING - 2 - @alice.pending_submissions_count
     missing.times { Visit.create!(user: @alice, restaurant: restaurants(:nouveau), **rated) }
 
+    # Deux places libres : un restaurant et sa visite, ou les deux visites modifiées.
+    photos = Array.new(2) { upload }
     results = at_once(
-      *Array.new(2) { -> { slowly(User.find(@alice.id).restaurants.new(name: "Ensemble", address: "7 rue des Arts", latitude: 43.6, longitude: 1.4)).submit } },
+      *photos.map { |photo| -> { slowly(visit_with_new_restaurant(User.find(@alice.id), name: "Ensemble")).submit(new_photos: [ photo ]) } },
       *visits.map { |visit| -> { slowly(Visit.find(visit.id)).revise({ comment: "Ensemble" }) } }
     )
-    assert_equal 1, results.count(true), results.inspect
+    created, revised = results.first(2).count(true), results.last(2).count(true)
+    assert_includes [ [ 1, 0 ], [ 0, 2 ] ], [ created, revised ], results.inspect
     assert_equal Moderatable::MAX_PENDING, @alice.pending_submissions_count
+    assert_equal created, Restaurant.where(name: "Ensemble").count
   end
 
   test "la même photo envoyée dans plusieurs visites à la fois : une seule la garde" do

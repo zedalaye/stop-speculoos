@@ -1,0 +1,7 @@
+<%# Pour les admins : adresse, position, région déduite et auteur d'un restaurant. %>
+<p class="text-gray-700"><%= restaurant.address %></p>
+<p class="text-sm text-gray-600">
+  <%= link_to "#{restaurant.latitude}, #{restaurant.longitude}", openstreetmap_url(restaurant), target: "_blank", rel: "noopener noreferrer", class: "hover:text-indigo-600" %> ·
+  <span class="restaurant-region"><%= t("admin.restaurants.region", region: restaurant.region ? t("regions.#{restaurant.region}") : t("admin.restaurants.unknown_region")) %></span> ·
+  <%= t("admin.restaurants.added_by", username: restaurant.user&.username || t("admin.restaurants.unknown_author"), date: l(restaurant.created_at.to_date, format: :visit)) %>
+</p>

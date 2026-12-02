@@ -47,6 +47,9 @@ class Visit < ApplicationRecord
 
   validate :acceptable_photos
 
+  # Un restaurant nouveau, proposé avec la visite, s'enregistre avec elle ou pas du tout.
+  validate :new_restaurant_valid, if: -> { restaurant&.new_record? }
+
   # Signale aux admins une visite modifiée depuis sa validation, jusqu'à leur décision.
   before_save -> { self.revised_after_approval_at = nil }, if: -> { moderated? || rejected? }
   before_save -> { self.resubmissions = 0 }, if: :moderated?
@@ -117,18 +120,38 @@ class Visit < ApplicationRecord
     reflect_on_attachment(:photos).named_variants
   end
 
-  # Enregistre la visite avec ses photos (fichiers reçus), une au moins.
+  # Enregistre la visite avec ses photos (fichiers reçus), une au moins, et son restaurant
+  # s'il est nouveau : tout ensemble, ou rien. Un lieu de Google déjà dans l'app que le compte
+  # peut choisir remplace le nouveau restaurant (joined_known_restaurant?).
   def submit(new_photos: [])
+    restaurant.user = user if restaurant&.new_record?
     return refuse_without_photo if new_photos.empty?
+
+    adopt_known_place
     return false if invalid?
 
     with_stored(new_photos) do |blobs|
+      adopt_known_place
       refusal = submission_refusal
       next refuse_submission(refusal) if refusal
 
       self.photos = blobs
-      save
+      save_with_restaurant
     end
+  end
+
+  def joined_known_restaurant?
+    @joined_known_restaurant.present?
+  end
+
+  # Restaurant proposé par l'auteur de la visite, en attente : valider la visite le valide aussi.
+  def with_new_restaurant?
+    restaurant.status == :pending && restaurant.user_id.present? && restaurant.user_id == user_id
+  end
+
+  # Avec un restaurant nouveau, la visite prend deux places dans la file.
+  def pending_slots
+    new_record? && restaurant&.new_record? ? 2 : 1
   end
 
   # Modification par l'auteur : tout changement, photos comprises, renvoie la visite en
@@ -171,6 +194,45 @@ class Visit < ApplicationRecord
   end
 
   private
+
+  # Le lieu de Google est déjà dans l'app : la visite va au restaurant connu s'il peut le
+  # choisir. Sinon (refusé, ou en attente d'un autre compte), rien n'en est dit : le nouveau
+  # restaurant est gardé sans l'identifiant, et les admins le verront comme doublon possible.
+  def adopt_known_place
+    return unless restaurant&.new_record? && restaurant.google_place_id
+
+    known = Restaurant.find_by(google_place_id: restaurant.google_place_id)
+    if known&.choosable_by?(user)
+      self.restaurant = known
+      @joined_known_restaurant = true
+    elsif known
+      restaurant.google_place_id = nil
+    end
+  end
+
+  # Dans la transaction du verrou du compte : le restaurant, puis la visite, ou aucun des deux.
+  def save_with_restaurant
+    return save unless restaurant.new_record?
+
+    saved = self.class.transaction(requires_new: true) do
+      (save_new_restaurant && save) or raise ActiveRecord::Rollback
+    end
+    saved || false
+  end
+
+  # Le même lieu, ajouté au même instant par un autre compte : gardé sans l'identifiant.
+  def save_new_restaurant
+    Restaurant.transaction(requires_new: true) { restaurant.save }
+  rescue ActiveRecord::RecordNotUnique
+    restaurant.google_place_id = nil
+    restaurant.save
+  end
+
+  def new_restaurant_valid
+    return if restaurant.valid?
+
+    restaurant.errors.each { |error| errors.add(:base, error.full_message) }
+  end
 
   # Celles de la même personne dans le même restaurant, quel que soit leur état : une plus
   # ancienne validée ensuite ne compte pas. Sans changer updated_at, donc sans gêner leur

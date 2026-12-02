@@ -1,48 +1,65 @@
-<%= form_with model: visit, url: url, class: "space-y-6" do |f| %>
-  <%# L'équipe de la visite, qui ne change plus ensuite ; les anciennes visites n'en ont pas. %>
-  <% team = visit.new_record? ? current_user.team : visit.team %>
-  <% if team %>
-    <p id="visit-team" class="adv adv-<%= team %> text-base"><%= render "shared/icon", name: team %><span><%= t("visits.rating_for", team: t("teams.names.#{team}")) %></span></p>
+<%# Avec restaurant : un restaurant nouveau, cherché chez Google après un clic et enregistré
+    avec la visite. Le reste du formulaire n'apparaît qu'une fois le lieu choisi. %>
+<% restaurant = local_assigns[:restaurant] %>
+<% details_hidden = restaurant.present? && restaurant.address.blank? && visit.errors.none? %>
+<%= form_with model: visit, url: url, class: "space-y-6", data: (restaurant ? {
+      controller: "places-autocomplete", places_autocomplete_script_value: google_places_script, places_autocomplete_lookup_value: restaurant_place_path,
+      places_autocomplete_placeholder_value: t("restaurants.search_placeholder"), places_autocomplete_unavailable_value: t("restaurants.search_unavailable"),
+      places_autocomplete_chosen_value: t("visits.find.chosen")
+    } : {}) do |f| %>
+  <% if restaurant %>
+    <%= render "shared/error_messages", resource: visit %>
+    <%= render "visits/restaurant_search", restaurant: restaurant %>
   <% end %>
+  <%= tag.div class: "space-y-6", id: ("visit-details" if restaurant), hidden: details_hidden, data: { places_autocomplete_target: ("details" if restaurant) } do %>
+    <% if restaurant %>
+      <%= render "visits/restaurant_fields", restaurant: restaurant %>
+    <% end %>
+    <%# L'équipe de la visite, qui ne change plus ensuite ; les anciennes visites n'en ont pas. %>
+    <% team = visit.new_record? ? current_user.team : visit.team %>
+    <% if team %>
+      <p id="visit-team" class="adv adv-<%= team %> text-base"><%= render "shared/icon", name: team %><span><%= t("visits.rating_for", team: t("teams.names.#{team}")) %></span></p>
+    <% end %>
 
-  <%= render "shared/error_messages", resource: visit %>
+    <%= render "shared/error_messages", resource: visit unless restaurant %>
 
-  <%# Sans JavaScript : la question sur l'accompagnement n'apparaît qu'avec « Autre chose ». %>
-  <div class="group space-y-6">
-    <fieldset id="accompaniment" class="min-w-0">
-      <legend class="block font-extrabold mb-2"><%= t("visits.accompaniment") %></legend>
-      <%= visit_radios f, :accompaniment, Visit.accompaniments.keys.to_h { |value| [ value, t("visits.accompaniments.#{value}") ] }, required: true %>
-    </fieldset>
+    <%# Sans JavaScript : la question sur l'accompagnement n'apparaît qu'avec « Autre chose ». %>
+    <div class="group space-y-6">
+      <fieldset id="accompaniment" class="min-w-0">
+        <legend class="block font-extrabold mb-2"><%= t("visits.accompaniment") %></legend>
+        <%= visit_radios f, :accompaniment, Visit.accompaniments.keys.to_h { |value| [ value, t("visits.accompaniments.#{value}") ] }, required: true %>
+      </fieldset>
 
-    <fieldset id="accompaniment-rating" class="hidden min-w-0 group-has-[input[value=other]:checked]:block">
-      <legend class="block font-extrabold mb-2"><%= t("visits.accompaniment_rating") %></legend>
-      <%= visit_radios f, :accompaniment_rating, visit_answers, faces: true %>
-    </fieldset>
-  </div>
+      <fieldset id="accompaniment-rating" class="hidden min-w-0 group-has-[input[value=other]:checked]:block">
+        <legend class="block font-extrabold mb-2"><%= t("visits.accompaniment_rating") %></legend>
+        <%= visit_radios f, :accompaniment_rating, visit_answers, faces: true %>
+      </fieldset>
+    </div>
 
-  <% Scoring::QUESTIONS.each do |question| %>
-    <fieldset id="<%= question %>" class="min-w-0 border-t-2 border-dashed border-ink/30 pt-4">
-      <legend class="float-left w-full mb-2">
-        <span class="title text-lg"><%= t("visits.questions.#{question}.title") %></span><br>
-        <%= t("visits.questions.#{question}.statement") %>
-      </legend>
-      <div class="clear-both"><%= visit_radios f, question, visit_answers.merge("" => t("visits.dont_know")), faces: true %></div>
-    </fieldset>
+    <% Scoring::QUESTIONS.each do |question| %>
+      <fieldset id="<%= question %>" class="min-w-0 border-t-2 border-dashed border-ink/30 pt-4">
+        <legend class="float-left w-full mb-2">
+          <span class="title text-lg"><%= t("visits.questions.#{question}.title") %></span><br>
+          <%= t("visits.questions.#{question}.statement") %>
+        </legend>
+        <div class="clear-both"><%= visit_radios f, question, visit_answers.merge("" => t("visits.dont_know")), faces: true %></div>
+      </fieldset>
+    <% end %>
+
+    <p class="text-sm font-bold"><%= t("visits.questions_notice") %></p>
+
+    <div>
+      <%= f.label :comment, t("visits.comment"), class: "block font-extrabold mb-1" %>
+      <%= f.text_area :comment, rows: 5, maxlength: 1000, placeholder: t("visits.comment_placeholder"), class: "field" %>
+    </div>
+
+    <%= render "visits/photo_fields", f: f, visit: visit %>
+
+    <p class="text-sm"><%= t("visits.moderation_notice") %></p>
+
+    <div class="flex flex-wrap items-center gap-4">
+      <%= f.submit t("visits.submit"), class: "btn" %>
+      <%= link_to t("common.cancel"), cancel_path, class: "link" %>
+    </div>
   <% end %>
-
-  <p class="text-sm font-bold"><%= t("visits.questions_notice") %></p>
-
-  <div>
-    <%= f.label :comment, t("visits.comment"), class: "block font-extrabold mb-1" %>
-    <%= f.text_area :comment, rows: 5, maxlength: 1000, placeholder: t("visits.comment_placeholder"), class: "field" %>
-  </div>
-
-  <%= render "visits/photo_fields", f: f, visit: visit %>
-
-  <p class="text-sm"><%= t("visits.moderation_notice") %></p>
-
-  <div class="flex flex-wrap items-center gap-4">
-    <%= f.submit t("visits.submit"), class: "btn" %>
-    <%= link_to t("common.cancel"), cancel_path, class: "link" %>
-  </div>
 <% end %>

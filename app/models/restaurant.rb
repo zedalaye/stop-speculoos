@@ -10,8 +10,68 @@ class Restaurant < ApplicationRecord
   validates :latitude, presence: true, numericality: { in: -90..90 }
   validates :longitude, presence: true, numericality: { in: -180..180 }
 
+  # Identifiant du lieu chez Google, quand le restaurant vient de ses suggestions. Unique
+  # (index partiel) : un lieu déjà dans l'app ne s'ajoute pas une seconde fois.
+  normalizes :google_place_id, with: ->(id) { id.strip.presence }
+  validates :google_place_id, format: { with: /\A[A-Za-z0-9_-]+\z/ }, length: { maximum: 255 }, allow_nil: true
+
+  # Déduite de l'adresse à chaque enregistrement, jamais saisie. Vide : pas de code postal
+  # français. Affichée aux seuls admins pour l'instant.
+  validates :region, inclusion: { in: Region::ALL }, allow_nil: true
+  before_save -> { self.region = Region.from_address(address) }
+
   # On n'ajoute pas de visite à un restaurant refusé.
   scope :open_to_visits, -> { where(rejected_at: nil) }
+
+  # Ceux auxquels un compte peut ajouter une visite en les cherchant : publiés, ou en attente
+  # et ajoutés par lui. Jamais un restaurant refusé ni celui d'un autre en attente, admin ou non.
+  scope :choosable_by, ->(user) { user ? moderated.or(pending_moderation.where(user: user)) : moderated }
+
+  SEARCH_PAGE_SIZE = 10
+  SEARCH_MAX_PAGES = 20
+  SEARCH_MAX_WORDS = 6
+  SEARCH_MAX_LENGTH = 100
+
+  # Lettres accentuées de l'alphabet latin, en majuscules aussi : lower() ne les change pas
+  # avec une base en locale C. Apostrophes et tirets séparent les mots.
+  ACCENTED = "àáâãäåāçćčèéêëēėęìíîïīñńòóôõöøōśšùúûüūýÿžźżÀÁÂÃÄÅĀÇĆČÈÉÊËĒĖĘÌÍÎÏĪÑŃÒÓÔÕÖØŌŚŠÙÚÛÜŪÝŸŽŹŻ'’-".freeze
+  UNACCENTED = "aaaaaaaccceeeeeeeiiiiinnooooooossuuuuuyyzzzaaaaaaaccceeeeeeeiiiiinnooooooossuuuuuyyzzz   ".freeze
+
+  # Cherche dans le nom et l'adresse (donc la ville), sans accents ni casse : chaque mot doit y
+  # être. Une page de résultats, et s'il y en a une suivante. Une requête, sans extension de
+  # PostgreSQL : le texte est comparé tel quel, ce qui suffit pour quelques milliers de lignes.
+  # Seuls les lettres et les chiffres sont cherchés : ni % ni _ n'arrivent dans LIKE.
+  def self.search(query, user:, page: 1)
+    words = query.to_s.first(SEARCH_MAX_LENGTH).split(/[^\p{L}\p{N}]+/).select { |word| word.length >= 2 }.first(SEARCH_MAX_WORDS)
+    return [ [], false ] if words.empty?
+
+    page = page.to_i.clamp(1, SEARCH_MAX_PAGES)
+    text = searchable(Arel::Nodes::InfixOperation.new("||", Arel::Nodes::InfixOperation.new("||", arel_table[:name], quoted(" ")), arel_table[:address]))
+    found = words.reduce(choosable_by(user)) do |scope, word|
+      pattern = Arel::Nodes::NamedFunction.new("concat", [ quoted("%"), searchable(quoted(word)), quoted("%") ])
+      scope.where(Arel::Nodes::Matches.new(text, pattern, nil, true))
+    end
+    results = found.order(Arel::Nodes::NamedFunction.new("lower", [ arel_table[:name] ]), :id)
+      .offset((page - 1) * SEARCH_PAGE_SIZE).limit(SEARCH_PAGE_SIZE + 1).to_a
+    [ results.first(SEARCH_PAGE_SIZE), results.size > SEARCH_PAGE_SIZE ]
+  end
+
+  # Le texte (nœud Arel) sans accents ni casse.
+  def self.searchable(node)
+    ligatures = { "œ" => "oe", "Œ" => "oe", "æ" => "ae", "Æ" => "ae" }.reduce(node) do |text, (from, to)|
+      Arel::Nodes::NamedFunction.new("replace", [ text, quoted(from), quoted(to) ])
+    end
+    Arel::Nodes::NamedFunction.new("lower", [ Arel::Nodes::NamedFunction.new("translate", [ ligatures, quoted(ACCENTED), quoted(UNACCENTED) ]) ])
+  end
+
+  def self.quoted(text)
+    Arel::Nodes.build_quoted(text)
+  end
+  private_class_method :searchable, :quoted
+
+  def choosable_by?(user)
+    published? || (status == :pending && user_id.present? && user_id == user&.id)
+  end
 
   # Deux restaurants au même nom, à moins de cette distance, sont peut-être un doublon.
   DUPLICATE_DISTANCE = 150 # mètres
@@ -42,13 +102,5 @@ class Restaurant < ApplicationRecord
     lat, other_lat = radians.(latitude), radians.(other.latitude)
     chord = Math.sin((other_lat - lat) / 2)**2 + Math.cos(lat) * Math.cos(other_lat) * Math.sin(radians.(other.longitude - longitude) / 2)**2
     2 * EARTH_RADIUS * Math.asin(Math.sqrt(chord.clamp(0, 1)))
-  end
-
-  # Enregistre un restaurant proposé par un compte.
-  def submit
-    user.with_lock do
-      refusal = submission_refusal
-      refusal ? refuse_submission(refusal) : save
-    end
   end
 end

@@ -8,11 +8,7 @@
     <% @records.each do |restaurant| %>
       <article id="<%= dom_id(restaurant) %>" class="border border-gray-200 rounded-lg p-6 space-y-3">
         <h2 class="text-lg font-semibold text-gray-900"><%= link_to restaurant.name, restaurant, class: "hover:text-indigo-600" %></h2>
-        <p class="text-gray-700"><%= restaurant.address %></p>
-        <p class="text-sm text-gray-500">
-          <%= link_to "#{restaurant.latitude}, #{restaurant.longitude}", openstreetmap_url(restaurant), target: "_blank", rel: "noopener noreferrer", class: "hover:text-indigo-600" %> ·
-          <%= t("admin.restaurants.added_by", username: restaurant.user&.username || t("admin.restaurants.unknown_author"), date: l(restaurant.created_at.to_date, format: :visit)) %>
-        </p>
+        <%= render "admin/restaurants/details", restaurant: restaurant %>
         <%= render "admin/restaurants/possible_duplicates", restaurant: restaurant, others: @possible_duplicates.fetch(restaurant.id) %>
         <%= render "admin/shared/actions", record: restaurant %>
       </article>

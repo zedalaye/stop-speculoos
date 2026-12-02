@@ -12,13 +12,22 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#restaurant_#{restaurants(:petit_cafe).id}", text: /Le Petit Café/
   end
 
-  test "un visiteur ne voit pas le bouton d'ajout, une personne connectée le voit" do
+  test "« Ajouter une visite » : vers l'inscription sans compte, vers la visite sinon ; plus d'ajout de restaurant seul" do
     get root_path
-    assert_select "a[href=?]", new_restaurant_path, count: 0
+    assert_select "nav a.btn[href=?]", sign_up_path, "Ajouter une visite"
+    assert_select "a[href=?]", new_visit_path, count: 0
+    assert_select "a", text: /Ajouter un restaurant/, count: 0
 
     sign_in_as users(:alice)
+    [ root_path, rules_path, restaurant_path(restaurants(:bistrot)), visits_path ].each do |path|
+      get path
+      assert_select "nav a.btn[href=?][data-turbo=false]", new_visit_path, "Ajouter une visite"
+      assert_select "a", text: /Ajouter un restaurant/, count: 0
+    end
     get root_path
-    assert_select "a[href=?]", new_restaurant_path
+    assert_select "#home-intro a#home-add-visit[href=?]", new_visit_path, "Ajouter une visite"
+    get root_path, headers: { "Accept-Language" => "en" }
+    assert_select "nav a.btn[href=?]", new_visit_path, "Add a visit"
   end
 
   test "sans restaurant, la page affiche un état vide" do
@@ -44,42 +53,18 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_in_delta 4.834, petit_cafe["longitude"].to_f, 0.0001
   end
 
-  test "le formulaire d'ajout est réservé aux personnes connectées" do
-    get new_restaurant_path
-    assert_redirected_to sign_in_path
+  test "l'ancienne adresse d'ajout mène à la nouvelle visite ; un restaurant ne s'ajoute plus seul" do
+    get "/restaurants/new"
+    assert_response :moved_permanently
+    assert_redirected_to new_visit_path
 
+    sign_in_as users(:alice)
+    get "/restaurants/new"
+    assert_redirected_to new_visit_path
     assert_no_difference -> { Restaurant.count } do
-      post restaurants_path, params: { restaurant: { name: "Intrus", address: "Ailleurs", latitude: 1, longitude: 1 } }
+      post "/restaurants", params: { restaurant: restaurant_params }
     end
-    assert_redirected_to sign_in_path
-  end
-
-  test "le formulaire d'ajout a sa page" do
-    sign_in_as users(:alice)
-    get new_restaurant_path
-    assert_response :success
-    assert_select "main form[action=?]", restaurants_path
-    assert_select "input[type=hidden][name='restaurant[latitude]']"
-    assert_select "input[type=hidden][name='restaurant[longitude]']"
-  end
-
-  test "ajout d'un restaurant (HTML) : créé en attente de modération" do
-    sign_in_as users(:alice)
-    assert_difference -> { Restaurant.count } do
-      post restaurants_path, params: { restaurant: restaurant_params }
-    end
-    assert_redirected_to restaurants_path
-    restaurant = Restaurant.order(:created_at).last
-    assert_equal :pending, restaurant.status
-    assert_equal users(:alice), restaurant.user
-  end
-
-  test "ni l'état ni l'auteur ne se choisissent dans le formulaire" do
-    sign_in_as users(:alice)
-    post restaurants_path, params: { restaurant: restaurant_params.merge(moderated: true, user_id: users(:bob).id, rejected_at: Time.current) }
-    restaurant = Restaurant.order(:created_at).last
-    assert_equal :pending, restaurant.status
-    assert_equal users(:alice), restaurant.user
+    assert_response :not_found
   end
 
   test "un restaurant en attente ou refusé est masqué au public : liste, carte, fiche, visites" do
@@ -166,15 +151,6 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     get restaurant_path(restaurant)
     assert_select "form[action=?]", approve_admin_restaurant_path(restaurant)
     assert_select "form[action=?]", reject_admin_restaurant_path(restaurant)
-  end
-
-  test "ajout invalide : formulaire réaffiché avec les erreurs" do
-    sign_in_as users(:alice)
-    assert_no_difference -> { Restaurant.count } do
-      post restaurants_path, params: { restaurant: restaurant_params.merge(name: "", latitude: "") }
-    end
-    assert_response :unprocessable_entity
-    assert_select "main form[action=?]", restaurants_path
   end
 
   test "la fiche affiche les seules visites validées" do
@@ -333,9 +309,9 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   test "accueil connecté : l'accroche et le grand match, sans présentation ni bouton d'inscription" do
     sign_in_as users(:alice)
     get root_path
-    assert_select "#home-intro #tagline + *", count: 0
+    assert_select "#home-intro #tagline + p > a#home-add-visit:only-child[href=?]", new_visit_path
     assert_select "#presentation", count: 0
-    assert_select "#home-intro a", count: 0
+    assert_select "#home-intro a", count: 1
     assert_select "main a[href=?]", sign_up_path, count: 0
     assert_select "#home-intro + #grand-match"
   end
@@ -508,38 +484,6 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_response :not_found
     assert_equal "Bistrot Mixte", restaurants(:bistrot).reload.name
-  end
-
-  test "au-delà de dix contenus en attente, l'ajout est refusé avec un message" do
-    9.times { users(:alice).restaurants.create!(restaurant_params) }
-    sign_in_as users(:alice)
-    { "fr" => /10 visites et restaurants en attente/, "en" => /10 visits and restaurants pending/ }.each do |locale, message|
-      assert_no_difference -> { Restaurant.count } do
-        post restaurants_path, params: { restaurant: restaurant_params }, headers: { "Accept-Language" => locale }
-      end
-      assert_response :unprocessable_entity
-      assert_select "[role=alert] li", message
-      assert_select "input[name='restaurant[name]'][value=?]", restaurant_params[:name]
-    end
-  end
-
-  test "ajout limité à 10 par heure et par personne" do
-    with_rate_limit_store do
-      sign_in_as users(:alice)
-      assert_difference -> { Restaurant.count }, 10 do
-        11.times do
-          post restaurants_path, params: { restaurant: restaurant_params }
-          Restaurant.pending_moderation.each(&:approve!) # sous le plafond d'attente
-        end
-      end
-      assert_response :too_many_requests
-      delete sign_out_path
-
-      sign_in_as users(:bob)
-      assert_difference -> { Restaurant.count } do
-        post restaurants_path, params: { restaurant: restaurant_params }
-      end
-    end
   end
 
   private

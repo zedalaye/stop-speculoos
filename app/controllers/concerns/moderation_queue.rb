@@ -26,18 +26,29 @@ module ModerationQueue
   private
 
   # La décision porte sur le contenu affiché à l'admin : s'il a changé entre-temps,
-  # elle est refusée et le contenu reste à relire.
+  # elle est refusée et le contenu reste à relire. Le bloc peut aussi la refuser, avant
+  # d'écrire quoi que ce soit, en rendant false ; sinon, la clé du message, ou rien.
   def moderate
     record = moderated_model.find(params[:id])
 
-    record.with_lock do
-      if record.review_version == params[:version]
-        yield record
-        ModerationAction.record!(action_name, record, admin: current_user)
-        redirect_to({ action: :index }, status: :see_other, notice: t("admin.#{controller_name}.#{action_name}.done"))
-      else
-        redirect_to({ action: :index }, status: :see_other, alert: t("admin.#{controller_name}.changed"))
-      end
+    done = record.with_lock do
+      next false unless record.review_version == params[:version]
+
+      result = yield record
+      next false if result == false
+
+      ModerationAction.record!(action_name, record, admin: current_user)
+      result.is_a?(String) ? result : "done"
     end
+
+    if done
+      redirect_to queue_path, status: :see_other, notice: t("admin.#{controller_name}.#{action_name}.#{done}")
+    else
+      redirect_to queue_path, status: :see_other, alert: t("admin.#{controller_name}.changed")
+    end
+  end
+
+  def queue_path
+    { action: :index }
   end
 end

@@ -67,7 +67,12 @@ module Moderatable
   def submission_refusal
     return if persisted? && status == :pending # déjà dans la file
 
-    :queue_full if user.pending_submissions_count >= MAX_PENDING
+    :queue_full if user.pending_submissions_count + pending_slots > MAX_PENDING
+  end
+
+  # Places que l'envoi prend dans la file.
+  def pending_slots
+    1
   end
 
   # Identifie le contenu relu par un admin (change à chaque modification).

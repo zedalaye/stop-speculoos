@@ -162,7 +162,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       -> { get sign_in_path(return_to: "https://exemple.test/") },
       -> { post sign_in_path, params: { email: "x", password: "x", return_to: "//exemple.test" } },
       -> { post restaurant_visits_path(restaurants(:bistrot)) },
-      -> { get new_restaurant_path, headers: { "Turbo-Frame" => "modal" } } ].each do |request|
+      -> { get new_visit_path, headers: { "Turbo-Frame" => "modal" } } ].each do |request|
       request.call
       sign_in_as users(:alice)
       assert_redirected_to root_path
