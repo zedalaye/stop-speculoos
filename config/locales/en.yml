@@ -407,6 +407,7 @@ en:
     delete_confirm: "Are you sure? An older visit that was replaced no longer counts."
     too_many: "You have added too many visits in a short time. Please try again later."
     too_many_changes: "You have changed your visits too often in a short time. Try again later."
+    too_many_searches: "You have run too many searches in a short time. Try again in a few minutes."
     photos:
       alt: "Photo %{number} of the visit"
       add: "Photo of your hot drink (required)"
@@ -472,7 +473,7 @@ en:
         done: "Visit approved."
         done_with_restaurant: "Visit and restaurant approved."
       new_restaurant: "New restaurant, submitted with this visit"
-      rejected_restaurant: "Restaurant rejected: this visit will not be published."
+      rejected_restaurant: "Restaurant rejected: this visit cannot be approved."
       reject:
         button: "Reject"
         done: "Visit rejected."
@@ -489,6 +490,8 @@ en:
       added_by: "added by %{username} on %{date}"
       region: "Region: %{region}"
       unknown_region: "unknown"
+      place_id: "Google place ID: %{id}"
+      place_id_link: "see on Google Maps"
       approve_alone: "Approve the restaurant only"
       unknown_author: "unknown author"
       possible_duplicates:
@@ -501,6 +504,7 @@ en:
       reject:
         button: "Reject"
         done: "Restaurant rejected."
+        done_with_visits: "Restaurant rejected, with its pending visits."
     photos:
       title: "Reported photos"
       tab:

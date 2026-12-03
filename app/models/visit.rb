@@ -196,13 +196,14 @@ class Visit < ApplicationRecord
   private
 
   # Le lieu de Google est déjà dans l'app : la visite va au restaurant connu s'il peut le
-  # choisir. Sinon (refusé, ou en attente d'un autre compte), rien n'en est dit : le nouveau
-  # restaurant est gardé sans l'identifiant, et les admins le verront comme doublon possible.
+  # choisir et s'il est à la position reçue (moins de DUPLICATE_DISTANCE). Sinon (en attente
+  # d'un autre compte, ou ailleurs), rien n'en est dit : le nouveau restaurant est gardé sans
+  # l'identifiant, et les admins le verront comme doublon possible.
   def adopt_known_place
     return unless restaurant&.new_record? && restaurant.google_place_id
 
     known = Restaurant.find_by(google_place_id: restaurant.google_place_id)
-    if known&.choosable_by?(user)
+    if known&.choosable_by?(user) && known.near?(restaurant)
       self.restaurant = known
       @joined_known_restaurant = true
     elsif known

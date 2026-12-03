@@ -12,6 +12,8 @@ class VisitsController < ApplicationController
   # Un restaurant ajouté avec la visite compte aussi dans la limite des restaurants.
   rate_limit to: 10, within: 1.hour, only: :create, by: -> { current_user.id }, with: :too_many_restaurants, name: "restaurant", unless: :chosen_restaurant?
   rate_limit to: 20, within: 1.hour, only: :update, by: -> { current_user.id }, with: :too_many_changes, name: "update"
+  # Recherche d'un restaurant dans l'app, comme celle d'un lieu de Google (RestaurantsController#place).
+  rate_limit to: 60, within: 10.minutes, only: :new, by: -> { current_user.id }, with: :too_many_searches, name: "search", if: :searching?
 
   # « Mes visites », quel que soit leur état.
   def index
@@ -65,6 +67,10 @@ class VisitsController < ApplicationController
     params.key?(:restaurant_id)
   end
 
+  def searching?
+    !chosen_restaurant? && text_param(params[:q]).present?
+  end
+
   def set_restaurant
     @restaurant = Restaurant.visible_to(current_user).open_to_visits.find(params[:restaurant_id])
   end
@@ -79,10 +85,10 @@ class VisitsController < ApplicationController
 
   # Le formulaire, avec son restaurant déjà choisi, ou la recherche du restaurant : dans
   # l'app (q, page), puis chez Google après un clic, pour en ajouter un.
-  def render_new(status: :ok)
+  def render_new(status: :ok, search: true)
     return render(:new, status: status) if chosen_restaurant?
 
-    @query = text_param(params[:q]).squish.first(Restaurant::SEARCH_MAX_LENGTH)
+    @query = search ? text_param(params[:q]).squish.first(Restaurant::SEARCH_MAX_LENGTH) : ""
     @page = text_param(params[:page]).to_i.clamp(1, Restaurant::SEARCH_MAX_PAGES)
     @results, @more_results = Restaurant.search(@query, user: current_user, page: @page)
     @restaurant ||= current_user.restaurants.new
@@ -130,6 +136,13 @@ class VisitsController < ApplicationController
     @visit = current_user.visits.new(visit_params.merge(restaurant: @restaurant))
     flash.now[:alert] = t(message)
     render_new status: :too_many_requests
+  end
+
+  # La page de recherche, vide.
+  def too_many_searches
+    @visit = current_user.visits.new
+    flash.now[:alert] = t("visits.too_many_searches")
+    render_new status: :too_many_requests, search: false
   end
 
   def too_many_changes

@@ -407,6 +407,7 @@ fr:
     delete_confirm: "Tu confirmes ? Une ancienne visite remplacée ne compte plus."
     too_many: "Tu as ajouté trop de visites en peu de temps. Réessaie plus tard."
     too_many_changes: "Tu as modifié tes visites trop souvent en peu de temps. Réessaie plus tard."
+    too_many_searches: "Tu as lancé trop de recherches en peu de temps. Réessaie dans quelques minutes."
     photos:
       alt: "Photo %{number} de la visite"
       add: "Photo de ta boisson chaude (obligatoire)"
@@ -472,7 +473,7 @@ fr:
         done: "Visite approuvée."
         done_with_restaurant: "Visite et restaurant approuvés."
       new_restaurant: "Nouveau restaurant, proposé avec cette visite"
-      rejected_restaurant: "Restaurant refusé : cette visite ne sera pas publiée."
+      rejected_restaurant: "Restaurant refusé : cette visite ne peut pas être approuvée."
       reject:
         button: "Refuser"
         done: "Visite refusée."
@@ -489,6 +490,8 @@ fr:
       added_by: "ajouté par %{username}, le %{date}"
       region: "Région\u00a0: %{region}"
       unknown_region: "inconnue"
+      place_id: "Identifiant de lieu Google\u00a0: %{id}"
+      place_id_link: "voir sur Google Maps"
       approve_alone: "Approuver le restaurant seul"
       unknown_author: "auteur inconnu"
       possible_duplicates:
@@ -501,6 +504,7 @@ fr:
       reject:
         button: "Refuser"
         done: "Restaurant refusé."
+        done_with_visits: "Restaurant refusé, avec ses visites en attente."
     photos:
       title: "Photos signalées"
       tab:

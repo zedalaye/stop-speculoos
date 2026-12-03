@@ -31,6 +31,8 @@
         <%= render "admin/visits/sharing_photos", visit: visit, others: @sharing_photos.fetch(visit.id) %>
         <% if with_restaurant %>
           <%= render "admin/shared/actions", record: visit, approve_label: t("admin.visits.approve.with_restaurant"), params: { restaurant_version: restaurant.review_version } %>
+        <% elsif restaurant.rejected? %>
+          <%= render "admin/shared/actions", record: visit, approvable: false %>
         <% else %>
           <%= render "admin/shared/actions", record: visit %>
         <% end %>

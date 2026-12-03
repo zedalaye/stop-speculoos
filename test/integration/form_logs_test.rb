@@ -51,15 +51,15 @@ class FormLogsTest < ActionDispatch::IntegrationTest
     assert_equal "pays-de-la-loire", Restaurant.find_by(google_place_id: RESTAURANT[:google_place_id])&.region if Visit::PhotoFile.vips_available?
   end
 
-  test "recherche d'un restaurant et lieu de Google : ni le texte cherché, ni l'identifiant, même dans l'adresse demandée" do
+  test "recherche d'un restaurant et lieu de Google : ni le texte cherché, ni l'identifiant, ni la position, même dans l'adresse demandée" do
     sign_in_as users(:alice)
     logs = capture_logs do
       get new_visit_path, params: { q: QUERY, page: "2" }
-      get restaurant_place_path, params: { google_place_id: RESTAURANT[:google_place_id] }
+      get restaurant_place_path, params: RESTAURANT.slice(:google_place_id, :latitude, :longitude)
     end
-    assert_filtered logs, %w[q google_place_id]
+    assert_filtered logs, %w[q google_place_id latitude longitude]
     assert_not_includes logs, QUERY
-    assert_not_includes logs, RESTAURANT[:google_place_id]
+    RESTAURANT.slice(:google_place_id, :latitude, :longitude).each_value { |value| assert_not_includes logs, value }
     assert_includes logs, %("page" => "2")
     assert_match %r{Started GET "/visits/new\?q=\[FILTERED\]&page=2"}, logs
   end

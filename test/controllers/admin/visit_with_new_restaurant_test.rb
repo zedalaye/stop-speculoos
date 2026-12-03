@@ -1,8 +1,9 @@
 require "test_helper"
 
 # Une visite et le restaurant nouveau proposé avec elle se relisent ensemble : valider la
-# visite valide le restaurant (même transaction, journalisé) ; refuser l'un sans l'autre reste
-# possible. Une visite d'un restaurant refusé ne se publie pas.
+# visite valide le restaurant (même transaction, journalisé) ; refuser la visite seule reste
+# possible. Refuser un restaurant refuse ses visites en attente ; la visite d'un restaurant
+# refusé ne s'approuve pas.
 class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
   setup do
     @restaurant = restaurants(:en_attente) # proposé par Alice
@@ -59,12 +60,12 @@ class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
 
   test "restaurant changé depuis l'affichage, ou version absente : rien n'est décidé" do
     seen = @restaurant.review_version
-    other_admin_decision = -> { @restaurant.reject! }
+    other_admin_decision = -> { @restaurant.approve! }
     other_admin_decision.call
     patch approve_admin_visit_path(@visit), params: { version: @visit.review_version, restaurant_version: seen }
     assert_match(/a changé/, flash[:alert])
 
-    @restaurant.update!(rejected_at: nil)
+    @restaurant.update!(moderated: false)
     patch approve_admin_visit_path(@visit), params: { version: @visit.review_version }
     assert_match(/a changé/, flash[:alert])
 
@@ -97,22 +98,83 @@ class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
     assert_select "article#moderation_visit_#{@visit.id} form[action=?] button", approve_admin_visit_path(@visit), "Approuver"
   end
 
-  test "restaurant refusé : la visite validée ensuite ne se publie pas" do
-    patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits" }
+  test "refuser le restaurant refuse ses visites en attente, chaque décision journalisée" do
+    other = counted_visit(users(:bob), @restaurant, moderated: false)
+    approved = counted_visit(users(:diane), @restaurant)
+    already_rejected = counted_visit(users(:bob), @restaurant, moderated: false, rejected_at: 1.day.ago)
+    elsewhere = counted_visit(users(:bob), restaurants(:nouveau), moderated: false)
+
+    assert_difference -> { ModerationAction.count }, 3 do
+      patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits" }
+    end
     assert_redirected_to admin_visits_path
+    assert_equal "Restaurant refusé, avec ses visites en attente.", flash[:notice]
+    assert_equal [ :rejected, :rejected, :rejected ], [ @restaurant, @visit, other ].map { |record| record.reload.status }
+    assert_equal [ :approved, :pending ], [ approved, elsewhere ].map { |record| record.reload.status }
+    assert_equal already_rejected.updated_at, already_rejected.reload.updated_at
+    assert_equal [ [ "reject", @visit ], [ "reject", other ], [ "reject", @restaurant ] ],
+      ModerationAction.order(:id).last(3).map { |line| [ line.action, line.subject ] }
+    assert ModerationAction.last(3).all? { |line| line.admin == users(:diane) }
+
     get admin_visits_path
-    assert_select "article#moderation_visit_#{@visit.id} .rejected-restaurant", "Restaurant refusé : cette visite ne sera pas publiée."
+    assert_select "article#moderation_visit_#{@visit.id}", count: 0
+    assert_select "article#moderation_visit_#{elsewhere.id}"
+  end
 
-    patch approve_admin_visit_path(@visit), params: { version: @visit.review_version }
-    assert_equal "Visite approuvée.", flash[:notice]
-    assert_equal [ :approved, :rejected ], [ @visit.reload.status, @restaurant.reload.status ]
-    assert_not @visit.published?
+  test "depuis la file des restaurants aussi ; sans visite en attente, le message habituel" do
+    patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version }
+    assert_redirected_to admin_restaurants_path
+    assert_equal "Restaurant refusé, avec ses visites en attente.", flash[:notice]
+    assert_equal :rejected, @visit.reload.status
+
+    restaurant = restaurants(:nouveau)
+    restaurant.update!(moderated: false)
+    patch reject_admin_restaurant_path(restaurant), params: { version: restaurant.review_version }
+    assert_equal "Restaurant refusé.", flash[:notice]
+  end
+
+  test "sans journal, ni le restaurant ni ses visites ne sont refusés" do
+    with_failing_journal do
+      patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits" }
+    end
+    assert_equal [ :pending, :pending ], [ @visit.reload.status, @restaurant.reload.status ]
+    assert_equal 0, ModerationAction.count
+  end
+
+  test "la visite d'un restaurant refusé ne s'approuve pas : ni bouton, ni décision" do
+    @restaurant.reject!
+    @visit.update!(rejected_at: nil) # renvoyée en modération après le refus du restaurant
+    get admin_visits_path
+    article = "article#moderation_visit_#{@visit.id}"
+    assert_select "#{article} .rejected-restaurant", "Restaurant refusé : cette visite ne peut pas être approuvée."
+    assert_select "#{article} form[action=?]", approve_admin_visit_path(@visit), count: 0
+    assert_select "#{article} form[action=?] button", reject_admin_visit_path(@visit), "Refuser"
+
+    [ {}, { restaurant_version: @restaurant.review_version } ].each do |extra|
+      patch approve_admin_visit_path(@visit), params: { version: @visit.review_version, **extra }
+      assert_redirected_to admin_visits_path
+      assert_equal "Restaurant refusé : cette visite ne peut pas être approuvée.", flash[:alert]
+    end
+    assert_equal [ :pending, :rejected ], [ @visit.reload.status, @restaurant.reload.status ]
     assert_not_includes Visit.published, @visit
-    assert_not_includes Visit.visible_to(users(:bob)), @visit
+    assert_equal 0, ModerationAction.count
 
-    delete sign_out_path
-    get visit_path(@visit)
-    assert_response :not_found
+    patch reject_admin_visit_path(@visit), params: { version: @visit.review_version }
+    assert_equal :rejected, @visit.reload.status
+  end
+
+  test "l'identifiant de lieu Google est montré aux admins, avec un lien vers Google Maps" do
+    @restaurant.update!(google_place_id: "ChIJ_Lieu-de-test_0123")
+    [ admin_visits_path, admin_restaurants_path ].each do |path|
+      get path
+      assert_select ".restaurant-place", /Identifiant de lieu Google\u00a0: ChIJ_Lieu-de-test_0123/, path
+      assert_select ".restaurant-place a[href=?][target=_blank][rel='noopener noreferrer']",
+        "https://www.google.com/maps/place/?q=place_id:ChIJ_Lieu-de-test_0123", "voir sur Google Maps"
+    end
+
+    @restaurant.update!(google_place_id: nil)
+    get admin_visits_path
+    assert_select ".restaurant-place", count: 0
   end
 
   test "la visite d'un autre compte dans ce restaurant en attente ne le valide pas" do

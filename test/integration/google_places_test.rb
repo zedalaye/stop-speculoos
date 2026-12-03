@@ -183,7 +183,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       if (controller.latitudeTarget.value !== 45.7 || controller.longitudeTarget.value !== 4.8) throw new Error("position non reprise")
       if (controller.detailsTarget.hidden || controller.statusTarget.textContent !== "Choisi") throw new Error("suite cachée")
       const [ url, options ] = requests[0]
-      if (url !== "/restaurants/place?google_place_id=ChIJ-a_b" || options.credentials !== "same-origin") throw new Error(url)
+      if (url !== "/restaurants/place?google_place_id=ChIJ-a_b&latitude=45.7&longitude=4.8" || options.credentials !== "same-origin") throw new Error(url)
       if (controller.knownTarget.hidden || controller.knownNameTarget.textContent !== "<b>Le Petit Café</b>") throw new Error("pas proposé")
       if (controller.knownLinkTarget.href !== "/restaurants/1/visits/new") throw new Error("lien")
 
@@ -195,6 +195,12 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       answer = { ok: false }
       await select()
       if (!controller.knownTarget.hidden) throw new Error("404 proposé")
+
+      const location = place.location
+      place.location = undefined
+      await select()
+      if (requests.length !== 6 || !controller.knownTarget.hidden) throw new Error("demandé sans position")
+      place.location = location
 
       place.id = undefined
       await select()

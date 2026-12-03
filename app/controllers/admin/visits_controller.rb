@@ -11,13 +11,13 @@ module Admin
     # Une visite proposée avec son restaurant le valide aussi, dans la même transaction, et
     # chaque décision est journalisée. Le restaurant doit être celui affiché, encore en attente
     # (restaurant_version) ; verrouillé après la visite, comme partout. Refuser l'un sans l'autre
-    # reste possible.
+    # reste possible. La visite d'un restaurant refusé ne se valide pas.
     def approve
       moderate do |visit|
-        next visit.approve! unless visit.with_new_restaurant? || params[:restaurant_version]
-
         restaurant = visit.restaurant
         restaurant.lock!
+        next :rejected_restaurant if restaurant.rejected?
+        next visit.approve! unless visit.with_new_restaurant? || params[:restaurant_version]
         next false unless visit.with_new_restaurant? && restaurant.review_version == params[:restaurant_version]
 
         visit.approve!

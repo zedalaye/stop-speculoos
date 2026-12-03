@@ -150,7 +150,7 @@ export default class extends Controller {
 
       if (this.hasPlaceIdTarget) this.placeIdTarget.value = place.id || ""
       this.showDetails()
-      await this.proposeKnown(place.id)
+      await this.proposeKnown(place.id, place.location)
     } catch (error) {
       console.error("Error fetching place details:", error)
     }
@@ -163,15 +163,15 @@ export default class extends Controller {
     this.statusTarget.textContent = this.chosenValue
   }
 
-  // Le restaurant de ce lieu, s'il est dans l'app et que le compte peut le choisir (sinon 404).
-  // Écrit en texte ; le lien n'est suivi que vers une adresse de l'app.
-  async proposeKnown(placeId) {
+  // Le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le
+  // choisir (sinon 404). Écrit en texte ; le lien n'est suivi que vers une adresse de l'app.
+  async proposeKnown(placeId, location) {
     if (!this.hasKnownTarget) return
 
     this.knownTarget.hidden = true
-    if (!placeId || !this.lookupValue) return
+    if (!placeId || !location || !this.lookupValue) return
 
-    const query = new URLSearchParams({ google_place_id: placeId })
+    const query = new URLSearchParams({ google_place_id: placeId, latitude: location.lat(), longitude: location.lng() })
     const response = await fetch(`${this.lookupValue}?${query}`, { headers: { Accept: "application/json" }, credentials: "same-origin" })
     if (!response.ok) return
 

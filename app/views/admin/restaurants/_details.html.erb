@@ -1,7 +1,13 @@
-<%# Pour les admins : adresse, position, région déduite et auteur d'un restaurant. %>
+<%# Pour les admins : adresse, position, région déduite, auteur et lieu Google d'un restaurant. %>
 <p class="text-gray-700"><%= restaurant.address %></p>
 <p class="text-sm text-gray-600">
   <%= link_to "#{restaurant.latitude}, #{restaurant.longitude}", openstreetmap_url(restaurant), target: "_blank", rel: "noopener noreferrer", class: "hover:text-indigo-600" %> ·
   <span class="restaurant-region"><%= t("admin.restaurants.region", region: restaurant.region ? t("regions.#{restaurant.region}") : t("admin.restaurants.unknown_region")) %></span> ·
   <%= t("admin.restaurants.added_by", username: restaurant.user&.username || t("admin.restaurants.unknown_author"), date: l(restaurant.created_at.to_date, format: :visit)) %>
 </p>
+<% if restaurant.google_place_id %>
+  <p class="restaurant-place text-sm text-gray-600 break-all">
+    <%= t("admin.restaurants.place_id", id: restaurant.google_place_id) %> ·
+    <%= link_to t("admin.restaurants.place_id_link"), restaurant.google_maps_url, target: "_blank", rel: "noopener noreferrer", class: "underline hover:text-indigo-600" %>
+  </p>
+<% end %>

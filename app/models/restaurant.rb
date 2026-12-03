@@ -11,9 +11,11 @@ class Restaurant < ApplicationRecord
   validates :longitude, presence: true, numericality: { in: -180..180 }
 
   # Identifiant du lieu chez Google, quand le restaurant vient de ses suggestions. Unique
-  # (index partiel) : un lieu déjà dans l'app ne s'ajoute pas une seconde fois.
+  # (index partiel) : un lieu déjà dans l'app ne s'ajoute pas une seconde fois. Un restaurant
+  # refusé le libère : le même lieu peut être proposé à nouveau.
   normalizes :google_place_id, with: ->(id) { id.strip.presence }
   validates :google_place_id, format: { with: /\A[A-Za-z0-9_-]+\z/ }, length: { maximum: 255 }, allow_nil: true
+  before_save -> { self.google_place_id = nil }, if: :rejected?
 
   # Déduite de l'adresse à chaque enregistrement, jamais saisie. Vide : pas de code postal
   # français. Affichée aux seuls admins pour l'instant.
@@ -94,6 +96,16 @@ class Restaurant < ApplicationRecord
   # Nom sans accents, casse, ponctuation ni espaces.
   def comparable_name
     name.unicode_normalize(:nfkd).downcase.gsub(/[#{Username::LETTERS.keys.join}]/o, Username::LETTERS).gsub(/[^\p{L}\p{N}]/, "")
+  end
+
+  # À moins de DUPLICATE_DISTANCE de l'autre ; faux sans position.
+  def near?(other)
+    [ latitude, longitude, other.latitude, other.longitude ].none?(&:nil?) && distance_to(other) < DUPLICATE_DISTANCE
+  end
+
+  # Le lieu sur Google Maps, pour les admins ; aucun appel à Google côté serveur.
+  def google_maps_url
+    "https://www.google.com/maps/place/?q=place_id:#{ERB::Util.url_encode(google_place_id)}" if google_place_id
   end
 
   # En mètres, à vol d'oiseau (formule de haversine).

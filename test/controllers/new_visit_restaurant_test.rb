@@ -188,9 +188,9 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
     assert_nil Restaurant.find_by(google_place_id: PLACE_ID)
   end
 
-  test "un lieu de Google déjà publié reçoit la visite, sans doublon" do
+  test "un lieu de Google déjà publié, à la position reçue, reçoit la visite, sans doublon" do
     known = restaurants(:petit_cafe)
-    known.update!(google_place_id: PLACE_ID)
+    known.update!(google_place_id: PLACE_ID, latitude: 43.6050, longitude: 1.4447) # à 75 m environ
     sign_in_as users(:bob)
     assert_no_difference -> { Restaurant.count } do
       assert_difference -> { known.visits.count } do
@@ -212,20 +212,49 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "le lieu d'un restaurant refusé ou d'un autre compte en attente : un restaurant à part, sans rien en dire" do
-    hidden = restaurants(:en_attente) # d'Alice, en attente
-    hidden.update!(google_place_id: PLACE_ID)
+  test "un lieu publié loin de la position reçue : un restaurant à part, sans l'identifiant" do
+    known = restaurants(:petit_cafe)
     sign_in_as users(:bob)
-    2.times do
-      assert_difference [ "Restaurant.count", "Visit.count" ], 1 do
-        post visits_path, params: new_params
+    [ [ 45.767, 4.834 ], [ 43.6060, 1.4440 ] ].each do |latitude, longitude| # Lyon, puis à 170 m
+      known.update!(google_place_id: PLACE_ID, latitude: latitude, longitude: longitude)
+      assert_no_difference -> { known.visits.count } do
+        assert_difference [ "Restaurant.count", "Visit.count" ], 1 do
+          post visits_path, params: new_params
+        end
       end
       created = Restaurant.order(:id).last
-      assert_equal [ users(:bob), nil ], [ created.user, created.google_place_id ]
+      assert_equal [ users(:bob), nil, false ], [ created.user, created.google_place_id, created.moderated? ]
       assert_equal "Visite enregistrée, en attente de modération", flash[:notice]
-      assert_equal PLACE_ID, hidden.reload.google_place_id
-      hidden.reject!
+      assert_equal PLACE_ID, known.reload.google_place_id
     end
+  end
+
+  test "le lieu d'un autre compte en attente : un restaurant à part, sans rien en dire" do
+    hidden = restaurants(:en_attente) # d'Alice, en attente, à 55 m
+    hidden.update!(google_place_id: PLACE_ID)
+    sign_in_as users(:bob)
+    assert_difference [ "Restaurant.count", "Visit.count" ], 1 do
+      post visits_path, params: new_params
+    end
+    created = Restaurant.order(:id).last
+    assert_equal [ users(:bob), nil ], [ created.user, created.google_place_id ]
+    assert_equal "Visite enregistrée, en attente de modération", flash[:notice]
+    assert_equal PLACE_ID, hidden.reload.google_place_id
+  end
+
+  test "un restaurant refusé libère son lieu : le même lieu s'ajoute à nouveau, avec son identifiant" do
+    rejected = restaurants(:en_attente)
+    rejected.update!(google_place_id: PLACE_ID)
+    rejected.reject!
+    assert_nil rejected.reload.google_place_id
+
+    sign_in_as users(:bob)
+    assert_difference [ "Restaurant.count", "Visit.count" ], 1 do
+      post visits_path, params: new_params
+    end
+    created = Restaurant.order(:id).last
+    assert_equal [ users(:bob), PLACE_ID ], [ created.user, created.google_place_id ]
+    assert_equal "Visite enregistrée, en attente de modération", flash[:notice]
   end
 
   test "le même lieu ajouté au même instant par un autre compte : gardé sans l'identifiant" do
@@ -289,25 +318,31 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
     pending.update!(google_place_id: "ChIJ_en_attente")
 
     sign_in_as users(:bob)
-    get restaurant_place_path(google_place_id: PLACE_ID)
+    get restaurant_place_path(google_place_id: PLACE_ID, latitude: "45.7672", longitude: "4.8345")
     assert_response :success
     assert_equal({ "name" => "Le Petit Café", "address" => known.address, "url" => new_restaurant_visit_path(known) }, response.parsed_body)
 
     [ "ChIJ_en_attente", "", "inconnu" ].each do |id|
-      get restaurant_place_path(google_place_id: id)
+      get restaurant_place_path(google_place_id: id, latitude: "43.604", longitude: "1.444")
       assert_response :not_found, id
     end
     get restaurant_place_path
     assert_response :not_found
     get restaurant_place_path(google_place_id: { a: 1 })
     assert_response :not_found
+    # Ailleurs, ou sans position : 404.
+    [ { latitude: "45.769", longitude: "4.834" }, { latitude: "48.8", longitude: "2.3" }, {}, { latitude: "45.767" },
+      { latitude: "abc", longitude: "4.834" }, { latitude: [ "45.767" ], longitude: "4.834" } ].each do |position|
+      get restaurant_place_path(google_place_id: PLACE_ID, **position)
+      assert_response :not_found, position.inspect
+    end
     delete sign_out_path
 
     sign_in_as @alice
-    get restaurant_place_path(google_place_id: "ChIJ_en_attente")
+    get restaurant_place_path(google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444")
     assert_response :success
     pending.reject!
-    get restaurant_place_path(google_place_id: "ChIJ_en_attente")
+    get restaurant_place_path(google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444")
     assert_response :not_found
   end
 
@@ -318,6 +353,31 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
       assert_response :not_found
       get restaurant_place_path(google_place_id: PLACE_ID)
       assert_response :too_many_requests
+    end
+  end
+
+  test "recherche : 60 par 10 minutes et par compte, puis la page sans résultats" do
+    with_rate_limit_store do
+      sign_in_as @alice
+      get new_visit_path(q: "bordeaux")
+      assert_response :success
+      ApplicationController.cache_store.increment("rate-limit:visits:search:#{@alice.id}", 59, expires_in: 10.minutes)
+      get new_visit_path(q: "bordeaux", page: 2)
+      assert_response :too_many_requests
+      assert_select "[role=alert]", /trop de recherches/
+      assert_select "form[role=search]"
+      assert_select "#restaurant-results, #no-results, #new-restaurant", count: 0
+
+      # Sans recherche, la page et le formulaire d'un restaurant choisi restent là.
+      get new_visit_path
+      assert_response :success
+      get new_restaurant_visit_path(restaurants(:nouveau))
+      assert_response :success
+      delete sign_out_path
+
+      sign_in_as users(:bob)
+      get new_visit_path(q: "bordeaux")
+      assert_response :success
     end
   end
 

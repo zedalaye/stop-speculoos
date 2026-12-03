@@ -27,25 +27,32 @@ module ModerationQueue
 
   # La décision porte sur le contenu affiché à l'admin : s'il a changé entre-temps,
   # elle est refusée et le contenu reste à relire. Le bloc peut aussi la refuser, avant
-  # d'écrire quoi que ce soit, en rendant false ; sinon, la clé du message, ou rien.
+  # d'écrire quoi que ce soit, en rendant false, ou un symbole (clé du message d'alerte) ;
+  # sinon, la clé du message, ou rien. Les visites se verrouillent avant leur restaurant.
   def moderate
     record = moderated_model.find(params[:id])
 
-    done = record.with_lock do
+    done = record.transaction do
+      lock_before(record)
+      record.lock!
       next false unless record.review_version == params[:version]
 
       result = yield record
-      next false if result == false
+      next result if result == false || result.is_a?(Symbol)
 
       ModerationAction.record!(action_name, record, admin: current_user)
       result.is_a?(String) ? result : "done"
     end
 
-    if done
+    if done.is_a?(String)
       redirect_to queue_path, status: :see_other, notice: t("admin.#{controller_name}.#{action_name}.#{done}")
     else
-      redirect_to queue_path, status: :see_other, alert: t("admin.#{controller_name}.changed")
+      redirect_to queue_path, status: :see_other, alert: t("admin.#{controller_name}.#{done || "changed"}")
     end
+  end
+
+  # Ce qui doit être verrouillé avant le contenu, dans la même transaction.
+  def lock_before(record)
   end
 
   def queue_path

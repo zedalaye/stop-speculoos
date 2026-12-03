@@ -44,4 +44,30 @@ class RestaurantPlaceAndRegionTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordNotUnique) { restaurants(:bistrot).update!(google_place_id: "ChIJunique") }
     assert_operator Restaurant.where(google_place_id: nil).count, :>, 1
   end
+
+  test "un restaurant refusé libère son lieu ; validé de nouveau, il ne le reprend pas" do
+    restaurant = restaurants(:en_attente)
+    restaurant.update!(google_place_id: "ChIJlibre")
+    restaurant.reject!
+    assert_nil restaurant.reload.google_place_id
+    restaurants(:nouveau).update!(google_place_id: "ChIJlibre")
+
+    restaurant.approve!
+    assert_nil restaurant.reload.google_place_id
+    assert_raises(ActiveRecord::RecordInvalid) { restaurant.update!(google_place_id: "ChIJ x") }
+  end
+
+  test "proche : à moins de DUPLICATE_DISTANCE, positions connues" do
+    restaurant = restaurants(:en_attente) # 43.604, 1.444
+    assert restaurant.near?(Restaurant.new(latitude: 43.6050, longitude: 1.4440)) # 111 m
+    assert_not restaurant.near?(Restaurant.new(latitude: 43.6055, longitude: 1.4440)) # 167 m
+    assert_not restaurant.near?(Restaurant.new(latitude: nil, longitude: 1.444))
+  end
+
+  test "lien Google Maps du lieu, sans lieu aucun lien" do
+    restaurant = restaurants(:nouveau)
+    assert_nil restaurant.google_maps_url
+    restaurant.google_place_id = "ChIJ_a-b"
+    assert_equal "https://www.google.com/maps/place/?q=place_id:ChIJ_a-b", restaurant.google_maps_url
+  end
 end

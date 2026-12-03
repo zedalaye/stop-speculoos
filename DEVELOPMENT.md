@@ -106,7 +106,8 @@ ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`.
 
 Ajout d'une visite, modification d'une visite, réactions : par compte. Une visite qui ajoute
 son restaurant compte aussi dans la limite des restaurants (`name: "restaurant"`), comme l'ancienne
-page d'ajout. Restaurant d'un lieu de Google (`/restaurants/place`) : par compte.
+page d'ajout. Restaurant d'un lieu de Google (`/restaurants/place`) et recherche d'un restaurant
+(`/visits/new?q=`, `name: "search"`) : par compte, du même ordre.
 Signalement des photos : par réseau. Affichage : par réseau, par minute et sur plusieurs heures.
 
 Un réseau est une adresse IPv4 ou un /64 IPv6 (un /48 avec une adresse e-mail, ou pour l'affichage
@@ -175,12 +176,15 @@ identifiant du lieu viennent des suggestions de Google, dans le navigateur : pos
 identifiant fait de lettres, chiffres, `-` et `_` (255 au plus), région jamais reçue. L'ancienne
 adresse `/restaurants/new` redirige (301) vers `/visits/new`.
 
-**Lieu déjà dans l'app :** un même `google_place_id` n'est qu'à un restaurant. Le formulaire
-propose le restaurant connu (`GET /restaurants/place`, JSON, 404 sinon) et l'enregistrement y
-ajoute la visite (`joined_known_restaurant?`), seulement si le compte peut le choisir. Sinon (refusé,
-ou en attente d'un autre compte), rien n'en est dit : le nouveau restaurant est gardé sans
-l'identifiant, et l'alerte de doublons des admins le montre (même nom, tout près). Même chose si
-deux comptes ajoutent le lieu au même instant (`RecordNotUnique`).
+**Lieu déjà dans l'app :** un même `google_place_id` n'est qu'à un restaurant ; un restaurant
+refusé le libère (colonne vidée à l'enregistrement). Le formulaire propose le restaurant connu
+(`GET /restaurants/place`, avec la position, JSON, 404 sinon) et l'enregistrement y ajoute la
+visite (`joined_known_restaurant?`), seulement si le compte peut le choisir et s'il est à moins de
+`Restaurant::DUPLICATE_DISTANCE` de la position reçue (`Restaurant#near?`). Sinon (en attente d'un
+autre compte, ou ailleurs), rien n'en est dit : le nouveau restaurant est gardé sans l'identifiant,
+et l'alerte de doublons des admins le montre (même nom, tout près). Même chose si deux comptes
+ajoutent le lieu au même instant (`RecordNotUnique`). Les admins voient l'identifiant dans la
+modération, avec un lien Google Maps (`google_maps_url`), sans appel au serveur de Google.
 
 **Région** (`Region`) : clé stable (`auvergne-rhone-alpes`, `corse`, `la-reunion`…), noms dans
 `regions.*`. Tirée du code postal de la dernière partie de l'adresse avant le pays (« 69001 Lyon,
@@ -359,7 +363,7 @@ purgées chaque jour (`Reaction.orphaned`).
 - `GET /restaurants/:id` → Restaurants#show (match et visites validées)
 - `resources :restaurants` : index, show (ni ajout seul, ni modification, ni suppression par le web), avec nested visits et reaction
 - `GET /restaurants/new` → 301 vers `/visits/new`
-- `GET /restaurants/place?google_place_id=…` → Restaurants#place (JSON : le restaurant de ce lieu, s'il est dans l'app et que le compte peut le choisir ; sinon 404)
+- `GET /restaurants/place?google_place_id=…&latitude=…&longitude=…` → Restaurants#place (JSON : le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le choisir ; sinon 404)
 - `GET /visits/new` → Visits#new sans restaurant : « Quel restaurant ? » (recherche `q`, `page`), puis « Pas dans la liste ? » et le formulaire d'un restaurant nouveau avec la visite
 - `POST /visits` → Visits#create : restaurant nouveau (`restaurant[…]`) et visite (`visit[…]`) ensemble
 - `GET|POST /restaurants/:id/visits…` → Visits#new, create, restaurant déjà choisi (depuis sa fiche ou la recherche) (comptes connectés, 10 créations par heure et par personne)
@@ -613,8 +617,11 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   (adresse, position, région, doublons possibles, auteur) : « Approuver la visite et le
   restaurant » valide les deux dans la même transaction, chacun journalisé, si le restaurant est
   encore celui affiché (`restaurant_version`) ; ses propres boutons le décident seul et ramènent à
-  la file des visites (`from=visits`). Refuser la visite laisse le restaurant en attente. Une visite
-  validée d'un restaurant refusé n'est pas publiée (`Visit.published`), la file le signale. La décision
+  la file des visites (`from=visits`). Refuser la visite laisse le restaurant en attente. Refuser un
+  restaurant refuse aussi ses visites en attente, dans la même transaction, chacune journalisée
+  (visites verrouillées avant leur restaurant, comme à la validation). La visite d'un restaurant
+  refusé ne s'approuve pas : pas de bouton, et refus côté serveur ; une visite validée plus tôt n'est
+  pas publiée (`Visit.published`). La décision
   porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
   l'admin doit la relire
 - Pour un compte ordinaire, les pages d'administration répondent 404

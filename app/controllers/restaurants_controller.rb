@@ -33,9 +33,13 @@ class RestaurantsController < ApplicationController
   end
 
   # Le lieu choisi dans les suggestions de Google est-il déjà dans l'app ? Seulement parmi les
-  # restaurants auxquels le compte peut ajouter une visite ; sinon 404, sans dire pourquoi.
+  # restaurants auxquels le compte peut ajouter une visite, à la position reçue (comme
+  # Visit#submit) ; sinon 404, sans dire pourquoi.
   def place
     restaurant = Restaurant.choosable_by(current_user).where.not(google_place_id: nil).find_by!(google_place_id: text_param(params[:google_place_id]))
+    position = Restaurant.new(latitude: Float(text_param(params[:latitude]), exception: false), longitude: Float(text_param(params[:longitude]), exception: false))
+    raise ActiveRecord::RecordNotFound unless restaurant.near?(position)
+
     render json: { name: restaurant.name, address: restaurant.address, url: new_restaurant_visit_path(restaurant) }
   end
 end
