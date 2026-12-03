@@ -1,0 +1,61 @@
+<%# locals: (gallery:) %>
+<%# Une vignette par visite. Les filtres sont un formulaire GET : l'adresse les garde et se
+    partage, et tout marche sans JavaScript. %>
+<section id="galerie" class="box" aria-labelledby="gallery-title">
+  <h2 id="gallery-title" class="title text-2xl mb-4"><%= t("gallery.title") %></h2>
+
+  <%= form_with url: root_path(anchor: "galerie"), method: :get, id: "gallery-filters", class: "mb-5 space-y-4" do |form| %>
+    <fieldset class="min-w-0">
+      <legend class="mb-2 font-extrabold"><%= t("gallery.team") %></legend>
+      <%= tag.div class: "choices" do %>
+        <% [ [ "", t("gallery.all_teams") ], *Scoring::TEAMS.map { |team| [ team, t("teams.names.#{team}") ] } ].each do |value, text| %>
+          <label class="choice"><%= radio_button_tag "team", value, gallery.team.to_s == value %> <span><%= text %></span></label>
+        <% end %>
+      <% end %>
+    </fieldset>
+
+    <fieldset class="min-w-0">
+      <legend class="mb-2 font-extrabold"><%= t("gallery.served") %></legend>
+      <%= tag.div class: "choices" do %>
+        <% [ [ "", t("gallery.all_served") ], *Visit.accompaniments.keys.map { |value| [ value, t("gallery.served_#{value}") ] } ].each do |value, text| %>
+          <label class="choice"><%= radio_button_tag "served", value, gallery.accompaniment.to_s == value %> <span><%= text %></span></label>
+        <% end %>
+      <% end %>
+    </fieldset>
+
+    <div>
+      <%= label_tag "region", t("gallery.region"), class: "mb-2 block font-extrabold" %>
+      <%= select_tag "region", options_for_select([ [ t("gallery.all_regions"), "" ], *gallery_regions(gallery) ], gallery.region.to_s), class: "field" %>
+    </div>
+
+    <p><%= form.button t("gallery.filter"), type: "submit", name: nil, class: "btn btn-plain" %></p>
+  <% end %>
+
+  <% if gallery.visits.any? %>
+    <%# Titre de la page affichée, pour ceux qui lisent avec un lecteur d'écran. %>
+    <ul id="gallery" class="gallery" aria-label="<%= t("gallery.page", number: gallery.page) %>">
+      <% gallery.visits.each do |visit| %>
+        <li class="min-w-0"><%= render "home/shot", visit: visit %></li>
+      <% end %>
+    </ul>
+
+    <% if gallery.previous_page? || gallery.next_page? %>
+      <nav class="mt-5 flex flex-wrap items-center gap-3" aria-label="<%= t("gallery.pages") %>">
+        <% if gallery.previous_page? %>
+          <%= link_to t("gallery.previous"), root_path(gallery.filters.merge(page: (gallery.page - 1 if gallery.page > 2), anchor: "galerie")), class: "btn btn-plain", rel: "prev" %>
+        <% end %>
+        <% if gallery.next_page? %>
+          <%= link_to t("gallery.more"), root_path(gallery.filters.merge(page: gallery.page + 1, anchor: "galerie")), class: "btn btn-plain", rel: "next" %>
+        <% end %>
+      </nav>
+    <% end %>
+  <% else %>
+    <div id="gallery-empty" class="space-y-3 py-4 text-center">
+      <svg class="mx-auto h-24 w-auto" viewBox="-4 0 116 136" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: "stop" %></svg>
+      <p><strong><%= t("gallery.empty.title") %></strong> <%= t("gallery.empty.message") %></p>
+      <p><%= add_visit_link class: "btn" %></p>
+    </div>
+  <% end %>
+
+  <p class="mt-5"><%= link_to t("gallery.all_restaurants"), restaurants_path, class: "link" %></p>
+</section>

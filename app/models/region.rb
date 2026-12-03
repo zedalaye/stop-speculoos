@@ -50,11 +50,23 @@ module Region
   # Clé de la région, ou nil : pas de code postal français. Le code postal est dans la
   # dernière partie avant le pays : « 1 place du Marché, 69001 Lyon, France ».
   def self.from_address(address)
-    parts = address.to_s.split(",").map(&:strip).reject(&:empty?)
-    parts.pop if parts.size > 1 && COUNTRIES.include?(comparable(parts.last))
-    code = parts.last.to_s[POSTAL_CODE, 1]
+    code = locality(address)[POSTAL_CODE, 1]
     from_postal_code(code) if code
   end
+
+  # La ville d'une adresse française (« 69001 Lyon » donne « Lyon »), ou nil : sans code
+  # postal, la dernière partie de l'adresse pourrait être n'importe quoi.
+  def self.city(address)
+    locality(address).then { |part| part.sub(POSTAL_CODE, "").strip.presence if part.match?(POSTAL_CODE) }
+  end
+
+  # Dernière partie de l'adresse, avant le pays : « 69001 Lyon ».
+  def self.locality(address)
+    parts = address.to_s.split(",").map(&:strip).reject(&:empty?)
+    parts.pop if parts.size > 1 && COUNTRIES.include?(comparable(parts.last))
+    parts.last.to_s
+  end
+  private_class_method :locality
 
   def self.from_postal_code(code)
     return if OUTSIDE_DEPARTMENTS.include?(code)

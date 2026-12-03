@@ -8,7 +8,7 @@ class RestaurantsController < ApplicationController
     @matches = Match.for(@restaurants)
 
     respond_to do |format|
-      format.html { @grand_match = Match.global }
+      format.html
       format.json do
         render json: @restaurants.map { |r|
           {

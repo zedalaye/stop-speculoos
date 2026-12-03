@@ -71,6 +71,11 @@ class Restaurant < ApplicationRecord
   end
   private_class_method :searchable, :quoted
 
+  # Ville, pour les vignettes de la galerie ; nil hors de France.
+  def city
+    Region.city(address)
+  end
+
   def choosable_by?(user)
     published? || (status == :pending && user_id.present? && user_id == user&.id)
   end

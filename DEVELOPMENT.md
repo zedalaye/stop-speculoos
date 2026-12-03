@@ -359,7 +359,9 @@ purgées chaque jour (`Reaction.orphaned`).
 - `PATCH /account/password` → Accounts::Passwords#update
 - `DELETE /account/other_sessions` → Accounts::OtherSessions#destroy
 - `GET /account/deletion/new`, `DELETE /account/deletion` → Accounts::Deletions#new, destroy
-- `GET /` → Restaurants#index (carte + liste)
+- `GET /` → Home#index : présentation, grand match, galerie (voir « Galerie de l'accueil »)
+- `GET /restaurants` → Restaurants#index : la carte et la liste de tous les restaurants (page provisoire,
+  sans recherche ni pagination ; elle deviendra la page « Restaurants »), et le JSON de la carte
 - `GET /restaurants/:id` → Restaurants#show (match et visites validées)
 - `resources :restaurants` : index, show (ni ajout seul, ni modification, ni suppression par le web), avec nested visits et reaction
 - `GET /restaurants/new` → 301 vers `/visits/new`
@@ -722,6 +724,38 @@ lancer `bin/jobs` dans un processus à part.
   console du navigateur.
   Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
 
+### Galerie de l'accueil
+
+`Gallery` (`app/models/gallery.rb`) donne une vignette par visite : sa première photo
+(`ordered_photos.first`). Seules comptent les visites validées (`Visit.published`, donc de
+restaurants publiés) qui ont au moins une photo ; les visites remplacées y restent, puisqu'elles
+sont toujours publiques ; la plus récente d'abord (`created_at`, `id`).
+
+- **Filtres** dans l'adresse, en GET : `team` (`stop`, `love`), `served` (`speculoos`, `other`,
+  `nothing`), `region` (clé de `Region`). Une valeur inconnue, ou qui n'est pas du texte, est
+  ignorée. La liste des régions ne reprend que celles qui ont une visite dans la galerie, quels
+  que soient les autres filtres. Le formulaire est un formulaire GET avec un bouton « Filtrer » :
+  tout marche sans JavaScript, et l'adresse se partage.
+- **Pages** : `page` (`PAGE_SIZE` = 12, au plus `MAX_PAGE`), « Voir plus » et « Photos plus
+  récentes » sont des liens qui gardent les filtres. Chaque page est lue avec une ligne de plus
+  que la taille, pour savoir s'il y en a une suivante.
+- **Requêtes** : quatre pour une page (visites, restaurants, photos, fichiers), une pour les
+  régions, quel que soit le nombre de vignettes (test de requêtes constantes).
+- **Aucune fuite** : ni auteur ni pseudo dans la galerie (l'équipe est celle de la visite) ; une
+  visite non publique ou un restaurant non publié n'y est jamais, même pour son auteur ou un
+  admin : la galerie est la vue publique.
+- **Photos** : les vignettes passent par `VisitPhotosController` (variante `thumb`,
+  `Visit.visible_to`, cache public de 5 minutes pour une visite publiée), comme partout. Elles
+  ont leurs dimensions et se chargent au fil du défilement (`loading="lazy"`). Les vignettes ont
+  toutes les mêmes proportions (4/3, image recadrée) ; le nom du restaurant, dans la même
+  vignette, tient lieu de texte de remplacement (`alt` vide).
+- **Bouton « Ajouter une visite »** : sur petit écran, un bloc `sticky` en dernier élément de
+  l'accueil (`#sticky-add-visit`, masqué dès `md`). Il suit le défilement, puis se pose avant
+  le pied de page : il ne recouvre ni le contenu ni le pied de page. `scroll-padding-bottom`
+  garde visible l'élément qui prend le focus.
+- La **ville** d'une vignette est celle de l'adresse (`Region.city`) ; sans code postal
+  français, elle n'est pas affichée.
+
 ### Photos
 
 Les routes d'Active Storage ne sont pas dessinées (`config.active_storage.draw_routes = false`) :
@@ -836,6 +870,7 @@ app/
 │   ├── activations_controller.rb
 │   ├── password_resets_controller.rb
 │   ├── registrations_controller.rb
+│   ├── home_controller.rb (accueil : grand match et galerie)
 │   ├── restaurants_controller.rb (index avec JSON API, show, place)
 │   ├── sessions_controller.rb
 │   ├── visit_photos_controller.rb (affichage des photos)
@@ -848,7 +883,8 @@ app/
 ├── models/
 │   ├── user.rb (activation workflow)
 │   ├── restaurant.rb (recherche, lieu de Google)
-│   ├── region.rb (région déduite du code postal)
+│   ├── region.rb (région déduite du code postal, ville)
+│   ├── gallery.rb (galerie de l'accueil : filtres, page)
 │   ├── scoring.rb (questions, barème, seuils)
 │   ├── match.rb (notes des équipes, avantage)
 │   ├── visit.rb
@@ -865,8 +901,9 @@ app/
     ├── registrations/
     ├── activations/
     ├── password_resets/
+    ├── home/ (index, _gallery, _shot : l'accueil)
     ├── restaurants/
-    │   ├── index.html.erb (carte Leaflet + liste)
+    │   ├── index.html.erb (carte Leaflet + liste, page provisoire)
     │   └── _restaurant_card.html.erb
     ├── visits/
     │   ├── find_restaurant.html.erb (« Quel restaurant ? », puis restaurant nouveau)

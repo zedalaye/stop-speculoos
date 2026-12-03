@@ -1,8 +1,8 @@
 require "test_helper"
 
 class RestaurantsControllerTest < ActionDispatch::IntegrationTest
-  test "la page d'accueil affiche la carte et la liste des restaurants" do
-    get root_path
+  test "la page des restaurants affiche la carte et la liste" do
+    get restaurants_path
     assert_response :success
 
     # Conteneur de la carte Leaflet (app/javascript/controllers/map_controller.js),
@@ -32,7 +32,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "sans restaurant, la page affiche un état vide" do
     Restaurant.destroy_all
-    get root_path
+    get restaurants_path
     assert_response :success
     assert_select "#empty-state"
     assert_select "#restaurants-list", count: 0
@@ -84,7 +84,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
       [ users(:alice), users(:diane) ].each do |user|
         sign_in_as user
-        get root_path
+        get restaurants_path
         assert_select "#restaurant_#{restaurant.id}", text: /En attente de modération|Refusé/
         get restaurants_path(format: :json)
         assert_includes response.parsed_body.pluck("id"), restaurant.id
@@ -100,7 +100,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     end
 
     restaurant.approve!
-    get root_path
+    get restaurants_path
     assert_select "#restaurant_#{restaurant.id}"
     get restaurant_path(restaurant)
     assert_response :success
@@ -251,7 +251,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "carte : une icône par état, des libellés traduits, aucun service externe" do
-    get root_path, headers: { "Accept-Language" => "en" }
+    get restaurants_path, headers: { "Accept-Language" => "en" }
     %w[stop love draw pending hidden].each { |name| assert_select "[data-controller=map] template[data-map-target=icon][data-name=#{name}]" }
     labels = JSON.parse(css_select("[data-controller=map]").first["data-map-labels-value"])
     assert_equal({ "zoomIn" => "Zoom in", "zoomOut" => "Zoom out", "close" => "Close", "contributors" => "contributors" }, labels)
@@ -260,7 +260,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   test "liste : icône et libellé de l'avantage, aux couleurs de l'équipe" do
     restaurant = restaurants(:nouveau)
     play(restaurant, stop: 3, love: 3)
-    get root_path
+    get restaurants_path
     assert_select "#restaurant_#{restaurant.id} p.adv.adv-stop svg[aria-hidden=true]"
     assert_select "#restaurant_#{restaurant.id} p.adv span", "Avantage Stop Speculoos"
     assert_select "#restaurant_#{restaurants(:petit_cafe).id} p.adv.adv-pending svg"
@@ -281,7 +281,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_response :success
     # La présentation et le bouton, puis le grand match : à l'écran comme au clavier.
-    assert_select "main #home-intro + #grand-match + #home-teams"
+    assert_select "main #home-intro + #grand-match + #galerie"
     assert_select "main .order-first", count: 0
     assert_select "#home-intro #presentation", "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Choisis ton équipe, note tes fins de repas au restaurant, et voyons qui l'emporte."
     assert_select "#home-intro a.btn[href=?]", sign_up_path, "Je choisis mon équipe"
@@ -391,7 +391,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "ni rouge, ni vert, ni pourcentage dans la liste, la carte et la fiche" do
     play(restaurants(:bistrot), stop: 3, love: 3)
-    [ root_path, restaurant_path(restaurants(:bistrot)) ].each do |path|
+    [ root_path, restaurants_path, restaurant_path(restaurants(:bistrot)) ].each do |path|
       get path
       assert_select "main" do |main|
         # Seul l'argument de l'équipe Love, tel quel, parle d'un café « sans speculoos ».
@@ -419,7 +419,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
       get restaurant_path(restaurant)
       assert_select "#restaurant-status"
       assert_select ".match", count: 0
-      get root_path
+      get restaurants_path
       assert_select "#restaurant_#{restaurant.id} .match", count: 0
       get restaurants_path(format: :json)
       assert_nil response.parsed_body.find { |r| r["id"] == restaurant.id }.fetch("match")
@@ -429,7 +429,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "pas de requête par restaurant ni par visite" do
     play(restaurants(:nouveau), stop: 1)
-    paths = [ root_path, restaurants_path(format: :json), restaurant_path(restaurants(:nouveau)) ]
+    paths = [ root_path, restaurants_path, restaurants_path(format: :json), restaurant_path(restaurants(:nouveau)) ]
     paths.each { |path| get path }
     before = paths.map { |path| queries { get path } }
 
@@ -440,7 +440,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "sans restaurant, l'état vide est traduit" do
     Restaurant.destroy_all
-    get root_path, headers: { "Accept-Language" => "en" }
+    get restaurants_path, headers: { "Accept-Language" => "en" }
     assert_select "#empty-state", text: /No restaurant yet/
   end
 
@@ -467,7 +467,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "la liste mène à la fiche" do
-    get root_path
+    get restaurants_path
     assert_select "#restaurants-list a[href=?]", restaurant_path(restaurants(:bistrot))
   end
 
@@ -512,7 +512,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[advantage label], match.keys
     assert_equal label, match["label"]
 
-    get root_path, headers: headers
+    get restaurants_path, headers: headers
     assert_select "#restaurant_#{restaurant.id} .match", text: label
     assert_no_match %r{/10}, css_select("#restaurant_#{restaurant.id}").text
 
@@ -540,7 +540,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def assert_not_listed(restaurant)
-    get root_path
+    get restaurants_path
     assert_select "#restaurant_#{restaurant.id}", count: 0
     assert_no_match restaurant.name, response.body
     get restaurants_path(format: :json)

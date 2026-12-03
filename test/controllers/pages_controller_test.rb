@@ -18,7 +18,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
       "Ajoute ta visite et cherche le restaurant dans l'app. S'il n'y est pas, «#{NBSP}Chercher une adresse#{NBSP}» le trouve chez Google, contacté seulement après ce clic.",
       "Après le repas, prends en photo ta tasse et ce qui l'accompagne. Sans photo, pas de note.",
       "Réponds aux questions.",
-      "L'équipe de modération valide ta visite."
+      "L'équipe de modération valide ta visite. Elle entre alors dans la galerie de l'accueil, avec ta photo, le restaurant et ton équipe, sans ton pseudo."
     ], css_select("#play ol li").map(&:text)
     assert_select "#points p", "Chaque visite reçoit une note sur 10, selon ton équipe."
     assert_select "#weights", "Ce qui accompagne ta boisson compte pour 60#{NBSP}%, le soin pour 40#{NBSP}%."

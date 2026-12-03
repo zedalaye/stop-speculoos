@@ -38,7 +38,7 @@ en:
       restaurant: "Add your visit and look for the restaurant in the app. If it isn't there, “Search for an address” finds it with Google, contacted only after that click."
       photo: "After the meal, take a photo of your cup and what comes with it. No photo, no score."
       answers: "Answer the questions."
-      moderation: "The moderation team approves your visit."
+      moderation: "The moderation team approves your visit. It then joins the gallery on the home page, with your photo, the restaurant and your team, without your username."
     points:
       title: "The points"
       scale: "Each visit gets a score out of %{scale}, according to your team."
@@ -172,7 +172,7 @@ en:
             why: "security, disputes"
             basis: "legitimate interest"
             duration: "%{duration}; kept with the number of the admin or of the account concerned, without a name, even after the account is deleted"
-      required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public. Location data is removed from photos."
+      required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public: photos also appear in the gallery on the home page, without your username. Location data is removed from photos."
       recipients:
         title: "Who receives them"
         text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States; server management), OpenStreetMap (OpenStreetMap Foundation, United Kingdom; your IP address, when the map is displayed), Google (your IP address and your search, only after you click “Search for an address” when adding a visit)."
@@ -198,6 +198,7 @@ en:
   # Restaurants
   restaurants:
     title: "Restaurants"
+    list: "The list"
     name: "Name"
     address: "Address"
     search_placeholder: "Start typing the name or address..."
@@ -214,6 +215,28 @@ en:
       pending: "Pending moderation"
       approved: "Approved"
       rejected: "Rejected"
+
+  # Home gallery
+  gallery:
+    title: "The gallery"
+    team: "Team"
+    all_teams: "All"
+    served: "With the cup"
+    all_served: "Anything"
+    served_speculoos: "A speculoos"
+    served_other: "Something else"
+    served_nothing: "Nothing"
+    region: "Region"
+    all_regions: "All regions"
+    filter: "Filter"
+    page: "Photos, page %{number}"
+    pages: "Gallery pages"
+    more: "See more"
+    previous: "Newer photos"
+    all_restaurants: "All restaurants"
+    empty:
+      title: "No photo here yet."
+      message: "Kick things off!"
 
   # Regions, from the postal code (app/models/region.rb)
   regions:

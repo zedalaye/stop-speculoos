@@ -1,38 +1,8 @@
 <% content_for :theme, "kermesse" %>
+<%# Page provisoire : la liste et la carte de tous les restaurants, sans recherche ni
+    pagination. Elles quittent l'accueil, qui montre la galerie. %>
 <div class="max-w-6xl mx-auto -mt-4 flex flex-col gap-8">
-  <%# Non connecté, la présentation et le bouton se lisent sans défiler, avant le grand
-      match. %>
-  <div id="home-intro" class="box space-y-3">
-    <h1 class="title text-4xl sm:text-5xl"><%= t("app.name") %></h1>
-    <p id="tagline" class="text-lg font-extrabold text-balance sm:text-2xl"><%= t("app.tagline") %></p>
-    <% if user_signed_in? %>
-      <p class="pt-1"><%= add_visit_link class: "btn", id: "home-add-visit" %></p>
-    <% else %>
-      <p id="presentation" class="max-w-3xl sm:text-lg"><%= t("home.presentation") %></p>
-      <div class="flex flex-wrap gap-3 pt-1">
-        <%= link_to t("home.pick_team"), sign_up_path, class: "btn" %>
-        <%= link_to t("nav.rules"), rules_path, class: "btn btn-plain" %>
-      </div>
-    <% end %>
-  </div>
-
-  <%= render "grand_match", match: @grand_match %>
-
-  <ul id="home-teams" class="box grid grid-cols-2 gap-3">
-    <% Scoring::TEAMS.each do |team| %>
-      <li class="team-panel team-<%= team %> flex flex-col items-center text-center">
-        <svg class="h-auto w-24 max-w-full rounded-full bg-white" viewBox="<%= team == "stop" ? "-4 -2 116 140" : "-13 -2 116 140" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: team %></svg>
-        <p class="mt-1 font-extrabold text-balance"><%= t("teams.names.#{team}") %></p>
-        <p class="text-sm font-bold text-balance"><%= t("teams.slogans.#{team}") %></p>
-        <p class="mt-1 text-sm text-balance"><%= t("teams.pitches.#{team}") %></p>
-      </li>
-    <% end %>
-  </ul>
-
-  <aside id="grumps" class="box bg-sun -rotate-[0.5deg]" aria-labelledby="grumps-title">
-    <h2 id="grumps-title" class="title text-2xl mb-1"><%= t("grumps.title") %></h2>
-    <p class="font-bold"><%= t("grumps.body") %></p>
-  </aside>
+  <h1 class="title text-4xl sm:text-5xl"><%= t("restaurants.title") %></h1>
 
   <section class="box">
     <h2 class="title text-2xl mb-4"><%= t("nav.map") %></h2>
@@ -48,7 +18,7 @@
   </section>
 
   <section class="box">
-    <h2 class="title text-2xl mb-5"><%= t("restaurants.title") %></h2>
+    <h2 class="title text-2xl mb-5"><%= t("restaurants.list") %></h2>
 
     <% if @restaurants.any? %>
       <div id="restaurants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
