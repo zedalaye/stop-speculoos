@@ -15,6 +15,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#match p", "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Stop Speculoos veut être surprise. Love Speculoos veut son biscuit. Les deux ont raison, et aucune ne gagne contre un restaurant."
     assert_equal [
       "Choisis ton équipe. Tu peux en changer tous les 30 jours.",
+      "Ajoute ta visite et cherche le restaurant dans l'app. S'il n'y est pas, «#{NBSP}Chercher une adresse#{NBSP}» le trouve chez Google, contacté seulement après ce clic.",
       "Après le repas, prends en photo ta tasse et ce qui l'accompagne. Sans photo, pas de note.",
       "Réponds aux questions.",
       "L'équipe de modération valide ta visite."

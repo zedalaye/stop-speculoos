@@ -15,6 +15,7 @@
       </div>
 
       <div class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-2 md:gap-x-2">
+        <%= add_visit_link class: "btn text-sm px-3 py-1.5" %>
         <% if user_signed_in? %>
           <% if current_user.admin? %>
             <%= nav_link t("nav.moderation", count: moderation_count), admin_visits_path %>
@@ -25,7 +26,7 @@
           <%= button_to t("nav.sign_out"), sign_out_path, method: :delete, class: "nav-link" %>
         <% else %>
           <%= nav_link t("nav.sign_in"), sign_in_path %>
-          <%= link_to t("nav.sign_up"), sign_up_path, class: "btn text-sm px-3 py-1.5" %>
+          <%= nav_link t("nav.sign_up"), sign_up_path %>
         <% end %>
       </div>
     </div>

@@ -6,17 +6,36 @@
 
   <div id="moderation-queue" class="space-y-6">
     <% @records.each do |visit| %>
-      <article class="space-y-3">
+      <% restaurant = visit.restaurant %>
+      <% with_restaurant = visit.with_new_restaurant? %>
+      <article id="<%= dom_id(visit, :moderation) %>" class="space-y-3">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="text-lg font-semibold text-gray-900"><%= link_to visit.restaurant.name, visit.restaurant, class: "hover:text-indigo-600" %></h2>
-          <% unless visit.restaurant.moderated? %>
-            <%= status_badge(visit.restaurant) %>
+          <h2 class="text-lg font-semibold text-gray-900"><%= link_to restaurant.name, restaurant, class: "hover:text-indigo-600" %></h2>
+          <% unless restaurant.moderated? %>
+            <%= status_badge(restaurant) %>
           <% end %>
         </div>
+        <%# Le restaurant proposé avec la visite se relit ici, avec elle. %>
+        <% if with_restaurant %>
+          <section id="<%= dom_id(restaurant, :new) %>" class="border-2 border-amber-400 bg-amber-50 rounded-lg p-4 space-y-2" aria-label="<%= t("admin.visits.new_restaurant") %>">
+            <p class="font-bold text-gray-900"><%= t("admin.visits.new_restaurant") %></p>
+            <%= render "admin/restaurants/details", restaurant: restaurant %>
+            <%= render "admin/restaurants/possible_duplicates", restaurant: restaurant, others: @possible_duplicates.fetch(restaurant.id) %>
+            <%= render "admin/shared/actions", record: restaurant, approve_label: t("admin.restaurants.approve_alone"), params: { from: "visits" } %>
+          </section>
+        <% elsif restaurant.rejected? %>
+          <p class="rejected-restaurant font-bold text-red-700"><%= t("admin.visits.rejected_restaurant") %></p>
+        <% end %>
         <%= render "visits/visit", visit: visit %>
         <%= render "admin/visits/rating", visit: visit %>
         <%= render "admin/visits/sharing_photos", visit: visit, others: @sharing_photos.fetch(visit.id) %>
-        <%= render "admin/shared/actions", record: visit %>
+        <% if with_restaurant %>
+          <%= render "admin/shared/actions", record: visit, approve_label: t("admin.visits.approve.with_restaurant"), params: { restaurant_version: restaurant.review_version } %>
+        <% elsif restaurant.rejected? %>
+          <%= render "admin/shared/actions", record: visit, approvable: false %>
+        <% else %>
+          <%= render "admin/shared/actions", record: visit %>
+        <% end %>
       </article>
     <% end %>
   </div>

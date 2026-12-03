@@ -20,9 +20,13 @@ class MalformedRequestsTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     visit = counted_visit(users(:alice), restaurants(:nouveau))
     assert_nothing_written do
-      post restaurants_path, params: { restaurant: restaurant(name: "Le\0Café") }
+      post visits_path, params: { restaurant: restaurant(name: "Le\0Café"), visit: { accompaniment: "nothing" } }
       assert_response :bad_request
-      post restaurants_path, params: { restaurant: restaurant(address: "1 rue\0") }, as: :json
+      post visits_path, params: { restaurant: restaurant(address: "1 rue\0"), visit: { accompaniment: "nothing" } }, as: :json
+      assert_response :bad_request
+      post visits_path, params: { restaurant: restaurant(google_place_id: "ChIJ\0"), visit: { accompaniment: "nothing" } }
+      assert_response :bad_request
+      get new_visit_path, params: { q: "Ly\0on" }
       assert_response :bad_request
       patch visit_path(visit), params: { visit: { accompaniment: "nothing", comment: "a\0b" } }
       assert_response :bad_request
@@ -51,7 +55,9 @@ class MalformedRequestsTest < ActionDispatch::IntegrationTest
     assert_nothing_written do
       [ "x", [ "x" ], 5 ].each do |value|
         %i[json form].each do |format|
-          send_request(:post, restaurants_path, { restaurant: value }, format)
+          send_request(:post, visits_path, { restaurant: value, visit: { accompaniment: "nothing" } }, format)
+          assert_response :bad_request, [ value, format ].inspect
+          send_request(:post, visits_path, { restaurant: restaurant, visit: value }, format)
           assert_response :bad_request, [ value, format ].inspect
           send_request(:post, restaurant_visits_path(restaurants(:bistrot)), { visit: value }, format)
           assert_response :bad_request, [ value, format ].inspect
@@ -88,8 +94,10 @@ class MalformedRequestsTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     assert_nothing_written do
       [ true, nil, [ "x" ], { a: "x" } ].each do |value|
-        post restaurants_path, params: { restaurant: restaurant(name: "Le Café", latitude: value) }, as: :json
+        post visits_path, params: { restaurant: restaurant(name: "Le Café", latitude: value, google_place_id: value), visit: { accompaniment: "nothing" } }, as: :json
         assert_client_error value
+        get new_visit_path, params: { q: value, page: value }, as: :json
+        assert_includes [ 200, 400, 406 ], response.status, value.inspect
         post restaurant_visits_path(restaurants(:bistrot)),
           params: { visit: { accompaniment: value, accompaniment_rating: value, enthusiasm: value, comment: value, new_photos: value, removed_photo_ids: value } }, as: :json
         assert_client_error value
@@ -120,7 +128,7 @@ class MalformedRequestsTest < ActionDispatch::IntegrationTest
 
     sign_in_as users(:alice)
     [ "application/json", "image/png" ].each do |accept|
-      post restaurants_path, params: { restaurant: { name: "" } }, headers: { "Accept" => accept }
+      post visits_path, params: { restaurant: { name: "" }, visit: { comment: "x" } }, headers: { "Accept" => accept }
       assert_response :not_acceptable, accept
       post restaurant_visits_path(restaurants(:bistrot)), params: { visit: { comment: "x" } }, headers: { "Accept" => accept }
       assert_response :not_acceptable, accept

@@ -35,6 +35,7 @@ en:
       team:
         one: "Choose your team. You can change it once a day."
         other: "Choose your team. You can change it once every %{count} days."
+      restaurant: "Add your visit and look for the restaurant in the app. If it isn't there, “Search for an address” finds it with Google, contacted only after that click."
       photo: "After the meal, take a photo of your cup and what comes with it. No photo, no score."
       answers: "Answer the questions."
       moderation: "The moderation team approves your visit."
@@ -174,7 +175,7 @@ en:
       required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public. Location data is removed from photos."
       recipients:
         title: "Who receives them"
-        text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States; server management), OpenStreetMap (OpenStreetMap Foundation, United Kingdom; your IP address, when the map is displayed), Google (your IP address and your search, only after your click)."
+        text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States; server management), OpenStreetMap (OpenStreetMap Foundation, United Kingdom; your IP address, when the map is displayed), Google (your IP address and your search, only after you click “Search for an address” when adding a visit)."
         contact_html: "Messages to %{email}: Infomaniak (Switzerland) and Google (the controller's mailbox); kept for as long as it takes to handle your request, %{duration} at most."
       transfers:
         title: "Outside the European Union"
@@ -197,7 +198,6 @@ en:
   # Restaurants
   restaurants:
     title: "Restaurants"
-    add: "Add a restaurant"
     name: "Name"
     address: "Address"
     search_placeholder: "Start typing the name or address..."
@@ -206,16 +206,35 @@ en:
     search_notice: "When you click, your browser contacts Google."
     search_help: "The address is chosen from Google's suggestions."
     search_unavailable: "Google's search isn't responding. Try again later."
-    submit: "Add restaurant"
-    created_successfully: "Restaurant added successfully (pending moderation)"
     empty:
       title: "No restaurant yet"
-      message: "Be the first to add a restaurant!"
+      message: "Add the first visit, with its restaurant!"
     sign_in_to_add_visit: "Sign in to add a visit"
     status:
       pending: "Pending moderation"
       approved: "Approved"
       rejected: "Rejected"
+
+  # Regions, from the postal code (app/models/region.rb)
+  regions:
+    auvergne-rhone-alpes: "Auvergne-Rhône-Alpes"
+    bourgogne-franche-comte: "Bourgogne-Franche-Comté"
+    bretagne: "Brittany"
+    centre-val-de-loire: "Centre-Val de Loire"
+    corse: "Corsica"
+    grand-est: "Grand Est"
+    hauts-de-france: "Hauts-de-France"
+    ile-de-france: "Île-de-France"
+    normandie: "Normandy"
+    nouvelle-aquitaine: "Nouvelle-Aquitaine"
+    occitanie: "Occitanie"
+    pays-de-la-loire: "Pays de la Loire"
+    provence-alpes-cote-d-azur: "Provence-Alpes-Côte d'Azur"
+    guadeloupe: "Guadeloupe"
+    martinique: "Martinique"
+    guyane: "French Guiana"
+    la-reunion: "Réunion"
+    mayotte: "Mayotte"
 
   # Message to grumps, on the home page
   grumps:
@@ -364,11 +383,31 @@ en:
     moderation_notice: "Your visit will be published, with your username, once approved by the team."
     restaurant_not_public: "The restaurant is not published: only you and the team can see this visit."
     created_successfully: "Visit saved, pending moderation"
+    created_in_known_restaurant: "This restaurant was already in the app: your visit was added to it, pending moderation."
+    too_many_restaurants: "You have added too many restaurants in a short time. Please try again later."
+    # Choosing the restaurant, before the visit
+    find:
+      title: "Which restaurant?"
+      label: "Name or town"
+      help: "Look first among the restaurants already added."
+      submit: "Search"
+      results: "Restaurants found for “%{query}”"
+      none: "No restaurant found for “%{query}”."
+      choose: "Choose"
+      choose_named: "Choose %{name}"
+      pages: "Result pages"
+      previous: "Previous results"
+      next: "Next results"
+      not_listed: "Not in the list?"
+      chosen: "Restaurant chosen. Go on with the photo and the questions."
+      known: "This restaurant is already in the app:"
+      known_link: "Add my visit to this restaurant"
     updated_successfully: "Visit updated"
     deleted_successfully: "Visit deleted"
     delete_confirm: "Are you sure? An older visit that was replaced no longer counts."
     too_many: "You have added too many visits in a short time. Please try again later."
     too_many_changes: "You have changed your visits too often in a short time. Try again later."
+    too_many_searches: "You have run too many searches in a short time. Try again in a few minutes."
     photos:
       alt: "Photo %{number} of the visit"
       add: "Photo of your hot drink (required)"
@@ -430,7 +469,11 @@ en:
       changed: "This visit has changed since the page was displayed: review it again before deciding."
       approve:
         button: "Approve"
+        with_restaurant: "Approve the visit and the restaurant"
         done: "Visit approved."
+        done_with_restaurant: "Visit and restaurant approved."
+      new_restaurant: "New restaurant, submitted with this visit"
+      rejected_restaurant: "Restaurant rejected: this visit cannot be approved."
       reject:
         button: "Reject"
         done: "Visit rejected."
@@ -445,6 +488,11 @@ en:
         one: "1 pending restaurant"
         other: "%{count} pending restaurants"
       added_by: "added by %{username} on %{date}"
+      region: "Region: %{region}"
+      unknown_region: "unknown"
+      place_id: "Google place ID: %{id}"
+      place_id_link: "see on Google Maps"
+      approve_alone: "Approve the restaurant only"
       unknown_author: "unknown author"
       possible_duplicates:
         one: "Possible duplicate: a restaurant with a similar name within %{distance} m"
@@ -456,6 +504,7 @@ en:
       reject:
         button: "Reject"
         done: "Restaurant rejected."
+        done_with_visits: "Restaurant rejected, with its pending visits."
     photos:
       title: "Reported photos"
       tab:

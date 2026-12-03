@@ -7,7 +7,9 @@ class FormLogsTest < ActionDispatch::IntegrationTest
   USERNAME = "zorglubette".freeze
   COMMENT = "Commentaire tres reconnaissable".freeze
   FILENAME = "fichier-reconnaissable.png".freeze
-  RESTAURANT = { name: "Chez Quetzalcoatl", address: "42 impasse du Zeppelin", latitude: "47.123456", longitude: "-1.654321" }.freeze
+  RESTAURANT = { name: "Chez Quetzalcoatl", address: "42 impasse du Zeppelin, 44000 Nantes, France", latitude: "47.123456", longitude: "-1.654321",
+                 google_place_id: "ChIJPlaceReconnaissable" }.freeze
+  QUERY = "Quetzalville".freeze
   ANSWERS = { accompaniment: "other", accompaniment_rating: "3", enthusiasm: "2", atmosphere: "1", welcome: "3", attentiveness: "2", ending: "1" }.freeze
 
   test "inscription : ni l'adresse ni la case de l'âge" do
@@ -36,13 +38,30 @@ class FormLogsTest < ActionDispatch::IntegrationTest
     assert_filtered logs, %w[team]
   end
 
-  test "ajout d'un restaurant : ni nom, ni adresse, ni position" do
+  test "visite avec un restaurant nouveau : ni nom, ni adresse, ni position, ni lieu de Google" do
     sign_in_as users(:alice)
     logs = capture_logs do
-      assert_difference(-> { Restaurant.count }) { post restaurants_path, params: { restaurant: RESTAURANT } }
+      assert_difference(-> { Restaurant.count }, Visit::PhotoFile.vips_available? ? 1 : 0) do
+        post visits_path, params: { restaurant: RESTAURANT, visit: ANSWERS.merge(comment: COMMENT, new_photos: [ photo ]) }
+      end
     end
-    assert_filtered logs, %w[name address latitude longitude]
+    assert_filtered logs, %w[name address latitude longitude google_place_id comment]
     RESTAURANT.each_value { |value| assert_not_includes logs, value }
+    assert_not_includes logs, COMMENT
+    assert_equal "pays-de-la-loire", Restaurant.find_by(google_place_id: RESTAURANT[:google_place_id])&.region if Visit::PhotoFile.vips_available?
+  end
+
+  test "recherche d'un restaurant et lieu de Google : ni le texte cherché, ni l'identifiant, ni la position, même dans l'adresse demandée" do
+    sign_in_as users(:alice)
+    logs = capture_logs do
+      get new_visit_path, params: { q: QUERY, page: "2" }
+      get restaurant_place_path, params: RESTAURANT.slice(:google_place_id, :latitude, :longitude)
+    end
+    assert_filtered logs, %w[q google_place_id latitude longitude]
+    assert_not_includes logs, QUERY
+    RESTAURANT.slice(:google_place_id, :latitude, :longitude).each_value { |value| assert_not_includes logs, value }
+    assert_includes logs, %("page" => "2")
+    assert_match %r{Started GET "/visits/new\?q=\[FILTERED\]&page=2"}, logs
   end
 
   test "ajout et modification d'une visite : ni réponses, ni commentaire, ni fichiers ; les identifiants restent" do

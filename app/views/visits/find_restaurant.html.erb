@@ -1,0 +1,63 @@
+<% content_for :title, t("visits.add_visit") %>
+<% content_for :theme, "kermesse" %>
+<%# Voir GooglePlaces : cette page ne s'affiche et ne se quitte qu'en rechargeant tout. Google
+    n'est contacté qu'après un clic sur « Chercher une adresse ». %>
+<% turbo_page_requires_reload %>
+<% content_for :turbo, "false" %>
+
+<div class="max-w-2xl mx-auto space-y-6">
+  <section class="box space-y-4" aria-labelledby="find-title">
+    <h1 class="title text-3xl"><%= t("visits.add_visit") %></h1>
+    <h2 id="find-title" class="title text-2xl"><%= t("visits.find.title") %></h2>
+
+    <%= form_with url: new_visit_path, method: :get, html: { role: "search" }, class: "flex flex-wrap items-end gap-3" do |f| %>
+      <div class="min-w-0 grow basis-48">
+        <%= f.label :q, t("visits.find.label"), class: "block font-extrabold mb-1" %>
+        <%= f.search_field :q, value: @query, maxlength: Restaurant::SEARCH_MAX_LENGTH, autocomplete: "off", class: "field", aria: { describedby: "find-help" } %>
+      </div>
+      <%= f.submit t("visits.find.submit"), name: nil, class: "btn" %>
+      <p id="find-help" class="basis-full text-sm"><%= t("visits.find.help") %></p>
+    <% end %>
+
+    <% if @query.present? %>
+      <% if @results.any? %>
+        <ul id="restaurant-results" class="space-y-3" aria-label="<%= t("visits.find.results", query: @query) %>">
+          <% @results.each do |restaurant| %>
+            <li id="<%= dom_id(restaurant, :result) %>" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-ink bg-white p-3">
+              <div class="min-w-0 grow basis-48">
+                <p class="font-extrabold break-words"><%= restaurant.name %></p>
+                <p class="text-sm break-words"><%= restaurant.address %></p>
+                <% unless restaurant.moderated? %>
+                  <p class="text-sm font-bold"><%= t("restaurants.status.pending") %></p>
+                <% end %>
+              </div>
+              <%= link_to t("visits.find.choose"), new_restaurant_visit_path(restaurant), class: "btn btn-plain",
+                    aria: { label: t("visits.find.choose_named", name: restaurant.name) } %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p id="no-results" class="font-bold"><%= t("visits.find.none", query: @query) %></p>
+      <% end %>
+
+      <% if @page > 1 || @more_results %>
+        <nav class="flex flex-wrap justify-between gap-3" aria-label="<%= t("visits.find.pages") %>">
+          <% if @page > 1 %>
+            <%= link_to t("visits.find.previous"), new_visit_path(q: @query, page: @page - 1), rel: "prev", class: "link" %>
+          <% end %>
+          <% if @more_results && @page < Restaurant::SEARCH_MAX_PAGES %>
+            <%= link_to t("visits.find.next"), new_visit_path(q: @query, page: @page + 1), rel: "next", class: "link ml-auto" %>
+          <% end %>
+        </nav>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%# Après une recherche, ou pour réafficher une saisie refusée. %>
+  <% if @new_restaurant_form %>
+    <section id="new-restaurant" class="box space-y-4" aria-labelledby="new-restaurant-title">
+      <h2 id="new-restaurant-title" class="title text-2xl"><%= t("visits.find.not_listed") %></h2>
+      <%= render "form", visit: @visit, url: visits_path, cancel_path: root_path, restaurant: @restaurant %>
+    </section>
+  <% end %>
+</div>

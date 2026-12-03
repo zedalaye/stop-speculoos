@@ -1,0 +1,31 @@
+<%# Adresse choisie dans les suggestions de Google, qui donnent aussi la position et
+    l'identifiant du lieu. Rien n'est demandé à Google avant le clic. %>
+<%= fields :restaurant, model: restaurant do |r| %>
+  <div data-places-autocomplete-target="search" tabindex="-1">
+    <%# Vide, le champ ferait croire qu'une adresse tapée suffit. %>
+    <%= tag.div data: { places_autocomplete_target: "field" }, hidden: restaurant.address.blank? do %>
+      <%= r.label :address, t("restaurants.address"), class: "block font-extrabold mb-1" %>
+      <%= r.text_field :address,
+          data: { places_autocomplete_target: "address", action: "places-autocomplete#forgetPosition" },
+          autocomplete: "off", class: "field", aria: { describedby: "address-help" } %>
+    <% end %>
+    <p id="address-help" class="mt-1 text-sm font-bold"><%= t("restaurants.search_help") %></p>
+    <noscript><p class="mt-1 text-sm"><%= t("restaurants.javascript_required") %></p></noscript>
+    <% if google_places_key %>
+      <div data-places-autocomplete-target="consent" hidden class="mt-3">
+        <button type="button" class="btn btn-plain" aria-describedby="google-notice"
+          data-places-autocomplete-target="button" data-action="places-autocomplete#search"><%= t("restaurants.search") %></button>
+        <p id="google-notice" class="mt-2 text-sm"><%= t("restaurants.search_notice") %></p>
+      </div>
+    <% end %>
+    <p data-places-autocomplete-target="status" role="status" class="mt-2 text-sm font-bold"></p>
+  </div>
+
+  <%# Le lieu est déjà dans l'app : on le propose plutôt qu'un doublon. Rempli par le
+      contrôleur, en texte seulement. %>
+  <div id="known-restaurant" data-places-autocomplete-target="known" hidden class="rounded-xl border-2 border-ink bg-sun p-3 space-y-2">
+    <p class="font-extrabold"><%= t("visits.find.known") %></p>
+    <p class="break-words"><span class="font-extrabold" data-places-autocomplete-target="knownName"></span><br><span data-places-autocomplete-target="knownAddress"></span></p>
+    <p><a class="btn btn-plain" href="<%= new_visit_path %>" data-places-autocomplete-target="knownLink"><%= t("visits.find.known_link") %></a></p>
+  </div>
+<% end %>

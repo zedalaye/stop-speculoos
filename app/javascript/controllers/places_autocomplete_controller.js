@@ -5,11 +5,14 @@ const GIVE_UP_AFTER = 10000 // ms
 
 // Connects to data-controller="places-autocomplete"
 //
-// Choix de l'adresse dans les suggestions de Google, qui donnent aussi la position. Rien
-// n'est demandé à Google avant un clic sur « Chercher une adresse ».
+// Choix de l'adresse dans les suggestions de Google, qui donnent aussi la position et
+// l'identifiant du lieu. Rien n'est demandé à Google avant un clic sur « Chercher une
+// adresse ». Une fois le lieu choisi, le reste du formulaire de visite apparaît (details), et
+// si le lieu est déjà dans l'app, son restaurant est proposé (lookup, même origine).
 export default class extends Controller {
-  static targets = ["address", "button", "consent", "field", "latitude", "longitude", "name", "search", "status"]
-  static values = { script: String, placeholder: String, unavailable: String }
+  static targets = ["address", "button", "consent", "details", "field", "known", "knownAddress", "knownLink", "knownName",
+    "latitude", "longitude", "name", "placeId", "search", "status"]
+  static values = { script: String, placeholder: String, unavailable: String, lookup: String, chosen: String }
 
   // Sans JavaScript, le bouton ne servirait à rien : il reste caché.
   connect() {
@@ -62,6 +65,7 @@ export default class extends Controller {
   forgetPosition() {
     this.latitudeTarget.value = ""
     this.longitudeTarget.value = ""
+    if (this.hasPlaceIdTarget) this.placeIdTarget.value = ""
   }
 
   // Le script arrive après la page, et la bibliothèque Places après le script.
@@ -143,9 +147,41 @@ export default class extends Controller {
           this.longitudeTarget.value = place.location.lng()
         }
       }
+
+      if (this.hasPlaceIdTarget) this.placeIdTarget.value = place.id || ""
+      this.showDetails()
+      await this.proposeKnown(place.id, place.location)
     } catch (error) {
       console.error("Error fetching place details:", error)
     }
+  }
+
+  showDetails() {
+    if (!this.hasDetailsTarget) return
+
+    this.detailsTarget.hidden = false
+    this.statusTarget.textContent = this.chosenValue
+  }
+
+  // Le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le
+  // choisir (sinon 404). Écrit en texte ; le lien n'est suivi que vers une adresse de l'app.
+  async proposeKnown(placeId, location) {
+    if (!this.hasKnownTarget) return
+
+    this.knownTarget.hidden = true
+    if (!placeId || !location || !this.lookupValue) return
+
+    const query = new URLSearchParams({ google_place_id: placeId, latitude: location.lat(), longitude: location.lng() })
+    const response = await fetch(`${this.lookupValue}?${query}`, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+    if (!response.ok) return
+
+    const { name, address, url } = await response.json()
+    if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) return
+
+    this.knownNameTarget.textContent = name
+    this.knownAddressTarget.textContent = address
+    this.knownLinkTarget.href = url
+    this.knownTarget.hidden = false
   }
 
   // Store address in a hidden field (since we replaced the input)

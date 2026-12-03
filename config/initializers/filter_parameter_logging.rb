@@ -12,6 +12,8 @@ Rails.application.config.filter_parameters += [
 # de fichiers. Une nouvelle saisie s'ajoute ici et au test (test/integration/form_logs_test.rb).
 Rails.application.config.filter_parameters += [
   /\A(?:comment|username|team|new_photos|age_confirmed)\z/,
+  # Recherche d'un restaurant (nom ou ville), lieu choisi chez Google et sa position, partout.
+  /\A(?:q|google_place_id|latitude|longitude)\z/,
   /\A(?:accompaniment|accompaniment_rating|enthusiasm|atmosphere|welcome|attentiveness|ending)\z/,
   # Champs du restaurant, sous leur clé seulement : « name » seul masquerait trop.
   /\Arestaurant\.(?:name|address|latitude|longitude)\z/

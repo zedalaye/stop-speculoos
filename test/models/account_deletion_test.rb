@@ -130,12 +130,13 @@ class AccountDeletionTest < ActiveSupport::TestCase
   end
 
   test "compte déjà supprimé : introuvable, pour tout ce qu'une requête en cours ferait encore" do
+    require_vips
     alice, photo = User.find(users(:alice).id), add_photo_record(visits(:petit_cafe_bob))
     User.find(alice.id).delete_account!
     [
       -> { alice.delete_account! }, -> { alice.delete_account(FIXTURE_PASSWORD) }, -> { alice.change_password(current: FIXTURE_PASSWORD, password: "tout-nouveau", password_confirmation: "tout-nouveau") },
       -> { alice.choose_team("love") }, -> { UserSession.start(alice) }, -> { Reaction.set(visits(:petit_cafe_bob), alice, "👍") },
-      -> { PhotoReport.report(photo, alice) }, -> { alice.restaurants.new(name: "Encore", address: "Ici", latitude: 1, longitude: 1).submit }
+      -> { PhotoReport.report(photo, alice) }, -> { visit_with_new_restaurant(alice).submit(new_photos: [ upload ]) }
     ].each_with_index do |action, n|
       assert_raises(ActiveRecord::RecordNotFound, n.to_s) { ActiveRecord::Base.transaction(requires_new: true) { action.call } }
     end

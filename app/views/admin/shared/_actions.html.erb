@@ -1,10 +1,13 @@
-<%# Décisions possibles selon l'état du contenu. La version lie la décision au contenu affiché. %>
+<%# Décisions possibles selon l'état du contenu. La version lie la décision au contenu affiché.
+    Facultatifs : approve_label (texte du bouton d'approbation), params (envoyés avec) et
+    approvable (false : pas de bouton d'approbation). %>
 <% texts = "admin.#{record.model_name.plural}" %>
-<div class="flex gap-3">
-  <% unless record.moderated? %>
-    <%= button_to t("#{texts}.approve.button"), [ :approve, :admin, record ], method: :patch, params: { version: record.review_version }, class: "bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 cursor-pointer" %>
+<% extra = local_assigns.fetch(:params, {}) %>
+<div class="flex flex-wrap gap-3">
+  <% unless record.moderated? || local_assigns[:approvable] == false %>
+    <%= button_to local_assigns[:approve_label] || t("#{texts}.approve.button"), [ :approve, :admin, record ], method: :patch, params: { version: record.review_version, **extra }, class: "bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 cursor-pointer" %>
   <% end %>
   <% unless record.rejected? %>
-    <%= button_to t("#{texts}.reject.button"), [ :reject, :admin, record ], method: :patch, params: { version: record.review_version }, class: "bg-red-600 text-white px-4 py-2 rounded-md font-medium hover:bg-red-700 cursor-pointer" %>
+    <%= button_to t("#{texts}.reject.button"), [ :reject, :admin, record ], method: :patch, params: { version: record.review_version, **extra.except(:restaurant_version) }, class: "bg-red-600 text-white px-4 py-2 rounded-md font-medium hover:bg-red-700 cursor-pointer" %>
   <% end %>
 </div>

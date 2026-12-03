@@ -146,7 +146,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       activate_path, new_password_path, legal_notice_path, privacy_path
 
     sign_in_as users(:alice)
-    assert_footer_on account_path, visits_path, new_restaurant_path
+    assert_footer_on account_path, visits_path, new_visit_path(q: "Café")
     delete sign_out_path
 
     sign_in_as users(:diane)

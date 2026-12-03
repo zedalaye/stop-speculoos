@@ -1,0 +1,11 @@
+<%# Nom proposé par Google, modifiable ; position et identifiant du lieu viennent de Google
+    et sont vérifiés à l'enregistrement. %>
+<%= fields :restaurant, model: restaurant do |r| %>
+  <div>
+    <%= r.label :name, t("restaurants.name"), class: "block font-extrabold mb-1" %>
+    <%= r.text_field :name, data: { places_autocomplete_target: "name" }, maxlength: 100, class: "field" %>
+  </div>
+  <%= r.hidden_field :latitude, data: { places_autocomplete_target: "latitude" } %>
+  <%= r.hidden_field :longitude, data: { places_autocomplete_target: "longitude" } %>
+  <%= r.hidden_field :google_place_id, data: { places_autocomplete_target: "placeId" } %>
+<% end %>

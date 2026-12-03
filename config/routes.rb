@@ -32,12 +32,17 @@ Rails.application.routes.draw do
   get "team", to: redirect("/account")
 
   # Main application routes
-  resources :restaurants, only: [ :index, :show, :new, :create ] do
+  # Un restaurant s'ajoute avec une visite : l'ancienne adresse y mène (301).
+  get "restaurants/new", to: redirect("/visits/new")
+  # Le restaurant d'un lieu de Google, s'il est déjà dans l'app (JSON, pour le formulaire).
+  get "restaurants/place", to: "restaurants#place", as: :restaurant_place
+  resources :restaurants, only: [ :index, :show ] do
     resources :visits, only: [ :new, :create ]
     resource :reaction, only: [ :update, :destroy ]
   end
 
-  resources :visits, only: [ :show, :index, :edit, :update, :destroy ] do
+  # Sans restaurant dans l'adresse : on le cherche, ou on l'ajoute avec la visite.
+  resources :visits, only: [ :show, :index, :new, :create, :edit, :update, :destroy ] do
     resource :reaction, only: [ :update, :destroy ]
   end
 

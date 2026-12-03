@@ -1,9 +1,7 @@
 class RestaurantsController < ApplicationController
-  include GooglePlaces
+  before_action :require_authentication, only: :place
 
-  before_action :require_authentication, only: [ :new, :create ]
-
-  rate_limit to: 10, within: 1.hour, only: :create, by: -> { current_user.id }, with: :too_many_requests
+  rate_limit to: 60, within: 10.minutes, only: :place, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "place"
 
   def index
     @restaurants = Restaurant.visible_to(current_user).order(created_at: :desc)
@@ -34,25 +32,14 @@ class RestaurantsController < ApplicationController
     @tally = Reaction::Tally.new([ @restaurant, *@visits ], current_user)
   end
 
-  def new
-    @restaurant = Restaurant.new
-    allow_google_places
-  end
+  # Le lieu choisi dans les suggestions de Google est-il déjà dans l'app ? Seulement parmi les
+  # restaurants auxquels le compte peut ajouter une visite, à la position reçue (comme
+  # Visit#submit) ; sinon 404, sans dire pourquoi.
+  def place
+    restaurant = Restaurant.choosable_by(current_user).where.not(google_place_id: nil).find_by!(google_place_id: text_param(params[:google_place_id]))
+    position = Restaurant.new(latitude: Float(text_param(params[:latitude]), exception: false), longitude: Float(text_param(params[:longitude]), exception: false))
+    raise ActiveRecord::RecordNotFound unless restaurant.near?(position)
 
-  def create
-    @restaurant = current_user.restaurants.new(restaurant_params)
-
-    if @restaurant.submit
-      redirect_to restaurants_path, notice: t("restaurants.created_successfully")
-    else
-      allow_google_places
-      render :new, status: :unprocessable_entity
-    end
-  end
-
-  private
-
-  def restaurant_params
-    params.expect(restaurant: [ :name, :address, :latitude, :longitude ])
+    render json: { name: restaurant.name, address: restaurant.address, url: new_restaurant_visit_path(restaurant) }
   end
 end

@@ -1,9 +1,9 @@
 require "test_helper"
 require "open3"
 
-# Complétion d'adresse : Google n'est autorisé par la CSP que sur le formulaire d'ajout de
-# restaurant d'une personne connectée, et n'y est chargé qu'après un clic. Aucune connexion à
-# Google.
+# Complétion d'adresse : Google n'est autorisé par la CSP que sur la page d'une nouvelle visite
+# sans restaurant choisi, d'une personne connectée, et n'y est chargé qu'après un clic. Aucune
+# connexion à Google.
 class GooglePlacesTest < ActionDispatch::IntegrationTest
   KEY = "cle-factice".freeze
   SCRIPT = "https://maps.googleapis.com/maps/api/js".freeze
@@ -13,9 +13,11 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       [ root_path, restaurants_path, restaurant_path(restaurants(:petit_cafe)), rules_path, sign_in_path, sign_up_path, activate_path,
         new_password_path, new_password_reset_path ].each { |path| assert_without_google(path) }
 
-      get new_restaurant_path
-      assert_redirected_to sign_in_path
-      assert_no_google
+      [ new_visit_path, "/restaurants/new" ].each do |path|
+        get path
+        assert_response :redirect
+        assert_no_google
+      end
     end
   end
 
@@ -24,21 +26,18 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       sign_in_as users(:diane)
       [ root_path, restaurants_path, restaurant_path(restaurants(:petit_cafe)), new_restaurant_visit_path(restaurants(:petit_cafe)), visits_path,
         account_path, new_account_deletion_path, rules_path, admin_visits_path, admin_restaurants_path, admin_photos_path ].each { |path| assert_without_google(path) }
-
-      post restaurants_path, params: { restaurant: { name: "Chez Léa", address: "1 rue du Test", latitude: 45.1, longitude: 4.1 } }
-      assert_redirected_to restaurants_path
-      assert_no_google
     end
   end
 
-  test "sur le formulaire d'ajout, y compris refusé" do
+  test "sur la nouvelle visite sans restaurant, avant et après une recherche, y compris refusée" do
     with_env("GOOGLE_MAPS_API_KEY" => KEY) do
       sign_in_as users(:alice)
-      get new_restaurant_path
+      assert_without_google(new_visit_path)
+      get new_visit_path(q: "introuvable")
       assert_response :success
       assert_google_on_click
 
-      post restaurants_path, params: { restaurant: { name: "", address: "1 rue du Test", latitude: 45.1, longitude: 4.1 } }
+      post visits_path, params: { restaurant: { name: "", address: "1 rue du Test", latitude: 45.1, longitude: 4.1 }, visit: { accompaniment: "nothing" } }
       assert_response :unprocessable_entity
       assert_google_on_click
       assert_select "input[name='restaurant[address]'][value=?]", "1 rue du Test"
@@ -50,7 +49,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
   test "sans clé, ni script ni source autorisée, ni bouton" do
     with_env("GOOGLE_MAPS_API_KEY" => "") do
       sign_in_as users(:alice)
-      assert_without_google(new_restaurant_path)
+      assert_without_google(new_visit_path(q: "introuvable"))
       assert_select "main button[type=button]", count: 0
       assert_select "[hidden] input[name='restaurant[address]']"
       assert_select "#address-help", "L'adresse se choisit dans les suggestions de Google."
@@ -62,7 +61,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       sign_in_as users(:alice)
       { "fr" => [ "Chercher une adresse", "En cliquant, ton navigateur contacte Google.", "L'adresse se choisit dans les suggestions de Google." ],
         "en" => [ "Search for an address", "When you click, your browser contacts Google.", "The address is chosen from Google's suggestions." ] }.each do |locale, (button, notice, help)|
-        get new_restaurant_path, headers: { "Accept-Language" => locale }
+        get new_visit_path(q: "introuvable"), headers: { "Accept-Language" => locale }
         assert_select "[hidden] button[type=button][aria-describedby=google-notice][data-action='places-autocomplete#search']", button
         assert_select "#google-notice", notice
         assert_select "[hidden] > input[type=text][name='restaurant[address]'][aria-describedby=address-help]"
@@ -79,7 +78,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     [ { latitude: "", longitude: "" }, {} ].each do |position|
       assert_no_difference -> { Restaurant.count } do
-        post restaurants_path, params: { restaurant: { name: "Chez Léa", address: "1 rue du Test", **position } }
+        post visits_path, params: { restaurant: { name: "Chez Léa", address: "1 rue du Test", **position }, visit: { accompaniment: "nothing" } }
       end
       assert_response :unprocessable_entity
       assert_select "input[name='restaurant[name]'][value=?]", "Chez Léa"
@@ -93,17 +92,19 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     get root_path
     assert_select "body:not([data-turbo])"
-    assert_select "a[href=?][data-turbo=false]", new_restaurant_path
-    assert_select "a[href=?]:not([data-turbo=false])", new_restaurant_path, count: 0
+    assert_select "a[href=?][data-turbo=false]", new_visit_path, minimum: 2
+    assert_select "a[href=?]:not([data-turbo=false])", new_visit_path, count: 0
 
     form = -> {
       assert_select "head meta[name=turbo-visit-control][content=reload]"
       assert_select "body[data-turbo=false]"
-      assert_select "[data-turbo]", count: 1
+      assert_select "[data-turbo]:not([href='#{new_visit_path}'])", count: 1
     }
-    get new_restaurant_path
+    get new_visit_path
     form.call
-    post restaurants_path, params: { restaurant: { name: "", address: "", latitude: "", longitude: "" } }
+    get new_visit_path(q: "Café", page: 2)
+    form.call
+    post visits_path, params: { restaurant: { name: "", address: "", latitude: "", longitude: "" }, visit: { accompaniment: "nothing" } }
     assert_response :unprocessable_entity
     form.call
   end
@@ -162,6 +163,55 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
     JS
   end
 
+  test "lieu choisi : identifiant, suite du formulaire, et restaurant déjà dans l'app proposé en texte" do
+    run_controller <<~JS
+      Object.assign(controller, {
+        hasDetailsTarget: true, detailsTarget: { hidden: true }, hasPlaceIdTarget: true, placeIdTarget: { value: "" },
+        hasNameTarget: true, nameTarget: { value: "" }, hasLatitudeTarget: true, hasLongitudeTarget: true,
+        hasKnownTarget: true, knownTarget: { hidden: true }, knownNameTarget: {}, knownAddressTarget: {}, knownLinkTarget: {},
+        lookupValue: "/restaurants/place", chosenValue: "Choisi", autocompleteElement: fake("gmp-place-autocomplete")
+      })
+      const requests = []
+      let answer = { ok: true, json: async () => ({ name: "<b>Le Petit Café</b>", address: "1 place", url: "/restaurants/1/visits/new" }) }
+      globalThis.fetch = async (url, options) => { requests.push([ url, options ]); return answer }
+      const place = { id: "ChIJ-a_b", displayName: "Chez Léa", formattedAddress: "2 rue, 69001 Lyon, France",
+        location: { lat: () => 45.7, lng: () => 4.8 }, fetchFields: async () => {} }
+      const select = () => controller.handlePlaceSelect({ toPlace: () => place })
+
+      await select()
+      if (controller.placeIdTarget.value !== "ChIJ-a_b" || controller.nameTarget.value !== "Chez Léa") throw new Error("lieu non repris")
+      if (controller.latitudeTarget.value !== 45.7 || controller.longitudeTarget.value !== 4.8) throw new Error("position non reprise")
+      if (controller.detailsTarget.hidden || controller.statusTarget.textContent !== "Choisi") throw new Error("suite cachée")
+      const [ url, options ] = requests[0]
+      if (url !== "/restaurants/place?google_place_id=ChIJ-a_b&latitude=45.7&longitude=4.8" || options.credentials !== "same-origin") throw new Error(url)
+      if (controller.knownTarget.hidden || controller.knownNameTarget.textContent !== "<b>Le Petit Café</b>") throw new Error("pas proposé")
+      if (controller.knownLinkTarget.href !== "/restaurants/1/visits/new") throw new Error("lien")
+
+      for (const other of [ "//ailleurs.test/", "https://ailleurs.test/", "javascript:alert(1)", 12 ]) {
+        answer = { ok: true, json: async () => ({ name: "x", address: "y", url: other }) }
+        await select()
+        if (!controller.knownTarget.hidden) throw new Error(`lien suivi : ${other}`)
+      }
+      answer = { ok: false }
+      await select()
+      if (!controller.knownTarget.hidden) throw new Error("404 proposé")
+
+      const location = place.location
+      place.location = undefined
+      await select()
+      if (requests.length !== 6 || !controller.knownTarget.hidden) throw new Error("demandé sans position")
+      place.location = location
+
+      place.id = undefined
+      await select()
+      if (requests.length !== 6 || controller.placeIdTarget.value !== "") throw new Error("demandé sans identifiant")
+
+      controller.placeIdTarget.value = "ChIJ"
+      controller.forgetPosition()
+      if (controller.placeIdTarget.value !== "") throw new Error("identifiant gardé")
+    JS
+  end
+
   test "une adresse retapée à la main n'a plus la position de l'ancienne" do
     run_controller <<~JS
       controller.forgetPosition()
@@ -182,7 +232,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
   end
 
   def assert_no_google
-    assert_no_match(/google|gstatic|#{KEY}/, response.body)
+    assert_no_match(/google(?!_place_id)|gstatic|#{KEY}/, response.body)
     assert_no_match(/google|gstatic|ggpht|unsafe-inline|blob:/, response.headers["Content-Security-Policy"])
   end
 

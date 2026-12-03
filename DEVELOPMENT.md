@@ -104,7 +104,10 @@ de tout le site, par heure et par jour : une part pour l'inscription (refusée a
 autre, réservée, pour le mot de passe oublié (comptée à l'envoi). Un dépassement écrit une
 ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`.
 
-Ajout d'un restaurant ou d'une visite, modification d'une visite, réactions : par compte.
+Ajout d'une visite, modification d'une visite, réactions : par compte. Une visite qui ajoute
+son restaurant compte aussi dans la limite des restaurants (`name: "restaurant"`), comme l'ancienne
+page d'ajout. Restaurant d'un lieu de Google (`/restaurants/place`) et recherche d'un restaurant
+(`/visits/new?q=`, `name: "search"`) : par compte, du même ordre.
 Signalement des photos : par réseau. Affichage : par réseau, par minute et sur plusieurs heures.
 
 Un réseau est une adresse IPv4 ou un /64 IPv6 (un /48 avec une adresse e-mail, ou pour l'affichage
@@ -138,7 +141,8 @@ réservées au compte connecté, sans identifiant dans l'adresse.
   adresse ; seule la tâche `admin:delete_account` y ajoute une ligne. L'adresse et
   le pseudo redeviennent libres.
 - *Verrous*, dans cet ordre partout : les admins (suspension, suppression d'un compte), le compte,
-  ses connexions ou ses visites, les photos d'une visite. Plusieurs visites d'un compte se
+  ses connexions ou ses visites, les photos d'une visite, puis le restaurant d'une visite (validation
+  d'une visite et de son restaurant nouveau). Plusieurs visites d'un compte se
   verrouillent de la plus récente à la plus ancienne (`created_at`, puis `id`), comme pour en
   remplacer (`Visit#replace_older_visits`, que la suppression d'un compte ne lance pas). Le mot
   de passe et la connexion courante sont revérifiés sous verrou ; une connexion fermée
@@ -159,11 +163,44 @@ réservées au compte connecté, sans identifiant dans l'adresse.
 - moderated: boolean (default: false)
 - rejected_at: datetime (restaurant refusé, conservé mais non publié)
 - user_id: auteur (facultatif : inconnu pour les restaurants d'avant cette colonne)
+- google_place_id: string (identifiant du lieu chez Google, s'il vient de ses suggestions ; index unique partiel)
+- region: string (déduite de l'adresse à chaque enregistrement ; vide si inconnue)
 ```
 
 **Relations:**
 - `has_many :visits`
 - `has_many :reactions` (polymorphic)
+
+**Ajout :** toujours avec une visite (`Visit#submit`), jamais seul. Nom, adresse, position et
+identifiant du lieu viennent des suggestions de Google, dans le navigateur : position bornée,
+identifiant fait de lettres, chiffres, `-` et `_` (255 au plus), région jamais reçue. L'ancienne
+adresse `/restaurants/new` redirige (301) vers `/visits/new`.
+
+**Lieu déjà dans l'app :** un même `google_place_id` n'est qu'à un restaurant ; un restaurant
+refusé le libère (colonne vidée à l'enregistrement). Le formulaire propose le restaurant connu
+(`GET /restaurants/place`, avec la position, JSON, 404 sinon) et l'enregistrement y ajoute la
+visite (`joined_known_restaurant?`), seulement si le compte peut le choisir et s'il est à moins de
+`Restaurant::DUPLICATE_DISTANCE` de la position reçue (`Restaurant#near?`). Sinon (en attente d'un
+autre compte, ou ailleurs), rien n'en est dit : le nouveau restaurant est gardé sans l'identifiant,
+et l'alerte de doublons des admins le montre (même nom, tout près). Même chose si deux comptes
+ajoutent le lieu au même instant (`RecordNotUnique`). Les admins voient l'identifiant dans la
+modération, avec un lien Google Maps (`google_maps_url`), sans appel au serveur de Google.
+
+**Région** (`Region`) : clé stable (`auvergne-rhone-alpes`, `corse`, `la-reunion`…), noms dans
+`regions.*`. Tirée du code postal de la dernière partie de l'adresse avant le pays (« 69001 Lyon,
+France ») : département (deux chiffres, trois outre-mer), puis sa région, d'après une table dans le
+code, sans service extérieur. Le pays est reconnu dans les langues courantes des suggestions de
+Google ; une adresse sans pays, comme les plus anciennes, est lue comme française. Inconnue : pas de
+code postal, autre pays, Monaco, collectivités d'outre-mer (codes 975, 986 à 988, Saint-Barthélemy
+et Saint-Martin). Quelques communes ont le code postal d'un département voisin : leur région peut
+être celle du voisin. Montrée aux seuls admins pour l'instant ; servira aux filtres.
+
+**Recherche** (`Restaurant.search`, avant une visite) : nom ou adresse (donc la ville), sans accents
+ni casse, chaque mot (lettres et chiffres, 2 au moins, 6 mots et 100 caractères au plus), par
+pages de 10 (20 pages au plus), une requête. Parmi les restaurants publiés et ceux en attente du
+compte (`choosable_by`), jamais un restaurant refusé ni celui d'un autre en attente, admin compris.
+Sans extension PostgreSQL (`translate`, `lower`) : le texte est comparé ligne à ligne, ce qui suffit
+pour quelques milliers de restaurants ; au-delà, un index (par exemple `pg_trgm`).
 
 **Méthodes clés:**
 - `Match.for(restaurants)`: notes et avantage des restaurants publiés (voir Notes)
@@ -246,7 +283,11 @@ par heure au plus, et le menu leur montre combien de contenus attendent une déc
 
 **Méthodes clés:**
 - `visible_to(user)`: visites validées, plus les siennes ; tout pour un admin
-- `submit(new_photos:)`: enregistre une nouvelle visite avec ses photos
+- `submit(new_photos:)`: enregistre une nouvelle visite avec ses photos, et son restaurant s'il est
+  nouveau : les deux, le compte verrouillé, dans une transaction, ou rien (photos stockées avant,
+  supprimées en cas d'échec, comme toujours). La visite et son restaurant prennent alors deux places
+  dans la file (`pending_slots`)
+- `with_new_restaurant?`: restaurant en attente, proposé par l'auteur de la visite
 - `revise(attributes, new_photos:, removed_photo_ids:)`: modification par l'auteur, garde les autres photos et renvoie la visite en modération si elle change
 
 ### Notes (`Scoring` et `Match`)
@@ -320,8 +361,12 @@ purgées chaque jour (`Reaction.orphaned`).
 - `GET /account/deletion/new`, `DELETE /account/deletion` → Accounts::Deletions#new, destroy
 - `GET /` → Restaurants#index (carte + liste)
 - `GET /restaurants/:id` → Restaurants#show (match et visites validées)
-- `resources :restaurants` : index, show, new, create (ni modification ni suppression par le web), avec nested visits et reaction
-- `GET|POST /restaurants/:id/visits…` → Visits#new, create (comptes connectés, 10 créations par heure et par personne)
+- `resources :restaurants` : index, show (ni ajout seul, ni modification, ni suppression par le web), avec nested visits et reaction
+- `GET /restaurants/new` → 301 vers `/visits/new`
+- `GET /restaurants/place?google_place_id=…&latitude=…&longitude=…` → Restaurants#place (JSON : le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le choisir ; sinon 404)
+- `GET /visits/new` → Visits#new sans restaurant : « Quel restaurant ? » (recherche `q`, `page`), puis « Pas dans la liste ? » et le formulaire d'un restaurant nouveau avec la visite
+- `POST /visits` → Visits#create : restaurant nouveau (`restaurant[…]`) et visite (`visit[…]`) ensemble
+- `GET|POST /restaurants/:id/visits…` → Visits#new, create, restaurant déjà choisi (depuis sa fiche ou la recherche) (comptes connectés, 10 créations par heure et par personne)
 - `GET /visits` → Visits#index (« mes visites »)
 - `GET /visits/:id` → Visits#show (visite validée, ou la sienne, ou admin)
 - `/visits/:id` → Visits#edit, update, destroy (auteur seulement, sinon 404)
@@ -343,7 +388,7 @@ purgées chaque jour (`Reaction.orphaned`).
 # Pas nécessaire en développement (letter_opener_web capture les e-mails) :
 # RESEND_API_KEY, MAILER_FROM et APP_HOST ne servent qu'en production.
 
-# Complétion d'adresse du formulaire d'ajout (Google Places)
+# Complétion d'adresse d'un restaurant nouveau, avec une visite (Google Places)
 GOOGLE_MAPS_API_KEY=your_google_maps_api_key
 ```
 
@@ -391,7 +436,9 @@ Configuration dans `config/environments/production.rb` et
 
 ### Journaux et jobs
 - Les saisies des formulaires sont filtrées des journaux
-  (`config/initializers/filter_parameter_logging.rb`) ; les identifiants restent. Tout nouveau
+  (`config/initializers/filter_parameter_logging.rb`) ; les identifiants restent. La recherche d'un
+  restaurant (`q`) et l'identifiant d'un lieu de Google (`google_place_id`) aussi, jusque dans
+  l'adresse demandée (« Started GET »). Tout nouveau
   champ s'ajoute au filtre et à `test/integration/form_logs_test.rb`.
 - Jobs terminés effacés par une tâche de `config/recurring.yml` ; jobs en échec par
   `PurgeFailedJobsJob`, après `PurgeFailedJobsJob::RETENTION`. Pour en relancer un, le faire avant.
@@ -445,11 +492,12 @@ port: 5432
    - Vue index avec carte interactive Leaflet.js
    - Avantage en texte dans la carte et la liste
    - API JSON pour chargement dynamique des restaurants
-   - Page d'ajout de restaurant
+   - Restaurant ajouté avec une visite : recherche dans l'app d'abord, puis Google
    - Intégration Google Places API (nouvelle API avec `gmp-place-autocomplete`)
-   - Autocomplete d'adresse avec remplissage automatique des coordonnées, après un clic. La
-     position, obligatoire, ne vient que de là : sans Google ou sans JavaScript, un restaurant ne
-     peut pas être ajouté, et la page le dit
+   - Autocomplete d'adresse avec remplissage automatique des coordonnées et de l'identifiant du
+     lieu, après un clic. La position, obligatoire, ne vient que de là : sans Google ou sans
+     JavaScript, un restaurant ne peut pas être ajouté, et la page le dit
+   - Région déduite du code postal ; un lieu de Google déjà dans l'app est proposé
    - Stimulus controllers: `map`, `places-autocomplete`, `flash`
    - Traductions FR/EN pour les formulaires et validations
 
@@ -565,12 +613,20 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
 - Une visite n'est publique que si son restaurant l'est ; on n'ajoute de visite qu'à un restaurant qu'on peut voir et qui n'est pas refusé
 - Évite spam et contenu inapproprié
 - Les visites et les restaurants sont validés ou refusés à la main sur `/admin/visits` et
-  `/admin/restaurants`. La décision
+  `/admin/restaurants`. La file des visites montre le restaurant nouveau proposé avec une visite
+  (adresse, position, région, doublons possibles, auteur) : « Approuver la visite et le
+  restaurant » valide les deux dans la même transaction, chacun journalisé, si le restaurant est
+  encore celui affiché (`restaurant_version`) ; ses propres boutons le décident seul et ramènent à
+  la file des visites (`from=visits`). Refuser la visite laisse le restaurant en attente. Refuser un
+  restaurant refuse aussi ses visites en attente, dans la même transaction, chacune journalisée
+  (visites verrouillées avant leur restaurant, comme à la validation). La visite d'un restaurant
+  refusé ne s'approuve pas : pas de bouton, et refus côté serveur ; une visite validée plus tôt n'est
+  pas publiée (`Visit.published`). La décision
   porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
   l'admin doit la relire
 - Pour un compte ordinaire, les pages d'administration répondent 404
 - Un compte a au plus 10 contenus en attente, visites et restaurants ensemble
-  (`Moderatable::MAX_PENDING`), et une visite refusée se renvoie 3 fois au plus
+  (`Moderatable::MAX_PENDING`) ; une visite avec son restaurant nouveau en prend deux, et une visite refusée se renvoie 3 fois au plus
   (`Visit::MAX_RESUBMISSIONS`, remis à zéro par une validation). Vérifié par `submit` et `revise`,
   le compte verrouillé. Modifier un contenu déjà en attente reste possible.
 - La file va à tour de rôle entre les auteurs (`in_turn`)
@@ -658,9 +714,11 @@ lancer `bin/jobs` dans un processus à part.
 - Seul le domaine `APP_HOST` (sans `https://` ni port) est servi ; sans lui, tout répond
   403 sauf `/up`.
 - La CSP (`config/initializers/content_security_policy.rb`) autorise les tuiles
-  OpenStreetMap. Google Places (`GOOGLE_MAPS_API_KEY`) n'est autorisé que sur le
-  formulaire d'ajout de restaurant (`GooglePlaces`), page qui se charge et se quitte sans
-  Turbo, et son script n'est demandé qu'après un clic sur « Chercher une adresse ». En cas de page cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la
+  OpenStreetMap. Google Places (`GOOGLE_MAPS_API_KEY`) n'est autorisé que sur la nouvelle
+  visite sans restaurant choisi, quand le formulaire d'un restaurant nouveau y est affiché (après
+  une recherche, ou une saisie refusée) (`GooglePlaces`). Cette page se charge et se quitte sans
+  Turbo, et le script n'est demandé qu'après un clic sur « Chercher une adresse ». Le restaurant
+  connu d'un lieu est demandé à l'application elle-même (`connect-src 'self'`, inchangé). En cas de page cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la
   console du navigateur.
   Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
 
@@ -778,10 +836,10 @@ app/
 │   ├── activations_controller.rb
 │   ├── password_resets_controller.rb
 │   ├── registrations_controller.rb
-│   ├── restaurants_controller.rb (index avec JSON API, show, new, create)
+│   ├── restaurants_controller.rb (index avec JSON API, show, place)
 │   ├── sessions_controller.rb
 │   ├── visit_photos_controller.rb (affichage des photos)
-│   └── visits_controller.rb (visites de l'utilisateur)
+│   └── visits_controller.rb (visites de l'utilisateur ; sans restaurant : recherche, ou ajout avec la visite)
 ├── javascript/
 │   └── controllers/
 │       ├── flash_controller.js (auto-dismiss flash messages)
@@ -789,7 +847,8 @@ app/
 │       └── places_autocomplete_controller.js (Google Places, gmp-place-autocomplete)
 ├── models/
 │   ├── user.rb (activation workflow)
-│   ├── restaurant.rb
+│   ├── restaurant.rb (recherche, lieu de Google)
+│   ├── region.rb (région déduite du code postal)
 │   ├── scoring.rb (questions, barème, seuils)
 │   ├── match.rb (notes des équipes, avantage)
 │   ├── visit.rb
@@ -808,8 +867,10 @@ app/
     ├── password_resets/
     ├── restaurants/
     │   ├── index.html.erb (carte Leaflet + liste)
-    │   ├── new.html.erb (formulaire d'ajout)
     │   └── _restaurant_card.html.erb
+    ├── visits/
+    │   ├── find_restaurant.html.erb (« Quel restaurant ? », puis restaurant nouveau)
+    │   └── _form.html.erb (avec, au besoin, _restaurant_search et _restaurant_fields)
     └── user_mailer/
 
 config/
@@ -835,6 +896,6 @@ config/
 
 ---
 
-**Date de dernière mise à jour:** 2026-11-30
+**Date de dernière mise à jour:** 2026-12-02
 **Version Rails:** 8.1.4.1
 **Version Ruby:** 4.0.10

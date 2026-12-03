@@ -154,6 +154,12 @@ module VisitHelper
     User.create!(email: "#{name}@example.com", username: name, password: FIXTURE_PASSWORD, activated_at: Time.current, team: team)
   end
 
+  # Visite avec un restaurant nouveau, comme depuis le formulaire : à envoyer par submit.
+  def visit_with_new_restaurant(user, **restaurant)
+    restaurant = user.restaurants.new(name: "Encore un", address: "6 rue des Arts, 31000 Toulouse", latitude: 43.6, longitude: 1.4, **restaurant)
+    Visit.new(user: user, restaurant: restaurant, **rated)
+  end
+
   # Visite validée qui compte, avec une photo.
   def counted_visit(user, restaurant, **attributes)
     Visit.create!(user: user, restaurant: restaurant, moderated: true, **rated(**attributes)).tap { |visit| add_photo_record(visit) }

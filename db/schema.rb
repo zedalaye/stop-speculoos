@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -83,7 +83,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_100000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id"
     t.datetime "rejected_at"
+    t.string "google_place_id"
+    t.string "region"
+    t.index ["google_place_id"], name: "index_restaurants_on_google_place_id", unique: true, where: "(google_place_id IS NOT NULL)"
     t.index ["latitude", "longitude"], name: "index_restaurants_on_latitude_and_longitude"
+    t.index ["region"], name: "index_restaurants_on_region"
     t.index ["user_id"], name: "index_restaurants_on_user_id"
   end
 

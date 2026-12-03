@@ -86,12 +86,13 @@ class AccountDeletionRaceTest < ActiveSupport::TestCase
     assert_empty Visit.where(id: [ oldest, older, latest, *visits ])
   end
 
-  test "pendant une réaction, un signalement, un restaurant ajouté, une connexion" do
+  test "pendant une réaction, un signalement, un restaurant ajouté avec sa visite, une connexion" do
+    require_vips
     photo = add_photo_record(visits(:petit_cafe_bob))
     both_orders(
       -> { Reaction.set(visits(:petit_cafe_bob), User.find(@alice.id), "👍") },
       -> { PhotoReport.report(photo, User.find(@alice.id)) },
-      -> { User.find(@alice.id).restaurants.new(name: "Encore un", address: "Ici", latitude: 1, longitude: 1).submit },
+      -> { visit_with_new_restaurant(User.find(@alice.id)).submit(new_photos: [ upload ]) },
       -> { UserSession.start(User.find(@alice.id)) }
     )
     assert_gone
