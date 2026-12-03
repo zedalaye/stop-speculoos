@@ -5,11 +5,13 @@
 class Visit::PhotoFile
   MAX_BYTES = 15.megabytes
 
-  # Mesuré avec libvips 8.18 (une image bruitée, la pire à compresser) : un JPEG de 50 mégapixels
-  # se lit en continu et se réduit à la lecture, pour environ 100 Mo (200 Mo si progressif). PNG
-  # et WebP, eux, sont décodés en entier : 50 mégapixels coûteraient 500 Mo, d'où une limite
-  # plus basse, qui correspond à ce qui était accepté jusqu'ici.
-  MAX_PIXELS_JPEG = 50_000_000
+  # Un JPEG se lit en continu, et déjà réduit par libjpeg (1/2, 1/4 ou 1/8) tant que le plus grand
+  # côté reste d'au moins MAX_SIDE. Mesuré avec libvips 8.18 (image bruitée, la pire à
+  # compresser), mémoire en plus du processus : 65 mégapixels, 130 Mo (330 Mo si progressif),
+  # moins qu'avant ce réglage pour 50 mégapixels (240 et 375 Mo) ; 108 mégapixels monteraient à
+  # 170 et 490 Mo. 65 laisse passer les capteurs « 64 Mpx » (9248 × 6936). PNG et WebP, eux,
+  # sont décodés en entier : 50 mégapixels coûteraient 500 Mo, d'où une limite plus basse.
+  MAX_PIXELS_JPEG = 65_000_000
   MAX_PIXELS_OTHER = 25_000_000
   MAX_SIDE = 2048 # plus grand côté de l'image conservée
 
@@ -35,14 +37,14 @@ class Visit::PhotoFile
   end
 
   Sanitized = Data.define(:bytes, :width, :height)
-  Format = Data.define(:signature, :loader, :max_pixels)
+  Format = Data.define(:name, :signature, :loader, :max_pixels)
 
   # On choisit nous-mêmes le décodeur : libvips n'essaie donc jamais ceux des autres
   # formats (SVG, PDF, TIFF…).
   FORMATS = [
-    Format.new(/\A\xFF\xD8\xFF/n, :jpegload_buffer, MAX_PIXELS_JPEG),
-    Format.new(/\A\x89PNG\r\n\x1A\n/n, :pngload_buffer, MAX_PIXELS_OTHER),
-    Format.new(/\ARIFF.{4}WEBP/mn, :webpload_buffer, MAX_PIXELS_OTHER)
+    Format.new("jpeg", /\A\xFF\xD8\xFF/n, :jpegload_buffer, MAX_PIXELS_JPEG),
+    Format.new("png", /\A\x89PNG\r\n\x1A\n/n, :pngload_buffer, MAX_PIXELS_OTHER),
+    Format.new("webp", /\ARIFF.{4}WEBP/mn, :webpload_buffer, MAX_PIXELS_OTHER)
   ].freeze
 
   # Photo d'iPhone : reconnue pour l'expliquer, mais refusée.
@@ -64,19 +66,30 @@ class Visit::PhotoFile
     @io = io
   end
 
+  # Pour le journal, sans rien du contenu : format, dimensions et taille, ce qui en est connu.
+  def summary
+    [ @format_name || "format inconnu", (@dimensions.join("×") if @dimensions), ("#{megabytes(@size)} Mo" if @size) ].compact.join(", ")
+  end
+
   # Image réencodée en WebP : orientation appliquée, couleurs en sRGB, réduite si besoin,
   # sans aucune métadonnée (EXIF, position GPS, XMP, miniature). Lève Rejected.
   def sanitized
     raise Rejected, :unverifiable unless self.class.vips_available?
 
     bytes = read
+    @size ||= bytes&.bytesize
     raise Rejected, :invalid_image if bytes.blank?
     raise Rejected.new(:too_large, size: megabytes(@size || bytes.bytesize), limit: MAX_BYTES / 1.megabyte) if bytes.bytesize > MAX_BYTES
 
-    raise Rejected, :heic if HEIC.match?(bytes)
+    if HEIC.match?(bytes)
+      @format_name = "heic"
+      raise Rejected, :heic
+    end
 
     format = FORMATS.find { |candidate| candidate.signature.match?(bytes) }
     raise Rejected, :unsupported_format unless format
+
+    @format_name = format.name
 
     DECODING.synchronize { reencode(bytes, format) }
   end
@@ -96,18 +109,28 @@ class Visit::PhotoFile
   end
 
   # thumbnail_image applique l'orientation, et l'écriture oblige libvips à décoder tous les
-  # pixels. Ne pas appeler copy_memory, qui plante sur une image tronquée (ruby-vips 2.3).
+  # pixels (libjpeg lit toutes les données, même pour une image réduite à la lecture). Ne pas
+  # appeler copy_memory, qui plante sur une image tronquée (ruby-vips 2.3).
   def reencode(bytes, format)
     image = ::Vips::Image.public_send(format.loader, bytes, access: :sequential, fail_on: :error)
+    @dimensions = [ image.width, image.height ]
     if image.width * image.height > format.max_pixels
       raise Rejected.new(:too_many_pixels, size: (image.width * image.height).fdiv(1_000_000).round, limit: format.max_pixels / 1_000_000)
     end
     raise Rejected, :unsupported_format if animated?(image)
 
+    shrink = jpeg_shrink(image) if format.loader == :jpegload_buffer
+    image = ::Vips::Image.jpegload_buffer(bytes, access: :sequential, fail_on: :error, shrink: shrink) if shrink
     image = image.thumbnail_image(MAX_SIDE, height: MAX_SIDE, size: :down, export_profile: "srgb")
     Sanitized.new(image.webpsave_buffer(Q: 85, strip: true), image.width, image.height)
   rescue ::Vips::Error
     raise Rejected, :invalid_image
+  end
+
+  # Plus forte réduction à la lecture qui garde un plus grand côté d'au moins MAX_SIDE, ou nil.
+  def jpeg_shrink(image)
+    longest = [ image.width, image.height ].max
+    [ 8, 4, 2 ].find { |factor| longest / factor >= MAX_SIDE }
   end
 
   # Seule la première image d'une animation serait conservée.

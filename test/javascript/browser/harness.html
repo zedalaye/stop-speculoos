@@ -17,12 +17,22 @@
   <div id="root" data-controller="photo-input"
        data-photo-input-max-count-value="5" data-photo-input-max-bytes-value="15728640"
        data-photo-input-max-side-value="2560" data-photo-input-quality-value="0.9"
+       data-photo-input-max-pixels-jpeg-value="65000000" data-photo-input-max-pixels-other-value="25000000"
        data-photo-input-count-message-value="Trop de photos"
        data-photo-input-size-message-value="La photo « {name} » fait {size} Mo, et {limit} Mo au plus sont acceptés."
+       data-photo-input-pixels-message-value="La photo « {name} » fait {size} mégapixels, {limit} au plus."
        data-photo-input-heic-message-value="HEIC refusé"
-       data-photo-input-preparing-message-value="Préparation des photos…">
-    <input id="input" type="file" multiple accept="image/jpeg,image/png,image/webp"
-           data-photo-input-target="input" data-action="photo-input#check">
+       data-photo-input-preparing-message-value="Préparation des photos…"
+       data-photo-input-chosen-one-message-value="Photo choisie : {names}"
+       data-photo-input-chosen-other-message-value="{count} photos choisies : {names}">
+    <label class="photo-pick">Appareil photo
+      <input id="camera" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" capture="environment"
+             data-photo-input-target="input" data-action="photo-input#check"></label>
+    <label class="photo-pick">Galerie
+      <input id="input" type="file" name="photos[]" multiple required accept="image/jpeg,image/png,image/webp"
+             data-photo-input-target="input" data-action="photo-input#check"></label>
+    <p id="chosen" data-photo-input-target="chosen" hidden></p>
+    <p id="status" data-photo-input-target="status" role="status"></p>
   </div>
   <button id="send">Envoyer</button>
 </form>
@@ -35,6 +45,7 @@ const application = Application.start()
 application.register("photo-input", Controller)
 
 const input = document.getElementById("input")
+const camera = document.getElementById("camera")
 const form = document.getElementById("form")
 const results = []
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -45,28 +56,54 @@ async function load(name, type) {
   return new File([await response.blob()], name, { type })
 }
 
-async function choose(files) {
+async function choose(files, field = input) {
   const transfer = new DataTransfer()
   files.forEach((file) => transfer.items.add(file))
-  input.files = transfer.files
-  input.dispatchEvent(new Event("input", { bubbles: true })) // l'événement par défaut de Stimulus pour un champ
+  field.files = transfer.files
+  field.dispatchEvent(new Event("input", { bubbles: true })) // l'événement par défaut de Stimulus pour un champ
+}
+
+// Simule un navigateur de téléphone qui échoue sur les grandes images : le dessin d'une <img> de
+// plus de 4096 pixels de côté dans un canvas du processeur graphique (way = "gpu"), puis aussi
+// createImageBitmap ("bitmap"), puis tout ("all").
+const realDrawImage = CanvasRenderingContext2D.prototype.drawImage
+const realCreateImageBitmap = window.createImageBitmap
+let simulated = 0
+function failing(ways) {
+  simulated = 0
+  CanvasRenderingContext2D.prototype.drawImage = function (source, ...rest) {
+    const big = source instanceof HTMLImageElement && Math.max(source.naturalWidth, source.naturalHeight) > 4096
+    const software = this.getContextAttributes().willReadFrequently
+    if (big && (ways.includes("all") || (ways.includes("gpu") && !software))) { simulated++; throw new Error("texture trop grande (simulé)") }
+    return realDrawImage.call(this, source, ...rest)
+  }
+  window.createImageBitmap = ways.includes("bitmap") || ways.includes("all")
+    ? (source, ...rest) => { if (!(source instanceof Blob)) return realCreateImageBitmap(source, ...rest); simulated++; return Promise.reject(new Error("mémoire (simulé)")) }
+    : realCreateImageBitmap
+}
+function restore() {
+  CanvasRenderingContext2D.prototype.drawImage = realDrawImage
+  window.createImageBitmap = realCreateImageBitmap
+}
+async function reset() {
+  await choose([], camera); await choose([], input); await settled()
 }
 
 async function settled() {
-  const status = () => document.querySelector("[role=status]")
-  for (let i = 0; i < 300; i++) {
+  const controller = () => application.getControllerForElementAndIdentifier(document.getElementById("root"), "photo-input")
+  for (let i = 0; i < 600; i++) {
     await sleep(100)
-    if (i > 2 && !(status()?.textContent)) { await sleep(100); return }
+    if (i > 1 && !controller().busy && !document.getElementById("status").textContent) { await sleep(100); return }
   }
   throw new Error("jamais terminé")
 }
 
 async function pixels(file) {
-  const bitmap = await createImageBitmap(file)
+  const bitmap = await realCreateImageBitmap(file)
   const canvas = document.createElement("canvas")
   canvas.width = bitmap.width; canvas.height = bitmap.height
   const context = canvas.getContext("2d")
-  context.drawImage(bitmap, 0, 0)
+  realDrawImage.call(context, bitmap, 0, 0)
   const at = (x, y) => Array.from(context.getImageData(x, y, 1, 1).data)
   return { width: bitmap.width, height: bitmap.height, at }
 }
@@ -121,6 +158,54 @@ try {
   await choose(phones); await settled()
   const sizes = Array.from(input.files).map((f) => f.size)
   check("5 photos de téléphone : toutes réduites", sizes.every((size) => size < 2 * 1024 * 1024), sizes.join(","))
+
+  // Capteur de 50 mégapixels : réduit, d'abord normalement, puis quand le navigateur échoue.
+  const big = await load("capteur50.jpg", "image/jpeg")
+  for (const ways of [[], ["gpu"], ["gpu", "bitmap"]]) {
+    await reset()
+    failing(ways)
+    await choose([big]); await settled()
+    restore()
+    file = input.files[0]
+    const label = `50 Mpx (échecs simulés : ${ways.join(", ") || "aucun"})`
+    check(`${label} : réduit`, file !== big && file.type === "image/jpeg" && file.size < 3 * 1024 * 1024 && input.validationMessage === "" && simulated === ways.length, `${big.size} -> ${file.size}, ${simulated} échecs ${input.validationMessage}`)
+    picture = await pixels(file)
+    check(`${label} : orienté, 1920 × 2560, haut clair, bas sombre`, picture.width === 1920 && picture.height === 2560 && picture.at(960, 100)[0] > 180 && picture.at(960, 2400)[0] < 80, `${picture.width}×${picture.height} ${picture.at(960, 100)} ${picture.at(960, 2400)}`)
+  }
+
+  // Tout échoue : l'original part s'il est accepté par le serveur, sinon un message avant l'envoi.
+  await reset()
+  failing(["all"])
+  await choose([big]); await settled()
+  check("50 Mpx, réduction impossible : original gardé, sans message (65 Mpx acceptés)", input.files[0] === big && input.validationMessage === "", input.validationMessage)
+  const giant = await load("geante.jpg", "image/jpeg")
+  await choose([giant]); await settled()
+  restore()
+  check("65 Mpx et plus, réduction impossible : message avant l'envoi", input.files[0] === giant && /« geante\.jpg » fait 65 mégapixels, 65 au plus/.test(input.validationMessage), input.validationMessage)
+
+  // Plus de 65 mégapixels dans moins de 1 Mo, WebP de plus de 25 mégapixels : réduits quand même.
+  await reset()
+  const giant2 = await load("geante.jpg", "image/jpeg") // un nouveau choix : un autre fichier
+  await choose([giant2]); await settled()
+  check("65 Mpx en moins de 1 Mo : réduit", input.files[0] !== giant2 && input.validationMessage === "", `${giant2.size} -> ${input.files[0].size}`)
+  const webp = await load("grand.webp", "image/webp")
+  await choose([webp]); await settled()
+  check("WebP de 30 Mpx : réduit en JPEG", input.files[0] !== webp && input.files[0].type === "image/jpeg" && input.validationMessage === "", `${webp.size} -> ${input.files[0].size}`)
+
+  // Deux champs : appareil photo et galerie, comptés ensemble, required levé par l'un ou l'autre.
+  await reset()
+  check("aucune photo : la galerie est requise", input.required && !camera.required)
+  await choose([phone], camera); await settled()
+  check("photo de l'appareil : réduite, la galerie n'est plus requise", camera.files[0] !== phone && camera.files[0].size < phone.size / 2 && !input.required && camera.validationMessage === "", `${camera.files[0].size}`)
+  check("nom de la photo affiché", document.getElementById("chosen").textContent === "Photo choisie : telephone.jpg" && !document.getElementById("chosen").hidden, document.getElementById("chosen").textContent)
+  await choose(six.slice(0, 5)); await settled()
+  check("1 + 5 photos : trop de photos, signalé sur la galerie", input.validationMessage === "Trop de photos" && camera.validationMessage === "", input.validationMessage)
+  await choose(six.slice(0, 4)); await settled()
+  check("1 + 4 photos : acceptées", input.validationMessage === "" && camera.validationMessage === "" && document.getElementById("chosen").textContent.startsWith("5 photos choisies"), document.getElementById("chosen").textContent)
+  const data = new FormData(form)
+  check("les deux champs partent sous le même nom", data.getAll("photos[]").length === 5)
+  await choose([], camera); await choose([], input); await settled()
+  check("plus aucune photo : la galerie est de nouveau requise", input.required)
 
   // Envoi demandé pendant la réduction : retenu, puis envoyé avec les photos réduites.
   const sent = []

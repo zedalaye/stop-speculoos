@@ -1,80 +1,139 @@
 import { Controller } from "@hotwired/stimulus"
-import { isHeic, reduceImage, worthReducing } from "photos/resize"
+import { isHeic, readImageInfo, reduceImage, tooManyPixels, worthReducing } from "photos/resize"
 
 // Réduit les photos choisies avant l'envoi (le serveur les réduit de toute façon, mais les
-// téléphones récents en font 5 à 12 Mo), puis refuse trop de photos, des photos encore trop
-// lourdes ou au format HEIC : le serveur coupe une requête trop grosse sans pouvoir expliquer
-// pourquoi. Il refait toutes les vérifications ; ici, c'est un confort. Si la réduction échoue,
-// la photo d'origine est envoyée et le serveur décide.
+// téléphones récents en font 5 à 12 Mo, et jusqu'à 200 mégapixels), puis refuse trop de photos,
+// des photos encore trop lourdes ou trop grandes, ou au format HEIC : le serveur les refuserait
+// après un long envoi, ou couperait une requête trop grosse sans pouvoir expliquer pourquoi. Il
+// refait toutes les vérifications ; ici, c'est un confort. Si la réduction échoue, la photo
+// d'origine est envoyée quand le serveur peut l'accepter.
+//
+// Plusieurs champs (input) : appareil photo et galerie, envoyés sous le même nom. Le nombre de
+// photos est celui de tous les champs. Le champ marqué required par le serveur ne l'est plus
+// dès qu'un autre a une photo.
 export default class extends Controller {
-  static targets = ["input", "removed"]
+  static targets = ["input", "removed", "status", "chosen"]
   static values = {
-    maxCount: Number, maxBytes: Number, maxSide: Number, quality: Number,
-    countMessage: String, sizeMessage: String, heicMessage: String, preparingMessage: String
+    maxCount: Number, maxBytes: Number, maxSide: Number, quality: Number, maxPixelsJpeg: Number, maxPixelsOther: Number,
+    countMessage: String, sizeMessage: String, pixelsMessage: String, heicMessage: String, preparingMessage: String,
+    chosenOneMessage: String, chosenOtherMessage: String
   }
 
   connect() {
     this.generation = 0
     this.pending = null
-    this.prepared = new WeakSet() // fichiers déjà réduits : inutile de recommencer
+    this.prepared = new WeakSet() // fichiers déjà réduits, ou à garder tels quels : inutile de recommencer
+    this.infos = new WeakMap() // format et dimensions lus dans l'en-tête de chaque fichier
+    this.required = this.inputTargets.filter((input) => input.required)
     this.form = this.element.closest("form")
     this.onSubmit = (event) => this.holdSubmit(event)
     this.form?.addEventListener("submit", this.onSubmit)
+    this.element.classList.add("photo-input-ready") // les champs deviennent des boutons (CSS)
+    this.showChosen()
   }
 
   disconnect() {
     this.generation++
     this.form?.removeEventListener("submit", this.onSubmit)
-    this.status?.remove()
+    this.element.classList.remove("photo-input-ready")
+    if (!this.hasStatusTarget) this.status?.remove()
   }
 
-  async check() {
+  async check(event) {
     const generation = ++this.generation
     this.showPreparing(false)
-    this.inputTarget.setCustomValidity("")
+    this.busy = true // jusqu'à la fin : un envoi demandé entre-temps attend
+    this.inputTargets.forEach((input) => input.setCustomValidity(""))
+    this.syncRequired()
+    this.showChosen()
+
+    for (const file of this.files()) {
+      if (!this.infos.has(file)) this.infos.set(file, await readImageInfo(file))
+    }
+    if (generation !== this.generation) return // un autre choix a été fait entre-temps
 
     if (!this.countProblem() && this.canReplaceFiles()) {
-      const files = Array.from(this.inputTarget.files)
-      if (files.some((file) => this.worthReducing(file))) await this.reduce(files, generation)
-      if (generation !== this.generation) return // un autre choix a été fait entre-temps
+      for (const input of this.inputTargets) {
+        await this.reduce(input, generation)
+        if (generation !== this.generation) return
+      }
     }
+    this.showPreparing(false)
+    this.busy = false
+    this.showChosen()
 
     const problem = this.problem()
-    if (problem) this.refuse(problem)
+    if (problem) this.refuse(this.inputFor(problem.file, event), problem.message)
     this.releaseSubmit()
   }
 
-  worthReducing(file) {
-    return !this.prepared.has(file) && worthReducing(file)
+  files() {
+    return this.inputTargets.flatMap((input) => Array.from(input.files))
   }
 
-  refuse(message) {
-    this.inputTarget.setCustomValidity(message)
-    this.inputTarget.reportValidity()
+  get limits() {
+    return { jpeg: this.maxPixelsJpegValue, other: this.maxPixelsOtherValue }
+  }
+
+  worthReducing(file) {
+    return !this.prepared.has(file) && worthReducing(file, this.infos.get(file), this.limits)
+  }
+
+  syncRequired() {
+    const chosen = this.files().length > 0
+    this.required.forEach((input) => { input.required = !chosen })
+  }
+
+  // Le champ où signaler le problème : celui de la photo en cause, sinon celui qui vient de
+  // changer, sinon le premier qui a des photos.
+  inputFor(file, event) {
+    return this.inputTargets.find((input) => file && Array.from(input.files).includes(file)) ??
+      this.inputTargets.find((input) => input === event?.target) ??
+      this.inputTargets.find((input) => input.files.length > 0) ?? this.inputTargets[0]
+  }
+
+  refuse(input, message) {
+    input.setCustomValidity(message)
+    input.reportValidity()
   }
 
   countProblem() {
-    const count = this.inputTarget.files.length
+    const count = this.files().length
     const kept = this.removedTargets.filter((checkbox) => !checkbox.checked).length
     return count > 0 && kept + count > this.maxCountValue ? this.countMessageValue : ""
   }
 
   problem() {
-    const files = Array.from(this.inputTarget.files)
     const countProblem = this.countProblem()
-    if (countProblem) return countProblem
-    if (files.some(isHeic)) return this.heicMessageValue
+    if (countProblem) return { message: countProblem }
 
-    const heavy = files.find((file) => file.size > this.maxBytesValue)
-    return heavy ? this.sizeText(heavy) : ""
+    for (const file of this.files()) {
+      if (isHeic(file)) return { file, message: this.heicMessageValue }
+      const info = this.infos.get(file) // lu sur les fichiers choisis, pas sur les photos réduites
+      if (tooManyPixels(info, this.limits)) return { file, message: this.pixelsText(file, info) }
+      if (file.size > this.maxBytesValue) return { file, message: this.sizeText(file) }
+    }
+    return null
   }
 
   sizeText(file) {
-    const format = (bytes) => new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 }).format(bytes / 1_048_576)
+    const format = (bytes) => this.number(bytes / 1_048_576)
     return this.sizeMessageValue
       .replace("{name}", file.name)
       .replace("{size}", format(file.size))
       .replace("{limit}", format(this.maxBytesValue))
+  }
+
+  pixelsText(file, info) {
+    const limit = info.format === "jpeg" ? this.maxPixelsJpegValue : this.maxPixelsOtherValue
+    return this.pixelsMessageValue
+      .replace("{name}", file.name)
+      .replace("{size}", this.number(Math.round(info.width * info.height / 1_000_000)))
+      .replace("{limit}", this.number(Math.floor(limit / 1_000_000)))
+  }
+
+  number(value) {
+    return new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 1 }).format(value)
   }
 
   // Sans DataTransfer (Safari avant 14.1), les photos d'origine partent telles quelles.
@@ -86,7 +145,10 @@ export default class extends Controller {
     }
   }
 
-  async reduce(files, generation) {
+  async reduce(input, generation) {
+    const files = Array.from(input.files)
+    if (!files.some((file) => this.worthReducing(file))) return
+
     this.showPreparing(true)
     const reduced = []
     for (const file of files) {
@@ -96,34 +158,47 @@ export default class extends Controller {
     if (reduced.some((file, index) => file !== files[index])) {
       const transfer = new DataTransfer()
       reduced.forEach((file) => transfer.items.add(file))
-      this.inputTarget.files = transfer.files
+      input.files = transfer.files
     }
     reduced.forEach((file) => this.prepared.add(file))
-    this.showPreparing(false)
   }
 
   async reduced(file) {
     try {
       return await reduceImage(file, { maxSide: this.maxSideValue, quality: this.qualityValue })
     } catch {
-      return file // format illisible, mémoire : le serveur décide
+      return file // format illisible, mémoire : refusé ici si trop grand, sinon le serveur décide
     }
   }
 
   showPreparing(preparing) {
-    this.preparing = preparing
-    if (preparing && !this.status) {
+    const status = this.statusElement(preparing)
+    if (status) status.textContent = preparing ? this.preparingMessageValue : ""
+  }
+
+  statusElement(create) {
+    if (this.hasStatusTarget) return this.statusTarget
+    if (create && !this.status) {
       this.status = document.createElement("p")
       this.status.setAttribute("role", "status")
       this.status.className = "mt-1 text-sm font-bold"
-      this.inputTarget.insertAdjacentElement("afterend", this.status)
+      this.inputTargets.at(-1).insertAdjacentElement("afterend", this.status)
     }
-    if (this.status) this.status.textContent = preparing ? this.preparingMessageValue : ""
+    return this.status
+  }
+
+  // Le nom des photos choisies : le champ lui-même, devenu bouton, ne l'affiche plus.
+  showChosen() {
+    if (!this.hasChosenTarget) return
+    const names = this.files().map((file) => file.name)
+    const message = names.length === 1 ? this.chosenOneMessageValue : this.chosenOtherMessageValue
+    this.chosenTarget.textContent = names.length ? message.replace("{count}", names.length).replace("{names}", names.join(", ")) : ""
+    this.chosenTarget.hidden = names.length === 0
   }
 
   // Envoi demandé pendant la réduction : on attend qu'elle finisse, puis on envoie.
   holdSubmit(event) {
-    if (!this.preparing) return
+    if (!this.busy) return
     event.preventDefault()
     event.stopImmediatePropagation()
     this.pending = { submitter: event.submitter }
@@ -133,6 +208,6 @@ export default class extends Controller {
     if (!this.pending) return
     const { submitter } = this.pending
     this.pending = null
-    if (this.inputTarget.checkValidity()) this.form.requestSubmit(submitter)
+    if (this.inputTargets.every((input) => input.checkValidity())) this.form.requestSubmit(submitter)
   }
 }

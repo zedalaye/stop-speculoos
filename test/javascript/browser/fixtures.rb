@@ -31,3 +31,15 @@ File.binwrite(File.join(dir, "illisible.jpg"), "pas une image " * 200_000)
 # PNG avec transparence, lourd.
 alpha = noise.(2500, 2000, 7).bandjoin([ noise.(2500, 2000, 8), noise.(2500, 2000, 9), half.(2500, 2000, 0).extract_band(0) ])
 File.binwrite(File.join(dir, "transparent.png"), alpha.copy(interpretation: :srgb).pngsave_buffer(compression: 1))
+
+# Photo d'un capteur de 50 mégapixels (8192 × 6144), à tourner de 90° comme la photo de téléphone :
+# moitié gauche (en mémoire) claire, moitié droite sombre.
+big = half.(4096, 6144, 235).join(half.(4096, 6144, 20), :horizontal).copy(interpretation: :srgb)
+big = big.mutate { |i| i.set_type!(GObject::GINT_TYPE, "orientation", 6) }
+File.binwrite(File.join(dir, "capteur50.jpg"), big.jpegsave_buffer(Q: 90, strip: false))
+
+# Plus de 65 mégapixels dans un fichier de moins de 1 Mo : réduit malgré sa légèreté.
+File.binwrite(File.join(dir, "geante.jpg"), Vips::Image.black(13_001, 5000).jpegsave_buffer)
+
+# WebP de plus de 25 mégapixels : réduit lui aussi, sinon le serveur le refuserait.
+File.binwrite(File.join(dir, "grand.webp"), (Vips::Image.black(6000, 5000, bands: 3) + 128).cast(:uchar).webpsave_buffer)

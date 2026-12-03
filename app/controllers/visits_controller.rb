@@ -41,6 +41,7 @@ class VisitsController < ApplicationController
       notice = @visit.joined_known_restaurant? ? "visits.created_in_known_restaurant" : "visits.created_successfully"
       redirect_to @visit, status: :see_other, notice: t(notice)
     else
+      log_refusal
       render_new status: :unprocessable_entity
     end
   end
@@ -52,6 +53,7 @@ class VisitsController < ApplicationController
     if @visit.revise(visit_params, new_photos: new_photos, removed_photo_ids: removed_photo_ids)
       redirect_to @visit, status: :see_other, notice: t("visits.updated_successfully")
     else
+      log_refusal
       render :edit, status: :unprocessable_entity
     end
   end
@@ -62,6 +64,15 @@ class VisitsController < ApplicationController
   end
 
   private
+
+  # Motifs d'un formulaire refusé (champ et clé d'erreur, jamais ce qui a été saisi) : pour
+  # comprendre un refus qu'une personne signale. Le détail d'une photo refusée est dans PhotoBatch.
+  def log_refusal
+    reasons = [ @visit, @restaurant ].compact.flat_map { |record| record.errors.errors }.map do |error|
+      "#{error.attribute}:#{error.type.is_a?(Symbol) ? error.type : "message"}"
+    end.uniq
+    logger.info("[visites] formulaire refusé : #{reasons.join(", ").presence || "sans motif"}")
+  end
 
   def chosen_restaurant?
     params.key?(:restaurant_id)
