@@ -31,7 +31,7 @@ class AddGooglePlaceIdAndRegionToRestaurantsTest < ActiveSupport::TestCase
   end
 
   test "l'ancienne version de l'application peut encore ajouter un restaurant" do
-    columns = Restaurant.column_names - %w[id google_place_id region]
+    columns = Restaurant.column_names - %w[id google_place_id region compact_name]
     id = Restaurant.connection.select_value("INSERT INTO restaurants (#{columns.join(", ")}) SELECT #{columns.join(", ")} FROM restaurants WHERE id = #{restaurants(:nouveau).id} RETURNING id")
     assert_equal [ nil, nil ], Restaurant.find(id).values_at(:google_place_id, :region)
   end

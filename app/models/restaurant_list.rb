@@ -128,7 +128,7 @@ class RestaurantList
 
   def load_page
     @loaded ||= begin
-      found = selection.alphabetical.offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE + 1).to_a
+      found = selection.best_first(query).offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE + 1).to_a
       @matches = @all_matches.slice(*found.first(PAGE_SIZE).map(&:id)) if @all_matches
       [ found.first(PAGE_SIZE), found.size > PAGE_SIZE ]
     end

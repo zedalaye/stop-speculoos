@@ -31,24 +31,19 @@ class Restaurant < ApplicationRecord
 
   SEARCH_PAGE_SIZE = 10
   SEARCH_MAX_PAGES = 20
-  SEARCH_MAX_WORDS = 6
-  SEARCH_MAX_LENGTH = 100
+  SEARCH_MAX_WORDS = RestaurantQuery::MAX_WORDS
+  SEARCH_MAX_LENGTH = RestaurantQuery::MAX_LENGTH
 
-  # Lettres accentuées de l'alphabet latin, en majuscules aussi : lower() ne les change pas
-  # avec une base en locale C. Apostrophes et tirets séparent les mots.
-  ACCENTED = "àáâãäåāçćčèéêëēėęìíîïīñńòóôõöøōśšùúûüūýÿžźżÀÁÂÃÄÅĀÇĆČÈÉÊËĒĖĘÌÍÎÏĪÑŃÒÓÔÕÖØŌŚŠÙÚÛÜŪÝŸŽŹŻ'’-".freeze
-  UNACCENTED = "aaaaaaaccceeeeeeeiiiiinnooooooossuuuuuyyzzzaaaaaaaccceeeeeeeiiiiinnooooooossuuuuuyyzzz   ".freeze
-
-  # Cherche dans le nom et l'adresse (donc la ville), sans accents ni casse : chaque mot doit y
-  # être. Une page de résultats, et s'il y en a une suivante. Une requête, sans extension de
-  # PostgreSQL : le texte est comparé tel quel, ce qui suffit pour quelques milliers de lignes.
-  # Seuls les lettres et les chiffres sont cherchés : ni % ni _ n'arrivent dans LIKE.
+  # Cherche dans le nom et l'adresse (donc la ville), sans accents ni casse : d'abord les
+  # restaurants où tous les mots sont présents, puis ceux dont le nom compacté est égal ou
+  # contient le texte compacté, puis les proches par trigrammes (RestaurantQuery). Une page de
+  # résultats, et s'il y en a une suivante, en une requête bornée.
   def self.search(query, user:, page: 1)
     found = matching(query, choosable_by(user))
     return [ [], false ] unless found
 
     page = page.to_i.clamp(1, SEARCH_MAX_PAGES)
-    results = found.alphabetical
+    results = found.best_first(query)
       .offset((page - 1) * SEARCH_PAGE_SIZE).limit(SEARCH_PAGE_SIZE + 1).to_a
     [ results.first(SEARCH_PAGE_SIZE), results.size > SEARCH_PAGE_SIZE ]
   end
@@ -56,31 +51,30 @@ class Restaurant < ApplicationRecord
   # Par nom, sans casse.
   scope :alphabetical, -> { order(Arel::Nodes::NamedFunction.new("lower", [ arel_table[:name] ]), :id) }
 
-  # Les restaurants de la portée dont le nom ou l'adresse contient tous les mots de la requête
-  # (mêmes règles et mêmes limites que search), ou nil s'il n'y a aucun mot à chercher.
+  # Les restaurants de la portée que la requête trouve, ou nil s'il n'y a aucun mot à chercher.
+  # Mêmes règles et mêmes limites que search ; sans ordre (voir best_first).
   def self.matching(query, scope = all)
-    words = query.to_s.first(SEARCH_MAX_LENGTH).split(/[^\p{L}\p{N}]+/).select { |word| word.length >= 2 }.first(SEARCH_MAX_WORDS)
-    return if words.empty?
-
-    text = searchable(Arel::Nodes::InfixOperation.new("||", Arel::Nodes::InfixOperation.new("||", arel_table[:name], quoted(" ")), arel_table[:address]))
-    words.reduce(scope) do |found, word|
-      pattern = Arel::Nodes::NamedFunction.new("concat", [ quoted("%"), searchable(quoted(word)), quoted("%") ])
-      found.where(Arel::Nodes::Matches.new(text, pattern, nil, true))
-    end
+    parsed = RestaurantQuery.parse(query)
+    scope.where(Arel.sql(parsed.condition)) if parsed
   end
 
-  # Le texte (nœud Arel) sans accents ni casse.
-  def self.searchable(node)
-    ligatures = { "œ" => "oe", "Œ" => "oe", "æ" => "ae", "Æ" => "ae" }.reduce(node) do |text, (from, to)|
-      Arel::Nodes::NamedFunction.new("replace", [ text, quoted(from), quoted(to) ])
-    end
-    Arel::Nodes::NamedFunction.new("lower", [ Arel::Nodes::NamedFunction.new("translate", [ ligatures, quoted(ACCENTED), quoted(UNACCENTED) ]) ])
+  # Les plus pertinents d'abord (rang de RestaurantQuery), puis par nom.
+  def self.best_first(query)
+    parsed = RestaurantQuery.parse(query)
+    return alphabetical unless parsed
+
+    order(Arel.sql(parsed.rank), *parsed.closeness&.then { |sql| Arel.sql(sql) }).alphabetical
   end
 
-  def self.quoted(text)
-    Arel::Nodes.build_quoted(text)
+  # Vrai si la base a pg_trgm (la migration le laisse facultatif). Lu une fois par processus ;
+  # le dit une fois dans les journaux quand il manque.
+  def self.trigram?
+    return @trigram unless @trigram.nil?
+
+    @trigram = connection.select_value("SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm'").present?
+    logger.warn("pg_trgm absent : la recherche de restaurants ne tolère pas les fautes de frappe (colonne compact_name seule)") unless @trigram
+    @trigram
   end
-  private_class_method :searchable, :quoted
 
   # Ville, pour les vignettes de la galerie ; nil hors de France.
   def city

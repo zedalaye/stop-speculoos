@@ -34,6 +34,18 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
     assert_select "#restaurant-filters input[name=q][value=?]", "ÉMILE zola"
   end
 
+  test "recherche souple : mots collés ou séparés, petite faute, les plus pertinents d'abord" do
+    mamma = Restaurant.create!(name: "Mamma Mia", address: "1 rue de la Paix, 69002 Lyon", latitude: 45.76, longitude: 4.83, moderated: true)
+    exact = Restaurant.create!(name: "Chez Mamamia", address: "2 rue, 69002 Lyon", latitude: 45.76, longitude: 4.83, moderated: true)
+    close = Restaurant.create!(name: "Mamma Mya", address: "3 rue, 69002 Lyon", latitude: 45.76, longitude: 4.83, moderated: true)
+    assert_equal [ exact, mamma, close ].map { |r| "restaurant_#{r.id}" }, list_ids(q: "mamamia")
+    [ "mama mia", "mammamia", "MAMMA-MIA" ].each { |query| assert_includes list_ids(q: query), "restaurant_#{mamma.id}", query }
+
+    # La carte suit la même recherche.
+    get restaurants_path(format: :json, q: "mammamia", **WORLD)
+    assert_equal [ "Chez Mamamia", "Mamma Mia", "Mamma Mya" ], response.parsed_body["restaurants"].pluck("name").sort
+  end
+
   test "mêmes limites que la recherche d'une visite : six mots, cent caractères, rien à chercher" do
     assert_listed "petit marche lyon place du 69001 zzz", @petit_cafe # le septième mot est ignoré
     assert_listed "#{'x' * 200}" # tronquée à 100 caractères : rien ne correspond
