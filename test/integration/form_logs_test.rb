@@ -82,6 +82,24 @@ class FormLogsTest < ActionDispatch::IntegrationTest
     assert_includes logs, %("removed_photo_ids" => ["987654"])
   end
 
+  test "visite refusée : motifs, format, dimensions et taille de la photo, sans nom de fichier ni saisie" do
+    require_vips
+    sign_in_as users(:alice)
+    huge = Vips::Image.black(13_001, 5000).jpegsave_buffer
+
+    logs = capture_logs do
+      post restaurant_visits_path(restaurants(:nouveau)), params: { visit: ANSWERS.merge(comment: COMMENT, new_photos: [ upload(huge, FILENAME, "image/jpeg") ]) }
+      post restaurant_visits_path(restaurants(:nouveau)), params: { visit: ANSWERS.except(:accompaniment).merge(comment: COMMENT, new_photos: [ photo ]) }
+    end
+
+    assert_response :unprocessable_entity
+    assert_match(/\[photos\] refusée : too_many_pixels \(jpeg, 13001×5000, 0[.,]\d+ Mo\)/, logs)
+    assert_includes logs, "[visites] formulaire refusé : photos:too_many_pixels"
+    assert_includes logs, "[visites] formulaire refusé : accompaniment:"
+    assert_not_includes logs, COMMENT
+    assert_not_includes logs, FILENAME.delete_suffix(".png")
+  end
+
   test "chaque question du barème est filtrée" do
     filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
     Scoring::QUESTIONS.each { |question| assert_equal "[FILTERED]", filter.filter_param(question.to_s, "2"), question }

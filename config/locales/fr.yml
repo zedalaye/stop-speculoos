@@ -463,6 +463,13 @@ fr:
       too_many: "Une visite a %{count} photos au plus."
       too_large: "La photo « %{name} » fait %{size} Mo, et %{limit} Mo au plus sont acceptés. Choisis-en une plus légère, ou réduis-la dans l'appli Photos de ton téléphone (taille « Moyenne » au partage)."
       preparing: "Préparation des photos…"
+      camera: "Prendre ma tasse en photo"
+      gallery: "Choisir dans la galerie"
+      choose: "Choisir une photo"
+      chosen:
+        one: "Photo choisie : %{names}"
+        other: "%{count} photos choisies : %{names}"
+      too_many_pixels: "La photo « %{name} » fait %{size} mégapixels et ton navigateur n'a pas réussi à la réduire : %{limit} mégapixels au plus sont acceptés. Choisis un réglage plus bas de l'appareil photo, ou réduis-la dans l'appli Photos de ton téléphone (taille « Moyenne » au partage)."
     status:
       pending: "En attente de modération"
       approved: "Validée"

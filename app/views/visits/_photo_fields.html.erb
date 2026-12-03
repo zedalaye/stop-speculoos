@@ -4,9 +4,13 @@
       photo_input_max_count_value: Visit::MAX_PHOTOS, photo_input_max_bytes_value: Visit::PhotoFile::MAX_BYTES,
       photo_input_count_message_value: t("visits.photos.too_many", count: Visit::MAX_PHOTOS),
       photo_input_size_message_value: t("visits.photos.too_large", name: "{name}", size: "{size}", limit: "{limit}"),
+      photo_input_max_pixels_jpeg_value: Visit::PhotoFile::MAX_PIXELS_JPEG, photo_input_max_pixels_other_value: Visit::PhotoFile::MAX_PIXELS_OTHER,
+      photo_input_pixels_message_value: t("visits.photos.too_many_pixels", name: "{name}", size: "{size}", limit: "{limit}"),
       photo_input_max_side_value: Visit::PhotoFile::BROWSER_SIDE, photo_input_quality_value: Visit::PhotoFile::BROWSER_QUALITY,
       photo_input_preparing_message_value: t("visits.photos.preparing"),
-      photo_input_heic_message_value: t("visits.photos.heic")
+      photo_input_heic_message_value: t("visits.photos.heic"),
+      photo_input_chosen_one_message_value: t("visits.photos.chosen.one", names: "{names}"),
+      photo_input_chosen_other_message_value: t("visits.photos.chosen.other", count: "{count}", names: "{names}")
     } do %>
   <% if photos.any? %>
     <fieldset id="current-photos" class="min-w-0">
@@ -25,13 +29,29 @@
     </fieldset>
   <% end %>
 
-  <div>
-    <%= f.label :new_photos, t("visits.photos.add"), class: "block font-extrabold mb-1" %>
-    <%= f.file_field :new_photos, multiple: true, include_hidden: false, required: photos.empty?, accept: Visit::PhotoFile::ACCEPTED_TYPES.join(","), "aria-describedby": "photos-help", data: { photo_input_target: "input", action: "photo-input#check" }, class: "file-field" %>
+  <%# Deux champs, envoyés sous le même nom : l'appareil photo (téléphone et tablette seulement,
+      capture n'a pas de sens ailleurs) et la galerie. Avec JavaScript, chaque champ devient un
+      bouton (son étiquette), et le nom des photos choisies s'affiche dessous. %>
+  <fieldset class="min-w-0">
+    <legend class="block font-extrabold mb-2"><%= t("visits.photos.add") %></legend>
+    <% field = { include_hidden: false, name: "visit[new_photos][]", accept: Visit::PhotoFile::ACCEPTED_TYPES.join(","), "aria-describedby": "photos-help",
+                 data: { photo_input_target: "input", action: "photo-input#check" }, class: "file-field" } %>
+    <div class="flex flex-wrap gap-3">
+      <label class="photo-pick hidden pointer-coarse:block">
+        <span class="block font-bold mb-1"><%= t("visits.photos.camera") %></span>
+        <%= f.file_field :new_photos, **field, id: "visit_new_photos_camera", multiple: false, capture: "environment" %>
+      </label>
+      <label class="photo-pick block">
+        <span class="block font-bold mb-1"><span class="pointer-coarse:hidden"><%= t("visits.photos.choose") %></span><span class="hidden pointer-coarse:inline"><%= t("visits.photos.gallery") %></span></span>
+        <%= f.file_field :new_photos, **field, multiple: true, required: photos.empty? %>
+      </label>
+    </div>
+    <p data-photo-input-target="chosen" class="mt-2 text-sm break-words" hidden></p>
+    <p data-photo-input-target="status" role="status" class="mt-1 text-sm font-bold"></p>
     <p id="photos-help" class="mt-1 text-sm"><%= t("visits.photos.advice") %> <%= t("visits.photos.help", count: Visit::MAX_PHOTOS) %></p>
     <% unless request.get? %>
       <p class="mt-1 text-sm font-bold"><%= t("visits.photos.choose_again") %></p>
     <% end %>
     <p id="grumps-photo" class="chip mt-3 inline-block"><%= t("grumps.under_photo") %></p>
-  </div>
+  </fieldset>
 <% end %>

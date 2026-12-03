@@ -463,6 +463,13 @@ en:
       too_many: "A visit has at most %{count} photos."
       too_large: "The photo \"%{name}\" is %{size} MB, and at most %{limit} MB is accepted. Choose a lighter one, or shrink it in your phone's Photos app (\"Medium\" size when sharing)."
       preparing: "Preparing photos…"
+      camera: "Take a photo of my cup"
+      gallery: "Choose from the gallery"
+      choose: "Choose a photo"
+      chosen:
+        one: "Chosen photo: %{names}"
+        other: "%{count} chosen photos: %{names}"
+      too_many_pixels: "The photo \"%{name}\" is %{size} megapixels and your browser could not shrink it: at most %{limit} megapixels are accepted. Choose a lower camera setting, or shrink it in your phone's Photos app (\"Medium\" size when sharing)."
     status:
       pending: "Pending moderation"
       approved: "Approved"

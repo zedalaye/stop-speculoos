@@ -114,13 +114,34 @@ class Visit::PhotoFileTest < ActiveSupport::TestCase
     assert_equal 2048, sanitize(Vips::Image.black(5000, 5000).write_to_buffer(".png")).width
   end
 
-  test "JPEG : 50 mégapixels au plus, même pour un petit fichier" do
-    assert_equal 2048, sanitize(Vips::Image.black(10_000, 5000).write_to_buffer(".jpg")).width
+  test "JPEG : 65 mégapixels au plus, même pour un petit fichier" do
+    assert_equal 2048, sanitize(Vips::Image.black(13_000, 5000).write_to_buffer(".jpg")).width
 
-    bytes = Vips::Image.black(10_001, 5000).write_to_buffer(".jpg")
+    bytes = Vips::Image.black(13_001, 5000).write_to_buffer(".jpg")
     assert_operator bytes.bytesize, :<, 1.megabyte
     error = assert_raises(Visit::PhotoFile::Rejected) { sanitize(bytes) }
-    assert_equal [ :too_many_pixels, { size: 50, limit: 50 } ], [ error.key, error.details ]
+    assert_equal [ :too_many_pixels, { size: 65, limit: 65 } ], [ error.key, error.details ]
+  end
+
+  # Capteurs de 50 et 64 mégapixels des téléphones Android (8192 × 6144, 9248 × 6936).
+  test "JPEG d'un capteur de 50 ou 64 mégapixels : réduit à la lecture, orientation comprise" do
+    [ [ 8192, 6144 ], [ 9248, 6936 ] ].each do |width, height|
+      # Moitié gauche blanche, moitié droite noire, à tourner de 90° : le haut doit être blanc.
+      half = width / 2
+      picture = (Vips::Image.black(half, height, bands: 3) + 255).join(Vips::Image.black(width - half, height, bands: 3), :horizontal).cast(:uchar)
+        .mutate { |i| i.set_type!(GObject::GINT_TYPE, "orientation", 6) }
+      result = sanitize(picture.jpegsave_buffer)
+      assert_equal [ 1536, 2048 ], [ result.width, result.height ], "#{width} × #{height}"
+      decoded = decode(result)
+      assert_operator decoded.getpoint(768, 10).first, :>, 200
+      assert_operator decoded.getpoint(768, 2037).first, :<, 50
+    end
+  end
+
+  test "un grand JPEG tronqué est refusé, même réduit à la lecture" do
+    noise = Vips::Image.gaussnoise(6000, 4000).cast(:uchar)
+    bytes = noise.jpegsave_buffer(Q: 50)
+    assert_rejected :invalid_image, bytes.byteslice(0, bytes.bytesize * 3 / 4)
   end
 
   test "limite la taille à 15 Mo, et dit la taille du fichier" do

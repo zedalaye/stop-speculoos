@@ -198,7 +198,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
       assert_select "fieldset#accompaniment legend", "Qu'est-ce qui accompagnait ta boisson chaude ?"
       assert_select "input[type=radio][name='visit[accompaniment]'][required]", count: 3
       assert_select "fieldset#accompaniment-rating.hidden input[type=radio][name='visit[accompaniment_rating]']", count: 4
-      assert_select "label", "Photo de ta boisson chaude (obligatoire)"
+      assert_select "legend", "Photo de ta boisson chaude (obligatoire)"
       assert_select "#photos-help", /Montre la tasse et ce qui l'accompagne\./
       Scoring::QUESTIONS.each do |question|
         assert_select "fieldset##{question} legend"
@@ -208,9 +208,17 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
       assert_select "input[type=radio][checked]", count: Scoring::QUESTIONS.size
       assert_select "form", text: /Parle de l'expérience, sans nommer ni viser quelqu'un de l'équipe\./
       assert_select "textarea[name='visit[comment]']"
-      assert_select "input[type=file][multiple][name='visit[new_photos][]'][accept='image/jpeg,image/png,image/webp']"
+      # Appareil photo (une photo, téléphone seulement) et galerie, sous le même nom.
+      assert_select "input[type=file][name='visit[new_photos][]'][accept='image/jpeg,image/png,image/webp'][aria-describedby=photos-help]", count: 2
+      assert_select "label.pointer-coarse\\:block", text: /Prendre ma tasse en photo/ do
+        assert_select "input#visit_new_photos_camera[capture=environment]:not([multiple]):not([required])"
+      end
+      assert_select "label", text: /Choisir une photo\s*Choisir dans la galerie/ do
+        assert_select "input#visit_new_photos[multiple][required]:not([capture])"
+      end
       assert_select "input[type=file][data-direct-upload-url]", count: 0
       assert_select "input[type=file][required]", count: 1
+      assert_select "[data-photo-input-max-pixels-jpeg-value='65000000'][data-photo-input-pixels-message-value*='mégapixels']"
       assert_select "#current-photos", count: 0
       assert_select "[name='visit[moderated]'], [name='visit[user_id]']", count: 0
     end
@@ -539,7 +547,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "form[action=?]", visit_path(@approved) do
       assert_select "input[name='visit[accompaniment]'][value=other][checked]"
-      assert_select "input[type=file][name='visit[new_photos][]']:not([required])"
+      assert_select "input[type=file][name='visit[new_photos][]']:not([required])", count: 2
     end
 
     patch visit_path(@approved), params: { visit: visit_params.merge(accompaniment: "speculoos", comment: "Le speculoos est revenu") }

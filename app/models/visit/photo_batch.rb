@@ -20,7 +20,7 @@ class Visit::PhotoBatch
 
   # Réencode puis stocke les fichiers. Renvoie la clé de la première erreur, ou nil.
   def store
-    images = @files.map { |file| Visit::PhotoFile.new(file).sanitized }
+    images = @files.map { |file| sanitized(file) }
     images.each { |image| upload(image) }
     nil
   rescue Visit::PhotoFile::Rejected => error
@@ -37,6 +37,16 @@ class Visit::PhotoBatch
   end
 
   private
+
+  # Le motif d'un refus est journalisé, avec format, dimensions et taille, jamais le nom du
+  # fichier ni son contenu : pour comprendre un refus qu'une personne signale.
+  def sanitized(file)
+    photo = Visit::PhotoFile.new(file)
+    photo.sanitized
+  rescue Visit::PhotoFile::Rejected => error
+    Rails.logger.info("[photos] refusée : #{error.key} (#{photo.summary})")
+    raise
+  end
 
   # Le nom du fichier reçu n'est pas conservé. analyzed : dimensions déjà connues, inutile
   # qu'Active Storage relise le fichier.

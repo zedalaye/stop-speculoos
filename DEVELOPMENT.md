@@ -239,10 +239,18 @@ une visite d'avant les notes reste modérable.
 Une photo retirée par un admin laisse la visite publiée, hors des notes tant que l'auteur n'en
 a pas ajouté une autre, validée. C'est l'admin qui juge si la photo montre bien la boisson.
 
-**Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 15 Mo chacune, 50 mégapixels
-pour un JPEG et 25 pour un PNG ou un WebP (décodés en entier, 500 Mo à 50 mégapixels). Le navigateur
-réduit d'abord chaque photo à 2560 pixels (JPEG, qualité 0,9, `app/javascript/photos/`) ; sans
-JavaScript ou si la réduction échoue, le fichier d'origine part et le serveur juge.
+**Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 15 Mo chacune, 65 mégapixels
+pour un JPEG (réduit par libjpeg à la lecture) et 25 pour un PNG ou un WebP (décodés en entier,
+500 Mo à 50 mégapixels). Deux champs sous le même nom : l'appareil photo (`capture`, téléphones et
+tablettes seulement) et la galerie. Le navigateur réduit d'abord chaque photo à 2560 pixels (JPEG,
+qualité 0,9, `app/javascript/photos/`), de trois façons essayées l'une après l'autre (canvas,
+`createImageBitmap`, canvas sans processeur graphique) ; toute photo au-delà de la limite de
+pixels est réduite, même légère. Si la réduction échoue, le fichier d'origine part quand le serveur
+peut l'accepter ; sinon la personne voit pourquoi avant l'envoi (dimensions lues dans l'en-tête du
+fichier). Sans JavaScript, le fichier d'origine part et le serveur juge. Un formulaire refusé est
+journalisé (`[visites] formulaire refusé : photos:too_many_pixels`, champ et clé seulement), et une
+photo refusée aussi (`[photos] refusée : too_many_pixels (jpeg, 8192×6144, 6.2 Mo)`), sans nom de
+fichier.
 
 - `Visit::PhotoFile` décode chaque fichier avec libvips, sans se fier au type annoncé, et le
   réencode en WebP : orientation appliquée, sRGB, 2048 pixels au plus, aucune métadonnée
@@ -836,8 +844,8 @@ puis désactiver et supprimer l'ancienne. En cas de fuite, la désactiver d'abor
 `bin/rails runner 'p Visit::PhotoFile.vips_available?'` doit répondre `true`.
 
 **Charge** : le réencodage se fait pendant la requête, une image à la fois par processus :
-0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 2 s et 100 à 200 Mo de mémoire
-pour un JPEG de 50 mégapixels ; un PNG ou un WebP, décodé en entier, coûte environ 10 Mo par mégapixel, d'où sa limite à 25
+0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 1,5 s et 130 à 330 Mo de mémoire
+(progressif) pour un JPEG de 65 mégapixels ; un PNG ou un WebP, décodé en entier, coûte environ 10 Mo par mégapixel, d'où sa limite à 25
 (`VIPS_CONCURRENCY=1` ou `2` limite les deux sur un petit serveur). L'affichage passe par l'application : chaque photo occupe un thread Puma le temps
 d'une lecture sur S3 (quelques dizaines de millisecondes), là où une redirection vers une
 adresse S3 signée ne coûterait rien, mais resterait valable après un retrait. Avec les 3

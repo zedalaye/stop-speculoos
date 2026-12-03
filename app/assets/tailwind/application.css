@@ -67,6 +67,17 @@
   .file-field { display: block; width: 100%; font-size: 0.875rem; }
   .file-field::file-selector-button { font: inherit; font-weight: 800; color: var(--color-ink); background: #fff; border: 2px solid var(--color-ink); border-radius: 10px; padding: 0.4rem 0.8rem; margin-right: 0.75rem; cursor: pointer; }
 
+  /* Champs photo (photo_input_controller) : sans JavaScript, le champ natif sous son étiquette ;
+     avec, l'étiquette devient un bouton, recouvert par le champ, invisible : c'est lui qu'on
+     touche, qu'on atteint au clavier et que les lecteurs d'écran annoncent. Les noms des photos
+     choisies s'affichent dessous. */
+  .photo-pick { flex: 1 1 100%; min-width: 0; }
+  .photo-input-ready .photo-pick { position: relative; flex: 0 1 auto; font-weight: 800; text-align: center; color: var(--color-ink); background: #fff; border: 3px solid var(--color-ink); border-radius: 14px; box-shadow: 0 4px 0 var(--color-ink); padding: 0.6rem 1.1rem; cursor: pointer; }
+  .photo-input-ready .photo-pick:hover { background: var(--color-sun); }
+  .photo-input-ready .photo-pick:has(:focus-visible) { outline: 3px solid var(--color-ink); outline-offset: 3px; box-shadow: 0 0 0 7px #fff; }
+  .photo-input-ready .photo-pick > span { margin: 0; }
+  .photo-input-ready .photo-pick input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
   /* Réponses : une pastille par bouton radio, qui reste visible. */
   .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .choice { display: flex; align-items: center; gap: 0.4rem; background: #fff; border: 2px solid var(--color-ink); border-radius: 12px; padding: 0.45rem 0.7rem; font-weight: 700; cursor: pointer; }
