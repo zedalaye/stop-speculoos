@@ -195,12 +195,47 @@ code postal, autre pays, Monaco, collectivités d'outre-mer (codes 975, 986 à 9
 et Saint-Martin). Quelques communes ont le code postal d'un département voisin : leur région peut
 être celle du voisin. Montrée aux seuls admins pour l'instant ; servira aux filtres.
 
-**Recherche** (`Restaurant.search`, avant une visite ; `Restaurant.matching` pour la page Restaurants) : nom ou adresse (donc la ville), sans accents
-ni casse, chaque mot (lettres et chiffres, 2 au moins, 6 mots et 100 caractères au plus), par
-pages de 10 (20 pages au plus), une requête. Parmi les restaurants publiés et ceux en attente du
-compte (`choosable_by`), jamais un restaurant refusé ni celui d'un autre en attente, admin compris.
-Sans extension PostgreSQL (`translate`, `lower`) : le texte est comparé ligne à ligne, ce qui suffit
-pour quelques milliers de restaurants ; au-delà, un index (par exemple `pg_trgm`).
+**Recherche** (`Restaurant.search`, avant une visite ; `Restaurant.matching` et `Restaurant.best_first` pour la page
+Restaurants ; logique dans `RestaurantQuery`) : nom ou adresse (donc la ville), sans accents ni casse, mots de
+2 lettres ou chiffres au moins (6 mots et 100 caractères au plus), par pages de 10 (20 pages au plus), une requête
+bornée. Parmi les restaurants publiés et ceux en attente du compte (`choosable_by`), jamais un restaurant refusé ni
+celui d'un autre en attente, admin compris. Quatre niveaux, un résultat est classé selon le meilleur :
+0. tous les mots présents tels quels dans le nom ou l'adresse (le comportement d'origine) ;
+1. nom compacté égal au texte compacté ; 2. nom compacté contenant le texte compacté ;
+3. nom compacté proche du texte compacté par trigrammes (`pg_trgm`), similarité d'au moins `RestaurantQuery::SIMILARITY`
+(0,35), du plus proche au moins proche. À rang égal, par nom.
+
+« Compacté » : sans accents, casse, espaces, tirets ni apostrophes, lettres doublées ramenées à une (« Mamma Mia »,
+« mama mia » et « mammamia » donnent « mamamia » ; « L'Atelier » donne « latelier » ; « pizeria » trouve « Pizzeria »).
+Le nom compacté est la colonne `restaurants.compact_name`, **calculée par PostgreSQL** (`GENERATED ALWAYS … STORED`) :
+jamais écrite par l'application, toujours à jour, y compris par l'ancienne version qui tourne pendant un déploiement.
+Une requête ne compacte que le texte cherché, avec la même expression (`RestaurantQuery.compact_sql`, vérifiée par un
+test contre la colonne). Les niveaux 1 à 3 ne portent que sur le nom ; la ville n'y compte que comme mots en plus du texte : « mamma mia lyon »
+trouve par le niveau 0, « mama mia lyon » encore par trigrammes (0,50), mais une ville longue ou plusieurs mots en
+plus diluent la ressemblance (« mama mia lyonnais » : 0,38, de justesse).
+
+Seuil 0,35 (similarité de `pg_trgm`, de 0 à 1), mesuré : de vraies fautes valent 0,40 ou plus (« mama mya » → Mamma Mia
+0,40 ; « mamma mija » 0,50 ; « comptoire » → Le Comptoir 0,40 ; « chez pol » → Chez Paul 0,42 ; « pizaria » → Pizzeria
+0,45 ; « bouchon lionais » → Le Bouchon Lyonnais 0,45), des noms sans rapport 0,33 ou moins (« mama mya » → Mamma Rosa ;
+« pizaria » → Pizza Hut ; « le cèdre » → Le Cercle 0,31). Le nom entier compte : une faute dans un nom long dilue la
+ressemblance. Une autre ville que celle du restaurant ne l'empêche plus d'être trouvé si le nom est proche
+(« Le Petit Café, Paris » → Le Petit Café de Lyon, après ceux qui ont tous les mots).
+
+**`pg_trgm` est facultatif.** La migration `AddCompactNameToRestaurants` fait `CREATE EXTENSION IF NOT EXISTS pg_trgm`
+(extension « de confiance » depuis PostgreSQL 13 : le propriétaire de la base la crée sans être superutilisateur ;
+vérifié avec un rôle ordinaire, propriétaire de sa base) et l'index trigramme GIN sur `compact_name`. Si l'extension
+manque ou si le rôle n'a pas le droit, la migration continue : colonne seule, pas d'index, et `Restaurant.trigram?`
+(lu une fois par processus) désactive le niveau 3, avec un avertissement dans les journaux. Pour la rattraper plus
+tard : `CREATE EXTENSION pg_trgm;` en superutilisateur (ou via le rôle propriétaire), puis
+`CREATE INDEX index_restaurants_on_compact_name_trigram ON restaurants USING gin (compact_name gin_trgm_ops);`
+et redémarrer l'application. Le schéma (`db/schema.rb`) porte `enable_extension "pg_trgm"` : une base neuve
+(développement, CI) a besoin des modules contrib de PostgreSQL (l'image `postgres:19.0-alpine` les contient).
+L'ajout de la colonne calculée réécrit la table (quelques milliers de lignes) et la verrouille un instant.
+
+Coût : le niveau 0 compare toujours le texte du nom et de l'adresse ligne à ligne, sans index (`translate`, `lower`) :
+environ 60 ms pour 3 000 restaurants, 190 ms pour 10 000 (mesuré en base locale, une requête). Les niveaux 1 à 3 y
+ajoutent peu (colonne stockée). Au-delà de quelques dizaines de milliers de restaurants, une colonne calculée du texte
+nom + adresse avec le même index trigramme rendrait aussi le niveau 0 indexable.
 
 **Méthodes clés:**
 - `Match.for(restaurants)`: notes et avantage des restaurants publiés (voir Notes)

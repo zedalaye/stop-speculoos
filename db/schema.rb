@@ -10,9 +10,10 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+  enable_extension "pg_trgm"
 
   create_table "active_storage_attachments", force: :cascade do |t|
     t.bigint "blob_id", null: false
@@ -85,6 +86,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_100000) do
     t.datetime "rejected_at"
     t.string "google_place_id"
     t.string "region"
+    t.virtual "compact_name", type: :text, as: "regexp_replace(regexp_replace(lower(translate(replace(replace(replace(replace((name)::text, 'œ'::text, 'oe'::text), 'Œ'::text, 'oe'::text), 'æ'::text, 'ae'::text), 'Æ'::text, 'ae'::text), 'àáâãäåāçćčèéêëēėęìíîïīñńòóôõöøōśšùúûüūýÿžźżÀÁÂÃÄÅĀÇĆČÈÉÊËĒĖĘÌÍÎÏĪÑŃÒÓÔÕÖØŌŚŠÙÚÛÜŪÝŸŽŹŻ''’-'::text, 'aaaaaaaccceeeeeeeiiiiinnooooooossuuuuuyyzzzaaaaaaaccceeeeeeeiiiiinnooooooossuuuuuyyzzz   '::text)), '[^[:alnum:]]'::text, ''::text, 'g'::text), '([a-z])\\1+'::text, '\\1'::text, 'g'::text)", stored: true
+    t.index ["compact_name"], name: "index_restaurants_on_compact_name_trigram", opclass: :gin_trgm_ops, using: :gin
     t.index ["google_place_id"], name: "index_restaurants_on_google_place_id", unique: true, where: "(google_place_id IS NOT NULL)"
     t.index ["latitude", "longitude"], name: "index_restaurants_on_latitude_and_longitude"
     t.index ["region"], name: "index_restaurants_on_region"

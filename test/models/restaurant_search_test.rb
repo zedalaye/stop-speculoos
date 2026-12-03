@@ -1,9 +1,14 @@
 require "test_helper"
 
 # Recherche d'un restaurant avant une visite (Restaurant.search) : nom ou ville, sans accents
-# ni casse, parmi les restaurants publiés et ceux en attente du même compte. Une requête.
+# ni casse, parmi les restaurants publiés et ceux en attente du même compte. Une requête. Tolérante :
+# mots collés ou séparés, lettres doublées (nom compacté), petite faute (trigrammes, pg_trgm).
 class RestaurantSearchTest < ActiveSupport::TestCase
-  setup { @alice, @bob = users(:alice), users(:bob) }
+  setup do
+    @alice, @bob = users(:alice), users(:bob)
+    Restaurant.instance_variable_set(:@trigram, nil)
+    Restaurant.trigram? # lu une fois par processus : pas dans les requêtes comptées
+  end
 
   test "nom ou ville, sans accents ni casse, tous les mots" do
     oeuf = restaurant("L'Œuf à la Coque", "9 Rue Émile Zola, 42000 Saint-Étienne, France")
@@ -15,7 +20,8 @@ class RestaurantSearchTest < ActiveSupport::TestCase
     assert_equal [ oeuf ], search("saint-etienne")
     assert_equal [ oeuf ], search("ÉMILE  zola")
     assert_empty search("café bordeaux")
-    assert_empty search("Le Petit Café, Paris")
+    # Une autre ville : le nom, lui, est proche (le restaurant de Lyon passe après ceux qui ont tous les mots).
+    assert_equal [ restaurants(:petit_cafe) ], search("Le Petit Café, Paris")
   end
 
   test "rien à chercher : ni requête vide, ni lettres seules, ni caractères spéciaux" do
@@ -63,6 +69,101 @@ class RestaurantSearchTest < ActiveSupport::TestCase
     assert_equal [ restaurants(:petit_cafe) ], search("#{"café " * 30}introuvable")
     assert_equal [ restaurants(:petit_cafe) ], search("petit café lyon marché place du introuvable")
     assert_empty search("petit café lyon marché introuvable")
+  end
+
+  test "Mamma Mia : mots séparés, collés ou lettres doublées" do
+    mamma = restaurant("Mamma Mia", "1 rue de la Paix, 69002 Lyon")
+    [ "Mamma Mia", "mama mia", "mamamia", "mammamia", "MAMMA-MIA", "mamma  mia", "mamma mya", "mama mija" ].each do |query|
+      assert_includes search(query), mamma, query
+    end
+    assert_not_includes search("rosa dos ventos"), mamma
+  end
+
+  test "L'Atelier : sans l'apostrophe ni l'espace" do
+    atelier = restaurant("L'Atelier", "3 rue du Four, 75006 Paris")
+    [ "L'Atelier", "latelier", "l atelier", "L’ATELIER", "atelier", "latellier" ].each { |query| assert_includes search(query), atelier, query }
+    assert_empty search("bois dore")
+  end
+
+  test "une faute : pizeria (lettre doublée), pizaria (trigrammes)" do
+    pizzeria = restaurant("Pizzeria", "5 rue Haute, 31000 Toulouse")
+    hut = restaurant("Pizza Hut", "9 avenue Large, 31000 Toulouse")
+    assert_equal [ pizzeria ], search("pizeria")
+    assert_equal [ pizzeria ], search("pizzzeria")
+    assert_equal [ pizzeria ], search("pizaria")
+    assert_not_includes search("pizaria"), hut # 0,33 de ressemblance : sous le seuil
+    assert_empty search("burger")
+    assert_equal [ restaurants(:petit_cafe) ], search("petit cafee")
+  end
+
+  test "classement : tous les mots, puis égal, puis contenu, puis proche (du plus au moins)" do
+    %w[Mamma\ Mya Mamma\ Miya Le\ Mamma\ Mia\ Lyonnais Mamma\ Mia Mama\ Mia Chez\ Mamamia].each { |name| restaurant(name, "4 rue, 69001 Lyon") }
+    # Ajoutés dans le désordre : seul le classement les ordonne.
+    assert_equal [ "Chez Mamamia", "Mama Mia", "Mamma Mia", "Le Mamma Mia Lyonnais", "Mamma Miya", "Mamma Mya" ], search("mamamia").map(&:name)
+    # « mama mia » : les deux noms qui ont les mots (par nom), puis les mêmes niveaux.
+    assert_equal [ "Chez Mamamia", "Mama Mia", "Mamma Mia", "Le Mamma Mia Lyonnais", "Mamma Miya", "Mamma Mya" ], search("mama mia").map(&:name)
+  end
+
+  test "la ville se cherche toujours par mot, avec les noms tolérants" do
+    mamma = restaurant("Mamma Mia", "1 rue de la Paix, 69002 Lyon")
+    assert_equal [ mamma ], search("mamma mia lyon")
+    assert_equal [ mamma ], search("mama mia lyon") # trigrammes : le nom domine
+    assert_includes search("lyon"), mamma
+    assert_equal [ mamma ], search("mamma mia marseille") # le nom est proche, pas la ville : après ceux qui ont tous les mots
+    assert_empty search("pizzeria marseille")
+  end
+
+  test "ni refusé, ni en attente d'un autre compte, même pour une faute" do
+    pending = restaurant("Mamma Mia", "1 rue, 69001 Lyon", moderated: false, user: @alice)
+    assert_equal [ pending ], search("mammamia", @alice)
+    [ @bob, users(:diane), nil ].each { |user| assert_empty search("mammamia", user), user&.username }
+    pending.reject!
+    assert_empty search("mammamia", @alice)
+    assert_empty Restaurant.matching("pizeria mama", Restaurant.where(id: pending.id)).to_a
+  end
+
+  test "la colonne compact_name suit le nom, et la requête la calcule de même" do
+    {
+      "Mamma Mia" => "mamamia", "L'Atelier" => "latelier", "L’Œuf à la Coque" => "loeufalacoque",
+      "Saint-Étienne  Café" => "saintetienecafe", "ÉCOLE 42" => "ecole42", "Aaa 100" => "a100"
+    }.each do |name, compact|
+      restaurant = restaurant(name, "1 rue, 75001 Paris")
+      assert_equal compact, restaurant.reload.compact_name, name
+      sql = RestaurantQuery.compact_sql(Restaurant.connection.quote(name))
+      assert_equal compact, Restaurant.connection.select_value("SELECT #{sql}"), name
+    end
+    restaurants(:petit_cafe).update!(name: "Le Café du Port")
+    assert_equal "lecafeduport", restaurants(:petit_cafe).reload.compact_name
+  end
+
+  test "sans pg_trgm : mots collés ou séparés trouvés, pas les fautes" do
+    mamma = restaurant("Mamma Mia", "1 rue, 69001 Lyon")
+    pizzeria = restaurant("Pizzeria", "5 rue, 31000 Toulouse")
+    Restaurant.instance_variable_set(:@trigram, false)
+    assert_equal [ mamma ], search("mamamia")
+    assert_equal [ pizzeria ], search("pizeria")
+    assert_empty search("pizaria")
+    assert_empty search("mama mya")
+  end
+
+  test "trois mille restaurants : une requête, bien en dessous de la seconde" do
+    now = Time.current
+    rows = Array.new(3000) do |n|
+      { name: "#{%w[Chez Le La Au Bistrot].fetch(n % 5)} #{%w[Marcel Soleil Port Cèdre Pizzeria Zinc Atelier Comptoir].fetch(n % 8)} #{n}", address: "#{n} rue du Test, #{format("%05d", 1000 + n * 7 % 90_000)} Ville#{n % 40}",
+        latitude: 45, longitude: 4, moderated: true, created_at: now, updated_at: now }
+    end
+    Restaurant.insert_all!(rows)
+    restaurant("Pizzeria", "5 rue, 31000 Toulouse")
+    Restaurant.search("pizeria", user: @alice) # chauffe (plan, extension)
+
+    [ "pizeria napoli", "pizaria", "chezmarcel", "chez le", "ville12" ].each do |query|
+      results = nil
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      assert_queries_count(1) { results = Restaurant.search(query, user: @alice) }
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      assert_operator results.first.size, :>, 0, query
+      assert_operator elapsed, :<, 1.0, "#{query} : #{elapsed.round(3)} s"
+    end
   end
 
   private
