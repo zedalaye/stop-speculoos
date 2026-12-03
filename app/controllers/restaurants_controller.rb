@@ -1,24 +1,29 @@
 class RestaurantsController < ApplicationController
   before_action :require_authentication, only: :place
 
+  # La liste et la zone de la carte (qui change à chaque déplacement) : par réseau, chacune à part.
+  rate_limit name: "list", to: 60, within: 1.minute, only: :index, by: :client_network, with: :too_many_requests, if: -> { request.format.html? }
+  rate_limit name: "zone", to: 120, within: 1.minute, only: :index, by: :client_network, with: -> { head :too_many_requests }, if: -> { request.format.json? }
   rate_limit to: 60, within: 10.minutes, only: :place, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "place"
 
+  # Une page de liste ou une zone de carte : les mêmes filtres (q, region, advantage). Sans
+  # JavaScript, la liste et ses filtres suffisent. La zone (south, west, north, east) est
+  # obligatoire pour le JSON : jamais tous les restaurants d'un coup.
   def index
-    @restaurants = Restaurant.visible_to(current_user).order(created_at: :desc)
-    @matches = Match.for(@restaurants)
+    @list = RestaurantList.new(query: text_param(params[:q]), region: text_param(params[:region]), advantage: text_param(params[:advantage]), page: text_param(params[:page]))
 
     respond_to do |format|
       format.html
       format.json do
-        render json: @restaurants.map { |r|
-          {
-            id: r.id,
-            name: r.name,
-            address: r.address,
-            latitude: r.latitude,
-            longitude: r.longitude,
-            match: helpers.match_summary(@matches[r.id])
-          }
+        zone = RestaurantList::Zone.parse(south: params[:south], west: params[:west], north: params[:north], east: params[:east])
+        next head :bad_request unless zone
+
+        shown = @list.zone(zone)
+        render json: {
+          restaurants: shown.restaurants.map { |r|
+            { id: r.id, name: r.name, address: r.address, latitude: r.latitude.to_f, longitude: r.longitude.to_f, match: helpers.match_summary(shown.matches[r.id]) }
+          },
+          clusters: shown.clusters
         }
       end
     end

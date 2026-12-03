@@ -4,6 +4,7 @@ fr:
   # Navigation
   nav:
     home: "Accueil"
+    restaurants: "Restaurants"
     map: "Carte"
     rules: "Règles"
     sign_in: "Connexion"
@@ -201,6 +202,22 @@ fr:
   restaurants:
     title: "Restaurants"
     list: "La liste"
+    page: "Restaurants, page %{number}"
+    pages: "Pages de la liste"
+    next: "Restaurants suivants"
+    previous: "Restaurants précédents"
+    filters:
+      title: "Chercher un restaurant"
+      query: "Nom ou ville"
+      query_help: "Plusieurs mots ? Chacun doit s'y trouver. Les accents et les majuscules ne comptent pas."
+      advantage: "Avantage"
+      all_advantages: "Tous"
+      advantages:
+        draw: "Match nul"
+        none: "Pas commencé"
+      clear: "Tout effacer"
+      none: "Aucun restaurant ne correspond. Essaie avec moins de filtres !"
+      unusable: "Écris au moins deux lettres, ou un nombre, pour chercher."
     name: "Nom"
     address: "Adresse"
     search_placeholder: "Commence à taper le nom ou l'adresse..."
@@ -272,6 +289,9 @@ fr:
     zoom_in: "Zoomer"
     zoom_out: "Dézoomer"
     contributors: "et ses contributeurs"
+    cluster: "%{count} restaurants : zoome ici"
+    unavailable: "La carte n'a pas pu charger les restaurants. La liste, dessous, marche toujours."
+    more: "Beaucoup de restaurants ici : zoome, ou clique sur un rond, pour les voir un par un."
 
   # Équipes
   teams:

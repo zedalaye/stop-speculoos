@@ -167,6 +167,8 @@
 .map-pin-love { background: #f5a63c; }
 .map-pin-draw { background: #ffd84d; }
 .map-pin-hidden { border-style: dashed; }
+/* Groupe de restaurants : le nombre, dans un rond. */
+.map-cluster { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 3px solid #241b45; border-radius: 50%; background: #ffd84d; color: #241b45; font-weight: 800; box-shadow: 0 2px 0 rgb(36 27 69 / 0.35); }
 .leaflet-marker-icon:focus-visible { outline: 3px solid #241b45; outline-offset: 3px; }
 .kermesse .leaflet-container { font-family: "Nunito", system-ui, sans-serif; }
 .kermesse .leaflet-popup-content-wrapper { color: #241b45; border: 3px solid #241b45; border-radius: 14px; }

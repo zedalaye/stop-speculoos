@@ -4,6 +4,7 @@ en:
   # Navigation
   nav:
     home: "Home"
+    restaurants: "Restaurants"
     map: "Map"
     rules: "Rules"
     sign_in: "Sign in"
@@ -199,6 +200,22 @@ en:
   restaurants:
     title: "Restaurants"
     list: "The list"
+    page: "Restaurants, page %{number}"
+    pages: "List pages"
+    next: "Next restaurants"
+    previous: "Previous restaurants"
+    filters:
+      title: "Find a restaurant"
+      query: "Name or town"
+      query_help: "Several words? Each one must be in there. Accents and capital letters don't matter."
+      advantage: "Advantage"
+      all_advantages: "All"
+      advantages:
+        draw: "Draw"
+        none: "Not started"
+      clear: "Clear everything"
+      none: "No restaurant matches. Try with fewer filters!"
+      unusable: "Type at least two letters, or a number, to search."
     name: "Name"
     address: "Address"
     search_placeholder: "Start typing the name or address..."
@@ -270,6 +287,9 @@ en:
     zoom_in: "Zoom in"
     zoom_out: "Zoom out"
     contributors: "contributors"
+    cluster: "%{count} restaurants: zoom in here"
+    unavailable: "The map couldn't load the restaurants. The list below still works."
+    more: "Lots of restaurants here: zoom in, or click a circle, to see them one by one."
 
   # Teams
   teams:
