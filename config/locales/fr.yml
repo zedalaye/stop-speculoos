@@ -39,7 +39,7 @@ fr:
       restaurant: "Ajoute ta visite et cherche le restaurant dans l'app. S'il n'y est pas, «\u00a0Chercher une adresse\u00a0» le trouve chez Google, contacté seulement après ce clic."
       photo: "Après le repas, prends en photo ta tasse et ce qui l'accompagne. Sans photo, pas de note."
       answers: "Réponds aux questions."
-      moderation: "L'équipe de modération valide ta visite."
+      moderation: "L'équipe de modération valide ta visite. Elle entre alors dans la galerie de l'accueil, avec ta photo, le restaurant et ton équipe, sans ton pseudo."
     points:
       title: "Les points"
       scale: "Chaque visite reçoit une note sur %{scale}, selon ton équipe."
@@ -174,7 +174,7 @@ fr:
             why: "sécurité, litiges"
             basis: "intérêt légitime"
             duration: "%{duration} ; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
-      required: "Obligatoires pour un compte : e-mail, pseudo, mot de passe, équipe. Pour une visite : une photo et tes réponses. Ton pseudo, ton équipe, tes visites validées et leurs photos sont publics. La position des photos est retirée."
+      required: "Obligatoires pour un compte : e-mail, pseudo, mot de passe, équipe. Pour une visite : une photo et tes réponses. Ton pseudo, ton équipe, tes visites validées et leurs photos sont publics : les photos s'affichent aussi dans la galerie de l'accueil, sans ton pseudo. La position des photos est retirée."
       recipients:
         title: "Qui les reçoit"
         text: "netcup (serveur, Allemagne), AWS (photos et sauvegardes, Suède), Resend (Plus Five Five, Inc., États-Unis ; e-mails), Hatchbox (GoRails, LLC, États-Unis ; pilotage du serveur), OpenStreetMap (OpenStreetMap Foundation, Royaume-Uni ; ton adresse IP, quand la carte s'affiche), Google (ton adresse IP et ta recherche, seulement après ton clic sur «\u00a0Chercher une adresse\u00a0», à l'ajout d'une visite)."
@@ -200,6 +200,7 @@ fr:
   # Restaurants
   restaurants:
     title: "Restaurants"
+    list: "La liste"
     name: "Nom"
     address: "Adresse"
     search_placeholder: "Commence à taper le nom ou l'adresse..."
@@ -216,6 +217,28 @@ fr:
       pending: "En attente de modération"
       approved: "Validé"
       rejected: "Refusé"
+
+  # Galerie de l'accueil
+  gallery:
+    title: "La galerie"
+    team: "Équipe"
+    all_teams: "Toutes"
+    served: "Avec la tasse"
+    all_served: "Tout"
+    served_speculoos: "Un speculoos"
+    served_other: "Autre chose"
+    served_nothing: "Rien"
+    region: "Région"
+    all_regions: "Toutes les régions"
+    filter: "Filtrer"
+    page: "Photos, page %{number}"
+    pages: "Pages de la galerie"
+    more: "Voir plus"
+    previous: "Photos plus récentes"
+    all_restaurants: "Tous les restaurants"
+    empty:
+      title: "Pas encore de photo ici."
+      message: "Donne le coup d'envoi\u00a0!"
 
   # Régions, déduites du code postal (app/models/region.rb)
   regions:

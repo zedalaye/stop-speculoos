@@ -121,6 +121,18 @@
     .data-table .data-label { display: block; font-size: 0.875rem; font-weight: 800; }
   }
 
+  /* Galerie de l'accueil : deux colonnes à 360 px. Les vignettes ont toutes les mêmes
+     proportions ; les dimensions de l'image réservent la place avant son chargement. */
+  .gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  @media (width >= 40rem) { .gallery { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } }
+  .shot { display: block; height: 100%; background: #fff; color: var(--color-ink); border: 3px solid var(--color-ink); border-radius: 14px; overflow: hidden; text-decoration: none; }
+  .shot:hover { box-shadow: 0 4px 0 var(--color-ink); }
+  .shot img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--color-sky); }
+  .shot-caption { display: block; padding: 0.5rem 0.6rem; font-size: 0.875rem; overflow-wrap: anywhere; }
+  .tag { display: inline-block; margin-top: 0.25rem; border: 2px solid var(--color-ink); border-radius: 999px; padding: 0 0.5rem; font-size: 0.8rem; font-weight: 800; }
+  /* Le bouton collé en bas ne doit pas cacher l'élément qui reçoit le focus. */
+  @media (width < 48rem) { html { scroll-padding-bottom: 6rem; } }
+
   .chip { border: 2px solid var(--color-ink); border-radius: 999px; padding: 0.15rem 0.8rem; font-weight: 800; background: var(--color-candy-soft); }
 
   .scene { display: block; width: 100%; height: auto; border: 3px solid var(--color-ink); border-radius: 14px; background: var(--color-sky); }

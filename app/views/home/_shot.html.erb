@@ -1,0 +1,11 @@
+<%# locals: (visit:) %>
+<%# La vignette d'une visite : sa première photo, le restaurant, la ville, l'équipe. Jamais
+    le pseudo de l'auteur. %>
+<%= link_to visit_path(visit), class: "shot", data: { turbo: false } do %>
+  <%= gallery_thumb(visit) %>
+  <span class="shot-caption">
+    <strong class="block"><%= visit.restaurant.name %></strong>
+    <% if (city = visit.restaurant.city) %><span class="block"><%= city %></span><% end %>
+    <% if visit.team %><span class="tag team-<%= visit.team %>"><%= t("teams.names.#{visit.team}") %></span><% end %>
+  </span>
+<% end %>
