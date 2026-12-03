@@ -195,7 +195,7 @@ code postal, autre pays, Monaco, collectivités d'outre-mer (codes 975, 986 à 9
 et Saint-Martin). Quelques communes ont le code postal d'un département voisin : leur région peut
 être celle du voisin. Montrée aux seuls admins pour l'instant ; servira aux filtres.
 
-**Recherche** (`Restaurant.search`, avant une visite) : nom ou adresse (donc la ville), sans accents
+**Recherche** (`Restaurant.search`, avant une visite ; `Restaurant.matching` pour la page Restaurants) : nom ou adresse (donc la ville), sans accents
 ni casse, chaque mot (lettres et chiffres, 2 au moins, 6 mots et 100 caractères au plus), par
 pages de 10 (20 pages au plus), une requête. Parmi les restaurants publiés et ceux en attente du
 compte (`choosable_by`), jamais un restaurant refusé ni celui d'un autre en attente, admin compris.
@@ -360,8 +360,9 @@ purgées chaque jour (`Reaction.orphaned`).
 - `DELETE /account/other_sessions` → Accounts::OtherSessions#destroy
 - `GET /account/deletion/new`, `DELETE /account/deletion` → Accounts::Deletions#new, destroy
 - `GET /` → Home#index : présentation, grand match, galerie (voir « Galerie de l'accueil »)
-- `GET /restaurants` → Restaurants#index : la carte et la liste de tous les restaurants (page provisoire,
-  sans recherche ni pagination ; elle deviendra la page « Restaurants »), et le JSON de la carte
+- `GET /restaurants` → Restaurants#index : la page « Restaurants » (recherche, filtres, liste paginée, carte ;
+  voir « Page Restaurants »). `GET /restaurants.json?south=…&west=…&north=…&east=…` : le JSON de la carte pour
+  une zone, 400 sans zone valide
 - `GET /restaurants/:id` → Restaurants#show (match et visites validées)
 - `resources :restaurants` : index, show (ni ajout seul, ni modification, ni suppression par le web), avec nested visits et reaction
 - `GET /restaurants/new` → 301 vers `/visits/new`
@@ -756,6 +757,44 @@ sont toujours publiques ; la plus récente d'abord (`created_at`, `id`).
 - La **ville** d'une vignette est celle de l'adresse (`Region.city`) ; sans code postal
   français, elle n'est pas affichée.
 
+### Page Restaurants
+
+`RestaurantList` (`app/models/restaurant_list.rb`) porte la liste et la carte, avec les mêmes
+filtres, tous dans l'adresse (formulaire GET : tout marche sans JavaScript, sauf la carte, cachée
+tant que son contrôleur n'a pas démarré). Le lien « Restaurants » est dans le menu ; « Tous les
+restaurants » sous la galerie y mène aussi.
+
+- **Seulement les restaurants publiés** (`Restaurant.published`), pour tout le monde : ni le
+  restaurant en attente de son auteur, ni celui d'un admin ; leurs fiches restent ouvertes à
+  l'auteur et aux admins. Rien d'un restaurant non publié n'est dans le JSON.
+- **Filtres** : `q` (nom ou ville), `region` (clé de `Region`), `advantage` (`stop`, `love`, `draw`,
+  `none` = le match n'a pas commencé). Une valeur inconnue ou qui n'est pas du texte est ignorée.
+  `q` utilise `Restaurant.matching`, la même logique que la recherche du formulaire de visite
+  (sans accents ni casse, chaque mot, 6 mots, 100 caractères) ; une requête sans mot à chercher
+  (une lettre seule) ne trouve rien et le dit.
+- **Liste** : 24 par page (`PAGE_SIZE`), par nom, au plus 200 pages ; liens « Restaurants
+  suivants » et « précédents » qui gardent les filtres. Avantage seul sur les cartes, jamais de note.
+  Requêtes : restaurants (une ligne de plus que la page, pour savoir s'il y a une suite) et avantages
+  (`Match.for`), plus les régions proposées ; avec `advantage`, l'avantage est d'abord calculé pour
+  tous les restaurants que les autres filtres retiennent (une requête groupée), puis la page est
+  lue : à des dizaines de milliers de restaurants, il faudrait garder l'avantage en base.
+- **Carte** : le contrôleur Stimulus charge `GET /restaurants.json` pour la zone affichée, 300 ms
+  après chaque déplacement (la requête précédente est annulée ; les marqueurs qui restent dans la
+  zone sont gardés, avec leur bulle ouverte). Elle suit les filtres (adresse du JSON dans
+  `data-map-url-value`) et se cadre sur les restaurants retenus quand on filtre
+  (`data-map-extent-value`, `RestaurantList#extent`). Sans bornes valides, 400 : il n'y a plus de
+  JSON de tous les restaurants. Bornes : quatre nombres décimaux (au plus trois chiffres avant la
+  virgule et dix après), latitude de -90 à 90, longitude de -180 à 180, sud < nord et ouest < est ;
+  sinon 400, sans corps. La carte réduit sa zone au globe avant d'envoyer.
+- **Regroupement** : jusqu'à `MARKER_LIMIT` (100) restaurants dans la zone, des marqueurs (`id`,
+  `name`, `address`, `latitude`, `longitude`, `match` : l'avantage et son libellé, rien d'autre).
+  Au-delà, des groupes sur une grille de 6 x 6 cases (une requête `GROUP BY`) : `count`,
+  position moyenne et `bounds` de la case ; un clic ou Entrée sur un groupe zoome dessus. Une zone
+  de moins de 0,0015° (environ 150 m) montre toujours des marqueurs, au plus 100. Réponse :
+  `{ restaurants: [...], clusters: [...] }`, l'un des deux vide. Pas de dépendance de plus.
+- **Limites de débit**, par réseau (`client_network`) : 60 pages par minute, 120 zones par minute
+  (comptées à part) ; 429 (page d'erreur, ou sans corps pour le JSON).
+
 ### Photos
 
 Les routes d'Active Storage ne sont pas dessinées (`config.active_storage.draw_routes = false`) :
@@ -871,20 +910,21 @@ app/
 │   ├── password_resets_controller.rb
 │   ├── registrations_controller.rb
 │   ├── home_controller.rb (accueil : grand match et galerie)
-│   ├── restaurants_controller.rb (index avec JSON API, show, place)
+│   ├── restaurants_controller.rb (index : page et JSON par zone, show, place)
 │   ├── sessions_controller.rb
 │   ├── visit_photos_controller.rb (affichage des photos)
 │   └── visits_controller.rb (visites de l'utilisateur ; sans restaurant : recherche, ou ajout avec la visite)
 ├── javascript/
 │   └── controllers/
 │       ├── flash_controller.js (auto-dismiss flash messages)
-│       ├── map_controller.js (Leaflet.js, markers)
+│       ├── map_controller.js (Leaflet.js, marqueurs et groupes de la zone affichée)
 │       └── places_autocomplete_controller.js (Google Places, gmp-place-autocomplete)
 ├── models/
 │   ├── user.rb (activation workflow)
 │   ├── restaurant.rb (recherche, lieu de Google)
 │   ├── region.rb (région déduite du code postal, ville)
 │   ├── gallery.rb (galerie de l'accueil : filtres, page)
+│   ├── restaurant_list.rb (page Restaurants : filtres, page, zone de la carte)
 │   ├── scoring.rb (questions, barème, seuils)
 │   ├── match.rb (notes des équipes, avantage)
 │   ├── visit.rb
@@ -903,7 +943,7 @@ app/
     ├── password_resets/
     ├── home/ (index, _gallery, _shot : l'accueil)
     ├── restaurants/
-    │   ├── index.html.erb (carte Leaflet + liste, page provisoire)
+    │   ├── index.html.erb (recherche, filtres, carte Leaflet, liste)
     │   └── _restaurant_card.html.erb
     ├── visits/
     │   ├── find_restaurant.html.erb (« Quel restaurant ? », puis restaurant nouveau)

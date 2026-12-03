@@ -9,4 +9,9 @@ module RestaurantsHelper
     visible = Restaurant.visible_to(current_user).exists?(visit.restaurant_id)
     link_to_if visible, visit.restaurant.name, visit.restaurant, class: "hover:text-indigo-600"
   end
+
+  # Régions proposées par les filtres de la page : [ nom, clé ], par ordre alphabétique.
+  def restaurant_regions(list)
+    list.regions.map { |key| [ t("regions.#{key}"), key ] }.sort_by { |name, _| I18n.transliterate(name).downcase }
+  end
 end

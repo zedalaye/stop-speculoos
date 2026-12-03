@@ -1,30 +1,82 @@
 <% content_for :theme, "kermesse" %>
-<%# Page provisoire : la liste et la carte de tous les restaurants, sans recherche ni
-    pagination. Elles quittent l'accueil, qui montre la galerie. %>
+<%# Recherche et filtres : un formulaire GET, donc dans l'adresse, et tout marche sans
+    JavaScript. La carte, elle, a besoin de JavaScript : elle reste cachée sans lui. %>
+<% list = @list %>
 <div class="max-w-6xl mx-auto -mt-4 flex flex-col gap-8">
   <h1 class="title text-4xl sm:text-5xl"><%= t("restaurants.title") %></h1>
 
-  <section class="box">
-    <h2 class="title text-2xl mb-4"><%= t("nav.map") %></h2>
-    <%= tag.div class: "h-96 overflow-hidden rounded-xl border-[3px] border-ink z-0", data: {
-          controller: "map", map_url_value: restaurants_path(format: :json),
-          map_labels_value: { zoomIn: t("map.zoom_in"), zoomOut: t("map.zoom_out"), close: t("common.close"), contributors: t("map.contributors") }
-        } do %>
-      <%# Icônes des marqueurs, copiées par le contrôleur. %>
-      <% %w[stop love draw pending hidden].each do |name| %>
-        <template data-map-target="icon" data-name="<%= name %>"><%= render "shared/icon", name: name %></template>
-      <% end %>
+  <section class="box" aria-labelledby="restaurants-search-title">
+    <h2 id="restaurants-search-title" class="title text-2xl mb-4"><%= t("restaurants.filters.title") %></h2>
+
+    <%= form_with url: restaurants_path, method: :get, id: "restaurant-filters", html: { role: "search" }, class: "space-y-4" do |form| %>
+      <div>
+        <%= label_tag "q", t("restaurants.filters.query"), class: "mb-1 block font-extrabold" %>
+        <%= search_field_tag "q", list.query, maxlength: Restaurant::SEARCH_MAX_LENGTH, autocomplete: "off", class: "field", aria: { describedby: "restaurants-query-help" } %>
+        <p id="restaurants-query-help" class="mt-1 text-sm"><%= t("restaurants.filters.query_help") %></p>
+      </div>
+
+      <div>
+        <%= label_tag "region", t("gallery.region"), class: "mb-2 block font-extrabold" %>
+        <%= select_tag "region", options_for_select([ [ t("gallery.all_regions"), "" ], *restaurant_regions(list) ], list.region.to_s), class: "field" %>
+      </div>
+
+      <fieldset class="min-w-0">
+        <legend class="mb-2 font-extrabold"><%= t("restaurants.filters.advantage") %></legend>
+        <%= tag.div class: "choices" do %>
+          <% [ [ "", t("restaurants.filters.all_advantages") ], *RestaurantList::ADVANTAGES.map { |value| [ value, (Scoring::TEAMS.include?(value) ? t("teams.names.#{value}") : t("restaurants.filters.advantages.#{value}")) ] } ].each do |value, text| %>
+            <label class="choice"><%= radio_button_tag "advantage", value, list.advantage.to_s == value %> <span><%= text %></span></label>
+          <% end %>
+        <% end %>
+      </fieldset>
+
+      <p class="flex flex-wrap items-center gap-3">
+        <%= form.button t("gallery.filter"), type: "submit", name: nil, class: "btn" %>
+        <% if list.filtered? %>
+          <%= link_to t("restaurants.filters.clear"), restaurants_path, class: "link", id: "clear-filters" %>
+        <% end %>
+      </p>
     <% end %>
   </section>
 
-  <section class="box">
-    <h2 class="title text-2xl mb-5"><%= t("restaurants.list") %></h2>
+  <%= tag.section id: "carte", class: "box", hidden: true, aria: { labelledby: "map-title" }, data: {
+        controller: "map", map_url_value: restaurants_path(list.filters.merge(format: :json)),
+        map_extent_value: list.extent&.to_json || "",
+        map_labels_value: { zoomIn: t("map.zoom_in"), zoomOut: t("map.zoom_out"), close: t("common.close"), contributors: t("map.contributors"),
+                            cluster: t("map.cluster"), unavailable: t("map.unavailable"), more: t("map.more") }
+      } do %>
+    <h2 id="map-title" class="title text-2xl mb-4"><%= t("nav.map") %></h2>
+    <div class="h-80 sm:h-96 overflow-hidden rounded-xl border-[3px] border-ink z-0" data-map-target="canvas"></div>
+    <p id="map-status" class="mt-2 text-sm font-bold" role="status" data-map-target="status"></p>
+    <%# Icônes des marqueurs, copiées par le contrôleur. %>
+    <% %w[stop love draw pending hidden].each do |name| %>
+      <template data-map-target="icon" data-name="<%= name %>"><%= render "shared/icon", name: name %></template>
+    <% end %>
+  <% end %>
 
-    <% if @restaurants.any? %>
-      <div id="restaurants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <% @restaurants.each do |restaurant| %>
-          <%= render "restaurant_card", restaurant: restaurant, match: @matches[restaurant.id] %>
+  <section id="liste" class="box" aria-labelledby="list-title">
+    <h2 id="list-title" class="title text-2xl mb-5"><%= t("restaurants.list") %></h2>
+
+    <% if list.restaurants.any? %>
+      <ul id="restaurants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="<%= t("restaurants.page", number: list.page) %>">
+        <% list.restaurants.each do |restaurant| %>
+          <li class="min-w-0 flex"><%= render "restaurant_card", restaurant: restaurant, match: list.matches[restaurant.id] %></li>
         <% end %>
+      </ul>
+
+      <% if list.previous_page? || list.next_page? %>
+        <nav class="mt-5 flex flex-wrap items-center gap-3" aria-label="<%= t("restaurants.pages") %>">
+          <% if list.previous_page? %>
+            <%= link_to t("restaurants.previous"), restaurants_path(list.filters.merge(page: (list.page - 1 if list.page > 2), anchor: "liste")), class: "btn btn-plain", rel: "prev" %>
+          <% end %>
+          <% if list.next_page? %>
+            <%= link_to t("restaurants.next"), restaurants_path(list.filters.merge(page: list.page + 1, anchor: "liste")), class: "btn btn-plain", rel: "next" %>
+          <% end %>
+        </nav>
+      <% end %>
+    <% elsif list.filtered? %>
+      <div id="no-results" class="space-y-2 py-4 text-center">
+        <p><strong><%= list.unusable_query? ? t("restaurants.filters.unusable") : t("restaurants.filters.none") %></strong></p>
+        <p><%= link_to t("restaurants.filters.clear"), restaurants_path, class: "link" %></p>
       </div>
     <% else %>
       <div id="empty-state" class="text-center py-10 space-y-3">

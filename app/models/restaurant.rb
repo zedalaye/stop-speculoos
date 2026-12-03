@@ -44,18 +44,29 @@ class Restaurant < ApplicationRecord
   # PostgreSQL : le texte est comparé tel quel, ce qui suffit pour quelques milliers de lignes.
   # Seuls les lettres et les chiffres sont cherchés : ni % ni _ n'arrivent dans LIKE.
   def self.search(query, user:, page: 1)
-    words = query.to_s.first(SEARCH_MAX_LENGTH).split(/[^\p{L}\p{N}]+/).select { |word| word.length >= 2 }.first(SEARCH_MAX_WORDS)
-    return [ [], false ] if words.empty?
+    found = matching(query, choosable_by(user))
+    return [ [], false ] unless found
 
     page = page.to_i.clamp(1, SEARCH_MAX_PAGES)
-    text = searchable(Arel::Nodes::InfixOperation.new("||", Arel::Nodes::InfixOperation.new("||", arel_table[:name], quoted(" ")), arel_table[:address]))
-    found = words.reduce(choosable_by(user)) do |scope, word|
-      pattern = Arel::Nodes::NamedFunction.new("concat", [ quoted("%"), searchable(quoted(word)), quoted("%") ])
-      scope.where(Arel::Nodes::Matches.new(text, pattern, nil, true))
-    end
-    results = found.order(Arel::Nodes::NamedFunction.new("lower", [ arel_table[:name] ]), :id)
+    results = found.alphabetical
       .offset((page - 1) * SEARCH_PAGE_SIZE).limit(SEARCH_PAGE_SIZE + 1).to_a
     [ results.first(SEARCH_PAGE_SIZE), results.size > SEARCH_PAGE_SIZE ]
+  end
+
+  # Par nom, sans casse.
+  scope :alphabetical, -> { order(Arel::Nodes::NamedFunction.new("lower", [ arel_table[:name] ]), :id) }
+
+  # Les restaurants de la portée dont le nom ou l'adresse contient tous les mots de la requête
+  # (mêmes règles et mêmes limites que search), ou nil s'il n'y a aucun mot à chercher.
+  def self.matching(query, scope = all)
+    words = query.to_s.first(SEARCH_MAX_LENGTH).split(/[^\p{L}\p{N}]+/).select { |word| word.length >= 2 }.first(SEARCH_MAX_WORDS)
+    return if words.empty?
+
+    text = searchable(Arel::Nodes::InfixOperation.new("||", Arel::Nodes::InfixOperation.new("||", arel_table[:name], quoted(" ")), arel_table[:address]))
+    words.reduce(scope) do |found, word|
+      pattern = Arel::Nodes::NamedFunction.new("concat", [ quoted("%"), searchable(quoted(word)), quoted("%") ])
+      found.where(Arel::Nodes::Matches.new(text, pattern, nil, true))
+    end
   end
 
   # Le texte (nœud Arel) sans accents ni casse.

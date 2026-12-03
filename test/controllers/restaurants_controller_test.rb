@@ -1,6 +1,9 @@
 require "test_helper"
 
 class RestaurantsControllerTest < ActionDispatch::IntegrationTest
+  # Toute la terre : le JSON de la carte demande toujours une zone.
+  WORLD = { south: -90, west: -180, north: 90, east: 180 }.freeze
+
   test "la page des restaurants affiche la carte et la liste" do
     get restaurants_path
     assert_response :success
@@ -39,11 +42,12 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "l'API JSON de la carte renvoie la position et le match" do
-    get restaurants_path(format: :json)
+    get restaurants_path(format: :json, **WORLD)
     assert_response :success
     assert_equal "application/json", response.media_type
+    assert_equal %w[clusters restaurants], response.parsed_body.keys.sort
 
-    markers = response.parsed_body.index_by { |r| r["name"] }
+    markers = response.parsed_body.fetch("restaurants").index_by { |r| r["name"] }
     assert_equal Restaurant.moderated.count, markers.size
 
     petit_cafe = markers.fetch("Le Petit Café")
@@ -67,7 +71,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "un restaurant en attente ou refusé est masqué au public : liste, carte, fiche, visites" do
+  test "un restaurant en attente ou refusé : jamais dans la liste ni la carte ; sa fiche et ses visites pour l'auteur et les admins" do
     restaurant = restaurants(:en_attente)
     visit = Visit.create!(user: users(:alice), restaurant: restaurant, **rated, moderated: true)
 
@@ -84,10 +88,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
       [ users(:alice), users(:diane) ].each do |user|
         sign_in_as user
-        get restaurants_path
-        assert_select "#restaurant_#{restaurant.id}", text: /En attente de modération|Refusé/
-        get restaurants_path(format: :json)
-        assert_includes response.parsed_body.pluck("id"), restaurant.id
+        assert_not_listed restaurant # la page Restaurants ne montre que les restaurants publiés
         get restaurant_path(restaurant)
         assert_response :success
         assert_select "#restaurant-status", /En attente de modération|Refusé/
@@ -254,7 +255,8 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     get restaurants_path, headers: { "Accept-Language" => "en" }
     %w[stop love draw pending hidden].each { |name| assert_select "[data-controller=map] template[data-map-target=icon][data-name=#{name}]" }
     labels = JSON.parse(css_select("[data-controller=map]").first["data-map-labels-value"])
-    assert_equal({ "zoomIn" => "Zoom in", "zoomOut" => "Zoom out", "close" => "Close", "contributors" => "contributors" }, labels)
+    assert_equal({ "zoomIn" => "Zoom in", "zoomOut" => "Zoom out", "close" => "Close", "contributors" => "contributors" }, labels.slice("zoomIn", "zoomOut", "close", "contributors"))
+    assert_equal %w[close cluster contributors more unavailable zoomIn zoomOut], labels.keys.sort
   end
 
   test "liste : icône et libellé de l'avantage, aux couleurs de l'équipe" do
@@ -405,8 +407,8 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
 
   test "le JSON n'expose ni pseudo ni réponse individuelle" do
     play(restaurants(:bistrot), stop: 3, love: 1)
-    get restaurants_path(format: :json)
-    response.parsed_body.each { |restaurant| assert_equal %w[advantage label], restaurant["match"].keys }
+    get restaurants_path(format: :json, **WORLD)
+    response.parsed_body.fetch("restaurants").each { |restaurant| assert_equal %w[advantage label], restaurant["match"].keys }
     assert_no_match(/username|stop\d|accompaniment|enthusiasm/, response.body)
     User.where.not(username: nil).pluck(:username).each { |username| assert_not_includes response.body, username }
   end
@@ -419,17 +421,14 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
       get restaurant_path(restaurant)
       assert_select "#restaurant-status"
       assert_select ".match", count: 0
-      get restaurants_path
-      assert_select "#restaurant_#{restaurant.id} .match", count: 0
-      get restaurants_path(format: :json)
-      assert_nil response.parsed_body.find { |r| r["id"] == restaurant.id }.fetch("match")
+      assert_not_listed restaurant
       restaurant.reject!
     end
   end
 
   test "pas de requête par restaurant ni par visite" do
     play(restaurants(:nouveau), stop: 1)
-    paths = [ root_path, restaurants_path, restaurants_path(format: :json), restaurant_path(restaurants(:nouveau)) ]
+    paths = [ root_path, restaurants_path, restaurants_path(format: :json, **WORLD), restaurant_path(restaurants(:nouveau)) ]
     paths.each { |path| get path }
     before = paths.map { |path| queries { get path } }
 
@@ -507,8 +506,8 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
   # La liste et la carte ne donnent que le libellé ; la fiche ajoute les notes disponibles.
   def assert_match_everywhere(restaurant, label, scores, locale = "fr")
     headers = { "Accept-Language" => locale }
-    get restaurants_path(format: :json), headers: headers
-    match = response.parsed_body.find { |r| r["id"] == restaurant.id }.fetch("match")
+    get restaurants_path(format: :json, **WORLD), headers: headers
+    match = response.parsed_body.fetch("restaurants").find { |r| r["id"] == restaurant.id }.fetch("match")
     assert_equal %w[advantage label], match.keys
     assert_equal label, match["label"]
 
@@ -543,8 +542,8 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     get restaurants_path
     assert_select "#restaurant_#{restaurant.id}", count: 0
     assert_no_match restaurant.name, response.body
-    get restaurants_path(format: :json)
-    assert_not_includes response.parsed_body.pluck("id"), restaurant.id
+    get restaurants_path(format: :json, **WORLD)
+    assert_not_includes response.parsed_body.fetch("restaurants").pluck("id"), restaurant.id
   end
 
   def restaurant_params
