@@ -64,6 +64,16 @@ class FormLogsTest < ActionDispatch::IntegrationTest
     assert_match %r{Started GET "/visits/new\?q=\[FILTERED\]&page=2"}, logs
   end
 
+  test "« Je suis au restaurant » : ni la position ni la précision, en POST, jamais dans l'adresse demandée" do
+    sign_in_as users(:alice)
+    position = { latitude: "47.1234", longitude: "-1.6543", accuracy: "37" }
+    logs = capture_logs { post nearby_restaurants_path, params: position }
+    assert_response :success
+    assert_filtered logs, %w[latitude longitude accuracy]
+    position.each_value { |value| assert_not_includes logs, value }
+    assert_includes logs, %(Started POST "/restaurants/nearby" for)
+  end
+
   test "ajout et modification d'une visite : ni réponses, ni commentaire, ni fichiers ; les identifiants restent" do
     sign_in_as users(:alice)
     restaurant = restaurants(:nouveau)

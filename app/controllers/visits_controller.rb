@@ -104,8 +104,10 @@ class VisitsController < ApplicationController
     @results, @more_results = Restaurant.search(@query, user: current_user, page: @page)
     @restaurant ||= current_user.restaurants.new
     # Le formulaire du restaurant nouveau vient après une recherche, ou pour réafficher une saisie.
+    # Avant, il est là mais caché, s'il y a une clé de Google : « Chercher autour de moi chez
+    # Google » le montre (nearby_controller.js). Google n'est contacté qu'après un clic.
     @new_restaurant_form = @query.present? || @restaurant.address.present? || @visit.errors.any?
-    allow_google_places if @new_restaurant_form
+    allow_google_places if @new_restaurant_form || google_places_key
     render :find_restaurant, status: status
   end
 

@@ -32,8 +32,17 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
   test "sur la nouvelle visite sans restaurant, avant et après une recherche, y compris refusée" do
     with_env("GOOGLE_MAPS_API_KEY" => KEY) do
       sign_in_as users(:alice)
-      assert_without_google(new_visit_path)
+      # Avant une recherche, pour « Chercher autour de moi chez Google » : le formulaire est caché.
+      get new_visit_path
+      assert_response :success
+      assert_google_on_click
+      assert_select "#new-restaurant[hidden] form[data-controller=places-autocomplete]"
+      assert_select "#nearby[hidden] #nearby-google[hidden] button[type=button][data-action='nearby#searchGoogle'][aria-describedby=nearby-google-notice]",
+        "Chercher autour de moi chez Google"
+      assert_select "#nearby-google-notice", "En cliquant, ton navigateur envoie ta position à Google."
+
       get new_visit_path(q: "introuvable")
+      assert_select "#new-restaurant:not([hidden])"
       assert_response :success
       assert_google_on_click
 
@@ -49,8 +58,13 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
   test "sans clé, ni script ni source autorisée, ni bouton" do
     with_env("GOOGLE_MAPS_API_KEY" => "") do
       sign_in_as users(:alice)
+      assert_without_google(new_visit_path)
+      assert_select "#new-restaurant, #nearby-google", count: 0
+      assert_select "#nearby button[data-action='nearby#locate']"
       assert_without_google(new_visit_path(q: "introuvable"))
-      assert_select "main button[type=button]", count: 0
+      assert_select "#nearby-google", count: 0
+      # Seuls restent les boutons de « Je suis au restaurant », sans Google.
+      assert_equal %w[nearby#locate], css_select("main button[type=button]").map { |button| button["data-action"] }
       assert_select "[hidden] input[name='restaurant[address]']"
       assert_select "#address-help", "L'adresse se choisit dans les suggestions de Google."
     end
@@ -209,6 +223,51 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       controller.placeIdTarget.value = "ChIJ"
       controller.forgetPosition()
       if (controller.placeIdTarget.value !== "") throw new Error("identifiant gardé")
+    JS
+  end
+
+  test "autour de moi : le même script, chargé au clic, une recherche à proximité de restaurants, puis le lieu suit le même parcours" do
+    run_controller <<~JS
+      Object.assign(controller, {
+        hasDetailsTarget: true, detailsTarget: { hidden: true }, hasPlaceIdTarget: true, placeIdTarget: { value: "" },
+        hasNameTarget: true, nameTarget: { value: "" }, hasLatitudeTarget: true, hasLongitudeTarget: true, hasAddressTarget: true, hasFieldTarget: true,
+        hasKnownTarget: true, knownTarget: { hidden: true }, knownNameTarget: {}, knownAddressTarget: {}, knownLinkTarget: {},
+        lookupValue: "/restaurants/place", chosenValue: "Choisi"
+      })
+      const requests = []
+      let asked
+      onTimer = () => {
+        window.google = { maps: { places: {
+          SearchNearbyRankPreference: { DISTANCE: "DISTANCE" },
+          Place: { searchNearby: async (request) => { asked = request; return { places: [ place ] } } }
+        } } }
+      }
+      const place = { id: "ChIJ-pres", displayName: "Chez Léa", formattedAddress: "2 rue, 69002 Lyon, France", location: { lat: () => 45.759, lng: () => 4.832 } }
+      globalThis.fetch = async (url) => { requests.push(url); return { ok: false } }
+
+      if (appended.length) throw new Error("chargé avant le clic")
+      const places = await controller.searchNearby({ latitude: 45.7578, longitude: 4.832, accuracy: 10 }, 250)
+      if (appended.length !== 1 || appended[0].src !== "https://google.test/script") throw new Error("script")
+      if (places.length !== 1 || places[0] !== place) throw new Error("lieux")
+      const expected = { fields: [ "id", "displayName", "formattedAddress", "location" ], locationRestriction: { center: { lat: 45.7578, lng: 4.832 }, radius: 250 },
+        includedTypes: [ "restaurant" ], maxResultCount: 10, rankPreference: "DISTANCE" }
+      if (JSON.stringify(asked) !== JSON.stringify(expected)) throw new Error(JSON.stringify(asked))
+
+      await controller.choosePlace(place)
+      if (controller.nameTarget.value !== "Chez Léa" || controller.addressTarget.value !== "2 rue, 69002 Lyon, France" || controller.fieldTarget.hidden) throw new Error("adresse")
+      if (controller.placeIdTarget.value !== "ChIJ-pres" || controller.latitudeTarget.value !== 45.759 || controller.longitudeTarget.value !== 4.832) throw new Error("lieu")
+      if (controller.detailsTarget.hidden || controller.statusTarget.textContent !== "Choisi") throw new Error("suite cachée")
+      if (requests[0] !== "/restaurants/place?google_place_id=ChIJ-pres&latitude=45.759&longitude=4.832") throw new Error("doublon non cherché")
+
+      window.google.maps.places.Place = {}
+      if (await controller.searchNearby({ latitude: 1, longitude: 2 }, 250) !== null) throw new Error("sans recherche à proximité")
+    JS
+  end
+
+  test "autour de moi : Google ne répond pas, null" do
+    run_controller <<~JS
+      onTimer = () => { if (timers === 2) appended[0].onerror() }
+      if (await controller.searchNearby({ latitude: 1, longitude: 2 }, 250) !== null) throw new Error("pas null")
     JS
   end
 

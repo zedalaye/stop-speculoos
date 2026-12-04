@@ -128,32 +128,60 @@ export default class extends Controller {
         fields: ['displayName', 'formattedAddress', 'location']
       })
 
-      // Fill in the name field
-      if (this.hasNameTarget && place.displayName) {
-        this.nameTarget.value = place.displayName
-      }
-
-      if (place.formattedAddress) {
-        this.setAddress(place.formattedAddress)
-      }
-
-      // Get latitude and longitude
-      if (place.location) {
-        if (this.hasLatitudeTarget) {
-          this.latitudeTarget.value = place.location.lat()
-        }
-
-        if (this.hasLongitudeTarget) {
-          this.longitudeTarget.value = place.location.lng()
-        }
-      }
-
-      if (this.hasPlaceIdTarget) this.placeIdTarget.value = place.id || ""
-      this.showDetails()
-      await this.proposeKnown(place.id, place.location)
+      await this.choosePlace(place)
     } catch (error) {
       console.error("Error fetching place details:", error)
     }
+  }
+
+  // Un lieu de Google, choisi dans les suggestions ou autour de soi (nearby_controller.js) : même
+  // parcours, identifiant et position vérifiés à l'enregistrement, restaurant connu proposé.
+  async choosePlace(place) {
+    // Fill in the name field
+    if (this.hasNameTarget && place.displayName) {
+      this.nameTarget.value = place.displayName
+    }
+
+    if (place.formattedAddress) {
+      if (this.autocompleteElement) {
+        this.setAddress(place.formattedAddress)
+      } else if (this.hasAddressTarget) {
+        this.addressTarget.value = place.formattedAddress
+        if (this.hasFieldTarget) this.fieldTarget.hidden = false
+      }
+    }
+
+    // Get latitude and longitude
+    if (place.location) {
+      if (this.hasLatitudeTarget) {
+        this.latitudeTarget.value = place.location.lat()
+      }
+
+      if (this.hasLongitudeTarget) {
+        this.longitudeTarget.value = place.location.lng()
+      }
+    }
+
+    if (this.hasPlaceIdTarget) this.placeIdTarget.value = place.id || ""
+    this.showDetails()
+    await this.proposeKnown(place.id, place.location)
+  }
+
+  // Les restaurants de Google autour d'une position, après un clic sur « Chercher autour de moi
+  // chez Google » : le même script, chargé de la même façon. null si Google ne répond pas.
+  async searchNearby({ latitude, longitude }, radius) {
+    this.loadScript()
+    if (!(await this.googlePlacesLoaded()) || typeof window.google.maps.places.Place?.searchNearby !== "function") return null
+
+    const { Place, SearchNearbyRankPreference } = window.google.maps.places
+    const { places } = await Place.searchNearby({
+      fields: ["id", "displayName", "formattedAddress", "location"],
+      locationRestriction: { center: { lat: latitude, lng: longitude }, radius },
+      includedTypes: ["restaurant"],
+      maxResultCount: 10,
+      rankPreference: SearchNearbyRankPreference?.DISTANCE
+    })
+    return Array.isArray(places) ? places : []
   }
 
   showDetails() {

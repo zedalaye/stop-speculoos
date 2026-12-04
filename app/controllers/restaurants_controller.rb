@@ -1,10 +1,11 @@
 class RestaurantsController < ApplicationController
-  before_action :require_authentication, only: :place
+  before_action :require_authentication, only: [ :place, :nearby ]
 
   # La liste et la zone de la carte (qui change à chaque déplacement) : par réseau, chacune à part.
   rate_limit name: "list", to: 60, within: 1.minute, only: :index, by: :client_network, with: :too_many_requests, if: -> { request.format.html? }
   rate_limit name: "zone", to: 120, within: 1.minute, only: :index, by: :client_network, with: -> { head :too_many_requests }, if: -> { request.format.json? }
   rate_limit to: 60, within: 10.minutes, only: :place, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "place"
+  rate_limit to: 20, within: 10.minutes, only: :nearby, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "nearby"
 
   # Une page de liste ou une zone de carte : les mêmes filtres (q, region, advantage). Sans
   # JavaScript, la liste et ses filtres suffisent. La zone (south, west, north, east) est
@@ -46,5 +47,22 @@ class RestaurantsController < ApplicationController
     raise ActiveRecord::RecordNotFound unless restaurant.near?(position)
 
     render json: { name: restaurant.name, address: restaurant.address, url: new_restaurant_visit_path(restaurant) }
+  end
+
+  # Les restaurants autour de la position envoyée par le formulaire de visite (POST : elle n'est
+  # jamais dans l'adresse, donc dans aucun journal ; ses paramètres sont filtrés). Arrondie, utilisée
+  # le temps de la requête, jamais enregistrée. Position invalide : 400 ; trop imprécise : 422.
+  def nearby
+    search = NearbyRestaurants.parse(latitude: params[:latitude], longitude: params[:longitude], accuracy: params[:accuracy])
+    return head :bad_request unless search
+    return head :unprocessable_entity if search.imprecise?
+
+    render json: {
+      restaurants: search.for(current_user).map { |found|
+        restaurant = found.restaurant
+        { name: restaurant.name, address: restaurant.address, distance: helpers.nearby_distance(found.distance),
+          pending: !restaurant.published?, url: new_restaurant_visit_path(restaurant) }
+      }
+    }
   end
 end
