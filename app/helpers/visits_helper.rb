@@ -46,4 +46,18 @@ module VisitsHelper
     image_tag visit_photo_path(photo.record_id, photo, :thumb), alt: t("visits.photos.alt", number: number), loading: "lazy",
       width: (width * scale).round, height: (height * scale).round, class: "h-32 w-auto rounded"
   end
+
+  # Textes de « Je suis au restaurant » (nearby_controller.js), par clé du contrôleur ; ceux de
+  # Google seulement avec une clé (sans clé, la page ne parle pas de Google).
+  def nearby_messages
+    keys = %w[locating reading searching denied timeout unavailable unsupported too_many failed expired no_photo_position pending]
+    keys += %w[google_searching google_unavailable google_none] if google_places_key
+    keys.to_h { |key| [ key.camelize(:lower), t("visits.nearby.messages.#{key}") ] }.merge(
+      "none" => t("visits.nearby.messages.none", radius: NearbyRestaurants::RADIUS),
+      "imprecise" => t("visits.nearby.messages.imprecise", accuracy: NearbyRestaurants::MAX_ACCURACY),
+      "foundOne" => t("visits.nearby.found.one"), "foundOther" => t("visits.nearby.found.other", count: "{count}"),
+      "choose" => t("visits.find.choose"), "chooseNamed" => t("visits.find.choose_named", name: "{name}"),
+      "distance" => t("visits.nearby.distance", distance: "{distance}"), "veryClose" => t("visits.nearby.very_close")
+    )
+  end
 end

@@ -14,4 +14,10 @@ module RestaurantsHelper
   def restaurant_regions(list)
     list.regions.map { |key| [ t("regions.#{key}"), key ] }.sort_by { |name, _| I18n.transliterate(name).downcase }
   end
+
+  # Distance d'un restaurant proche, arrondie aux 10 mètres (NearbyRestaurants.rounded).
+  def nearby_distance(meters)
+    rounded = NearbyRestaurants.rounded(meters)
+    rounded.zero? ? t("visits.nearby.very_close") : t("visits.nearby.distance", distance: rounded)
+  end
 end

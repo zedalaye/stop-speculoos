@@ -1,0 +1,31 @@
+<%# « Je suis au restaurant » (nearby_controller.js) : caché sans JavaScript, où il ne servirait à
+    rien. La position du navigateur n'est demandée qu'après le clic ; celle d'une photo est lue sur
+    l'appareil, et le fichier (champ sans nom, hors du formulaire) n'est jamais envoyé. Google n'est
+    contacté qu'après un clic sur « Chercher autour de moi chez Google ». %>
+<div id="nearby" class="space-y-3 rounded-xl border-2 border-ink bg-sun p-3" hidden data-nearby-target="panel">
+  <div class="photo-input-ready flex flex-wrap gap-3">
+    <button type="button" id="nearby-locate" class="btn" hidden aria-describedby="nearby-help"
+      data-nearby-target="locate" data-action="nearby#locate"><%= t("visits.nearby.locate") %></button>
+    <label id="nearby-photo" class="photo-pick" hidden data-nearby-target="photo">
+      <span><%= t("visits.nearby.photo") %></span>
+      <input type="file" accept="<%= Visit::PhotoFile::ACCEPTED_TYPES.join(",") %>" class="file-field" aria-describedby="nearby-photo-help"
+        data-nearby-target="photoInput" data-action="nearby#fromPhoto">
+    </label>
+  </div>
+  <p id="nearby-help" class="text-sm"><%= t("visits.nearby.help", radius: NearbyRestaurants::RADIUS) %></p>
+  <p id="nearby-photo-help" class="text-sm"><%= t("visits.nearby.photo_help") %></p>
+  <p data-nearby-target="status" role="status" class="text-sm font-bold"></p>
+  <%# Session finie ou page trop ancienne : recharger mène à la connexion si besoin, puis revient ici. %>
+  <p data-nearby-target="reload" hidden><%= link_to t("visits.nearby.reload"), new_visit_path, class: "btn btn-plain", data: { turbo: false } %></p>
+  <ul data-nearby-target="results" class="space-y-3" aria-label="<%= t("visits.nearby.results") %>"></ul>
+
+  <% if google_places_key %>
+    <div id="nearby-google" class="space-y-2" hidden data-nearby-target="google">
+      <p class="font-extrabold"><%= t("visits.nearby.google_title") %></p>
+      <button type="button" class="btn btn-plain" aria-describedby="nearby-google-notice"
+        data-nearby-target="googleButton" data-action="nearby#searchGoogle"><%= t("visits.nearby.google") %></button>
+      <p id="nearby-google-notice" class="text-sm"><%= t("visits.nearby.google_notice") %></p>
+      <ul data-nearby-target="googleResults" class="space-y-3" tabindex="-1" aria-label="<%= t("visits.nearby.google_results") %>"></ul>
+    </div>
+  <% end %>
+</div>

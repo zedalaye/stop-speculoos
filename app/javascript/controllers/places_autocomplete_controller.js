@@ -128,32 +128,62 @@ export default class extends Controller {
         fields: ['displayName', 'formattedAddress', 'location']
       })
 
-      // Fill in the name field
-      if (this.hasNameTarget && place.displayName) {
-        this.nameTarget.value = place.displayName
-      }
-
-      if (place.formattedAddress) {
-        this.setAddress(place.formattedAddress)
-      }
-
-      // Get latitude and longitude
-      if (place.location) {
-        if (this.hasLatitudeTarget) {
-          this.latitudeTarget.value = place.location.lat()
-        }
-
-        if (this.hasLongitudeTarget) {
-          this.longitudeTarget.value = place.location.lng()
-        }
-      }
-
-      if (this.hasPlaceIdTarget) this.placeIdTarget.value = place.id || ""
-      this.showDetails()
-      await this.proposeKnown(place.id, place.location)
+      await this.choosePlace(place)
     } catch (error) {
       console.error("Error fetching place details:", error)
     }
+  }
+
+  // Un lieu de Google, choisi dans les suggestions ou autour de soi (nearby_controller.js) : même
+  // parcours, identifiant et position vérifiés à l'enregistrement, restaurant connu proposé.
+  async choosePlace(place) {
+    // Fill in the name field
+    if (this.hasNameTarget && place.displayName) {
+      this.nameTarget.value = place.displayName
+    }
+
+    if (place.formattedAddress) {
+      if (this.autocompleteElement) {
+        this.setAddress(place.formattedAddress)
+      } else if (this.hasAddressTarget) {
+        this.addressTarget.value = place.formattedAddress
+        if (this.hasFieldTarget) this.fieldTarget.hidden = false
+      }
+    }
+
+    // Get latitude and longitude
+    if (place.location) {
+      if (this.hasLatitudeTarget) {
+        this.latitudeTarget.value = place.location.lat()
+      }
+
+      if (this.hasLongitudeTarget) {
+        this.longitudeTarget.value = place.location.lng()
+      }
+    }
+
+    if (this.hasPlaceIdTarget) this.placeIdTarget.value = place.id || ""
+    this.showDetails()
+    await this.proposeKnown(place.id, place.location)
+  }
+
+  // Les restaurants de Google autour d'une position, après un clic sur « Chercher autour de moi
+  // chez Google » : le même script, chargé de la même façon. null si Google ne répond pas.
+  async searchNearby({ latitude, longitude }, radius) {
+    this.loadScript()
+    if (!(await this.googlePlacesLoaded()) || typeof window.google.maps.places.Place?.searchNearby !== "function") return null
+
+    // Arrondie comme pour l'application (4 décimales, environ 11 m), même si elle l'est déjà.
+    const round = (value) => Number(value.toFixed(4))
+    const { Place, SearchNearbyRankPreference } = window.google.maps.places
+    const { places } = await Place.searchNearby({
+      fields: ["id", "displayName", "formattedAddress", "location"],
+      locationRestriction: { center: { lat: round(latitude), lng: round(longitude) }, radius },
+      includedTypes: ["restaurant"],
+      maxResultCount: 10,
+      rankPreference: SearchNearbyRankPreference?.DISTANCE
+    })
+    return Array.isArray(places) ? places : []
   }
 
   showDetails() {
@@ -164,18 +194,29 @@ export default class extends Controller {
   }
 
   // Le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le
-  // choisir (sinon 404). Écrit en texte ; le lien n'est suivi que vers une adresse de l'app.
+  // choisir (sinon 404). En POST, avec le jeton du formulaire : ni le lieu ni la position ne
+  // sont dans une adresse. Écrit en texte ; le lien n'est suivi que vers une adresse de l'app.
   async proposeKnown(placeId, location) {
     if (!this.hasKnownTarget) return
 
     this.knownTarget.hidden = true
     if (!placeId || !location || !this.lookupValue) return
 
-    const query = new URLSearchParams({ google_place_id: placeId, latitude: location.lat(), longitude: location.lng() })
-    const response = await fetch(`${this.lookupValue}?${query}`, { headers: { Accept: "application/json" }, credentials: "same-origin" })
-    if (!response.ok) return
+    let known
+    try {
+      const response = await fetch(this.lookupValue, {
+        method: "POST",
+        body: new URLSearchParams({ google_place_id: placeId, latitude: location.lat(), longitude: location.lng() }),
+        headers: { Accept: "application/json", "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content ?? "" },
+        credentials: "same-origin"
+      })
+      if (!response.ok || response.redirected) return
+      known = await response.json()
+    } catch {
+      return // rien de proposé : le serveur refera le contrôle à l'enregistrement
+    }
 
-    const { name, address, url } = await response.json()
+    const { name, address, url } = known ?? {}
     if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) return
 
     this.knownNameTarget.textContent = name

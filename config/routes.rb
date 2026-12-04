@@ -35,7 +35,11 @@ Rails.application.routes.draw do
   # Un restaurant s'ajoute avec une visite : l'ancienne adresse y mène (301).
   get "restaurants/new", to: redirect("/visits/new")
   # Le restaurant d'un lieu de Google, s'il est déjà dans l'app (JSON, pour le formulaire).
-  get "restaurants/place", to: "restaurants#place", as: :restaurant_place
+  # En POST : ni l'identifiant ni la position n'apparaissent dans une adresse.
+  post "restaurants/place", to: "restaurants#place", as: :restaurant_place
+  # Les restaurants autour d'une position (JSON, pour le formulaire). En POST : la position
+  # n'apparaît jamais dans une adresse.
+  post "restaurants/nearby", to: "restaurants#nearby", as: :nearby_restaurants
   resources :restaurants, only: [ :index, :show ] do
     resources :visits, only: [ :new, :create ]
     resource :reaction, only: [ :update, :destroy ]

@@ -178,13 +178,57 @@ adresse `/restaurants/new` redirige (301) vers `/visits/new`.
 
 **Lieu déjà dans l'app :** un même `google_place_id` n'est qu'à un restaurant ; un restaurant
 refusé le libère (colonne vidée à l'enregistrement). Le formulaire propose le restaurant connu
-(`GET /restaurants/place`, avec la position, JSON, 404 sinon) et l'enregistrement y ajoute la
+(`POST /restaurants/place`, avec la position dans le corps et le jeton du formulaire, JSON, 404 sinon ;
+jamais de position dans une adresse) et l'enregistrement y ajoute la
 visite (`joined_known_restaurant?`), seulement si le compte peut le choisir et s'il est à moins de
 `Restaurant::DUPLICATE_DISTANCE` de la position reçue (`Restaurant#near?`). Sinon (en attente d'un
 autre compte, ou ailleurs), rien n'en est dit : le nouveau restaurant est gardé sans l'identifiant,
 et l'alerte de doublons des admins le montre (même nom, tout près). Même chose si deux comptes
 ajoutent le lieu au même instant (`RecordNotUnique`). Les admins voient l'identifiant dans la
 modération, avec un lien Google Maps (`google_maps_url`), sans appel au serveur de Google.
+
+**Autour de soi** (« Je suis au restaurant », `NearbyRestaurants`, `nearby_controller.js`) : en tête de la page « Quel
+restaurant ? », caché sans JavaScript (bouton et photo). Après un clic, le navigateur donne sa position
+(`places/position.js` : haute précision, 15 s, 45 s au plus si la demande d'autorisation reste sans réponse). Refus,
+délai, panne ou navigateur sans position : un message, la recherche par nom reste. La position part en
+`POST /restaurants/nearby` (JSON, compte connecté), arrondie à 4 décimales (environ 11 m) dans le navigateur puis
+au serveur, avec sa précision en mètres entiers si elle est connue, bornée à 99 999 m dans le navigateur (une
+position très vague donne ainsi 422, jamais 400). Le serveur refuse (400, sans corps) une
+coordonnée qui n'est pas un nombre décimal (au plus 3 chiffres avant la virgule, 10 après) ou qui sort du globe, une
+précision qui n'est pas un nombre positif ; au-delà de `MAX_ACCURACY` (500 m, souvent un ordinateur situé par son
+adresse IP), 422 avec `{"error": "imprecise"}` : la liste ne voudrait rien dire. Un 422 sans ce code vient du
+jeton du formulaire refusé ; avec un 401 (session finie), un 403 ou une réponse qui n'est pas du JSON (renvoi vers la
+connexion), le navigateur dit de recharger la page et montre le lien (la connexion ramène ensuite ici). Réponse : les restaurants que le compte peut choisir
+(`choosable_by`, comme la recherche par nom) à moins de `RADIUS` (250 m), du plus proche au plus loin, `LIMIT` (10) au
+plus : nom, adresse, distance arrondie aux 10 m (« à moins de 10 m » en dessous), en attente ou non, adresse du
+formulaire de visite. Une requête bornée : la zone autour de la position (index `latitude, longitude`, comme la
+carte), puis la distance approchée (plan local, exacte au mètre près à 250 m), triée et limitée par la base, la
+position n'y entrant que par des paramètres liés (`NearbyRestaurants#squared_distance`, Arel) ; la
+distance affichée est celle de `Restaurant#distance_to`. 20 demandes par 10 minutes et par compte, puis 429 sans corps.
+**La position n'est jamais enregistrée** ni journalisée (POST, `latitude`, `longitude` et `accuracy` filtrés, clé de la
+limite de débit faite du seul numéro de compte). Une liste plutôt qu'un choix automatique : en salle, la position est
+juste à 10 ou 50 m près, parfois moins bien.
+
+- **Photo** : « Retrouver le restaurant avec la position d'une photo » (le bouton vaut accord) lit la position GPS de
+  l'EXIF dans le navigateur (`photos/exif.js`), sur le fichier d'origine, donc avant toute réduction (qui retire
+  l'EXIF) : JPEG seulement (PNG, WebP : « pas de position »), 256 Ko lus au plus, segments, entrées et décalages
+  bornés, 0,0 refusé, précision (`GPSHPositioningError`) envoyée si elle est là. Le champ n'a pas de nom et n'est
+  dans aucun formulaire : le fichier n'est pas envoyé pour la recherche, et le champ est vidé après lecture. Puis même
+  liste. Si le restaurant est ensuite choisi chez Google, sur la même page, la photo est reprise dans le champ
+  « galerie » de la visite (s'il est vide), sans sa position : copie dont les valeurs GPS sont remises à zéro et le XMP
+  retiré, orientation et image intactes (`withoutGps`), via `DataTransfer` ; le contrôleur des photos la réduit
+  ensuite comme les autres. Un restaurant de l'app mène à une autre page : un fichier choisi ne survit pas à la
+  navigation, sauf à le garder dans le navigateur (IndexedDB), avec sa position, ce qu'on ne fait pas ; la personne
+  la choisit alors dans le formulaire. Les téléphones retirent souvent la position des
+  photos partagées à un navigateur (sélecteur de photos d'Android, iOS selon les réglages) : le message le dit.
+- **Google** : après la liste, « Chercher autour de moi chez Google », seulement avec une clé, seulement après ce
+  clic : Places (New) `Place.searchNearby`, type `restaurant`, même rayon, 10 au plus, par distance, champs `id`,
+  `displayName`, `formattedAddress`, `location` (SKU « Nearby Search Pro » : 5 000 appels gratuits par mois, puis
+  32 $ les 1 000, d'après la grille de Google en décembre 2026, à revérifier). Un seul appel par position (même
+  position arrondie, même liste : le bouton reste désactivé ; désactivé aussi pendant l'appel, le focus passant sur
+  la liste) ; position arrondie à 4 décimales, comme pour l'application. Même script que « Chercher une
+  adresse » (`places_autocomplete_controller.js`, outlet). Le lieu choisi remplit le formulaire du restaurant
+  nouveau (`choosePlace`, comme une suggestion) : identifiant, contrôle de distance et doublons comme avant.
 
 **Région** (`Region`) : clé stable (`auvergne-rhone-alpes`, `corse`, `la-reunion`…), noms dans
 `regions.*`. Tirée du code postal de la dernière partie de l'adresse avant le pays (« 69001 Lyon,
@@ -409,7 +453,8 @@ purgées chaque jour (`Reaction.orphaned`).
 - `GET /restaurants/:id` → Restaurants#show (match et visites validées)
 - `resources :restaurants` : index, show (ni ajout seul, ni modification, ni suppression par le web), avec nested visits et reaction
 - `GET /restaurants/new` → 301 vers `/visits/new`
-- `GET /restaurants/place?google_place_id=…&latitude=…&longitude=…` → Restaurants#place (JSON : le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le choisir ; sinon 404)
+- `POST /restaurants/place` (`google_place_id`, `latitude`, `longitude` dans le corps) → Restaurants#place (JSON : le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le choisir ; sinon 404 ; sans connexion, 401)
+- `POST /restaurants/nearby` (`latitude`, `longitude`, `accuracy`) → Restaurants#nearby (JSON : « Je suis au restaurant » ; sans connexion, 401)
 - `GET /visits/new` → Visits#new sans restaurant : « Quel restaurant ? » (recherche `q`, `page`), puis « Pas dans la liste ? » et le formulaire d'un restaurant nouveau avec la visite
 - `POST /visits` → Visits#create : restaurant nouveau (`restaurant[…]`) et visite (`visit[…]`) ensemble
 - `GET|POST /restaurants/:id/visits…` → Visits#new, create, restaurant déjà choisi (depuis sa fiche ou la recherche) (comptes connectés, 10 créations par heure et par personne)
@@ -484,7 +529,8 @@ Configuration dans `config/environments/production.rb` et
 - Les saisies des formulaires sont filtrées des journaux
   (`config/initializers/filter_parameter_logging.rb`) ; les identifiants restent. La recherche d'un
   restaurant (`q`) et l'identifiant d'un lieu de Google (`google_place_id`) aussi, jusque dans
-  l'adresse demandée (« Started GET »). Tout nouveau
+  l'adresse demandée (« Started GET »), ainsi que la position de « Je suis au restaurant » (`latitude`,
+  `longitude`, `accuracy`, en POST). Tout nouveau
   champ s'ajoute au filtre et à `test/integration/form_logs_test.rb`.
 - Jobs terminés effacés par une tâche de `config/recurring.yml` ; jobs en échec par
   `PurgeFailedJobsJob`, après `PurgeFailedJobsJob::RETENTION`. Pour en relancer un, le faire avant.
@@ -761,12 +807,16 @@ lancer `bin/jobs` dans un processus à part.
   403 sauf `/up`.
 - La CSP (`config/initializers/content_security_policy.rb`) autorise les tuiles
   OpenStreetMap. Google Places (`GOOGLE_MAPS_API_KEY`) n'est autorisé que sur la nouvelle
-  visite sans restaurant choisi, quand le formulaire d'un restaurant nouveau y est affiché (après
-  une recherche, ou une saisie refusée) (`GooglePlaces`). Cette page se charge et se quitte sans
-  Turbo, et le script n'est demandé qu'après un clic sur « Chercher une adresse ». Le restaurant
+  visite sans restaurant choisi (`GooglePlaces`) : le formulaire d'un restaurant nouveau y est
+  affiché après une recherche ou une saisie refusée, et caché avant (pour « Chercher autour de moi
+  chez Google »). Cette page se charge et se quitte sans Turbo, et le script n'est demandé qu'après
+  un clic sur « Chercher une adresse » ou « Chercher autour de moi chez Google ». Le restaurant
   connu d'un lieu est demandé à l'application elle-même (`connect-src 'self'`, inchangé). En cas de page cassée, `CSP_REPORT_ONLY=1` la passe en simple signalement dans la
   console du navigateur.
   Ne pas écrire d'attribut `style=""` ni de gestionnaire `onclick=""`.
+- `Permissions-Policy: geolocation=(self), camera=(), microphone=()` sur toutes les réponses, pages d'erreur
+  comprises (`lib/middleware/permissions_policy_header.rb` ; Rails n'écrit que l'ancien `Feature-Policy`). Les champs
+  photo ne demandent pas la caméra à la page : `capture` ouvre l'appareil photo du téléphone.
 
 ### Galerie de l'accueil
 
@@ -935,6 +985,10 @@ mise exec -- bin/rails zeitwerk:check
 
 # Lancer les tests (minitest, fixtures dans test/fixtures)
 mise exec -- bin/rails db:test:prepare test
+
+# Tests JavaScript (Node, sans dépendance). En CI : resize_test.mjs par le workflow, les autres
+# par minitest (test/integration/javascript_test.rb)
+node --test test/javascript/*.mjs
 ```
 
 ## Structure des Fichiers Clés

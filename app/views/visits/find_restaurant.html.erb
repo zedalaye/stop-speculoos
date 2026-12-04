@@ -1,14 +1,20 @@
 <% content_for :title, t("visits.add_visit") %>
 <% content_for :theme, "kermesse" %>
 <%# Voir GooglePlaces : cette page ne s'affiche et ne se quitte qu'en rechargeant tout. Google
-    n'est contacté qu'après un clic sur « Chercher une adresse ». %>
+    n'est contacté qu'après un clic sur « Chercher une adresse » ou « Chercher autour de moi chez
+    Google ». %>
 <% turbo_page_requires_reload %>
 <% content_for :turbo, "false" %>
 
-<div class="max-w-2xl mx-auto space-y-6">
+<%= tag.div class: "max-w-2xl mx-auto space-y-6", data: {
+      controller: "nearby", nearby_url_value: nearby_restaurants_path, nearby_radius_value: NearbyRestaurants::RADIUS,
+      nearby_messages_value: nearby_messages.to_json, nearby_places_autocomplete_outlet: "#new-restaurant form"
+    } do %>
   <section class="box space-y-4" aria-labelledby="find-title">
     <h1 class="title text-3xl"><%= t("visits.add_visit") %></h1>
     <h2 id="find-title" class="title text-2xl"><%= t("visits.find.title") %></h2>
+
+    <%= render "visits/nearby" %>
 
     <%= form_with url: new_visit_path, method: :get, html: { role: "search" }, class: "flex flex-wrap items-end gap-3" do |f| %>
       <div class="min-w-0 grow basis-48">
@@ -53,11 +59,12 @@
     <% end %>
   </section>
 
-  <%# Après une recherche, ou pour réafficher une saisie refusée. %>
-  <% if @new_restaurant_form %>
-    <section id="new-restaurant" class="box space-y-4" aria-labelledby="new-restaurant-title">
+  <%# Après une recherche, ou pour réafficher une saisie refusée ; caché avant, pour un lieu choisi
+      autour de soi chez Google (seulement avec une clé). %>
+  <% if @new_restaurant_form || google_places_key %>
+    <%= tag.section id: "new-restaurant", class: "box space-y-4", hidden: !@new_restaurant_form, aria: { labelledby: "new-restaurant-title" } do %>
       <h2 id="new-restaurant-title" class="title text-2xl"><%= t("visits.find.not_listed") %></h2>
       <%= render "form", visit: @visit, url: visits_path, cancel_path: root_path, restaurant: @restaurant %>
-    </section>
+    <% end %>
   <% end %>
-</div>
+<% end %>
