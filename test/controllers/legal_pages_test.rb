@@ -66,7 +66,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select ".data-table tbody tr[data-row] > th[scope=row]", PRIVACY_ROWS.size
     assert_select "#age p", "Il faut avoir 15 ans ou plus."
     assert_select "#backups p", /gardées 30 jours, parfois un peu plus/
-    assert_select "#cookie p", "Un seul, pour rester connecté et protéger les formulaires. Pas de bandeau, aucun traceur."
+    assert_select "#cookie p", "Un seul, pour rester connecté et protéger les formulaires ; il retient aussi, jusqu'à l'activation de ton compte, l'équipe proposée par une page d'équipe. Pas de bandeau, aucun traceur."
     assert_select "#your-rights a[href=?]", "mailto:#{ApplicationHelper::CONTACT_EMAIL}"
     assert_select "#your-rights a[href=?]", "https://www.cnil.fr", "cnil.fr"
   end
@@ -155,7 +155,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
 
   test "pied de page en anglais, et page affichée signalée" do
     get privacy_path, headers: { "Accept-Language" => "en" }
-    assert_equal [ "Legal notice", "Personal data", "Contact" ], css_select("footer a").map(&:text)
+    assert_equal [ "Legal notice", "Personal data", "Contact" ], css_select("footer nav a").map(&:text)
     assert_select "footer a[aria-current=page][href=?]", privacy_path
   end
 

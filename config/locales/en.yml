@@ -28,6 +28,7 @@ en:
   # (Scoring, User), and a test checks it.
   rules:
     title: "The match rules"
+    description: "How the match between %{stop} and %{love} is played: visits, scores, points and the grand match."
     match:
       title: "The match"
       text: "Some love their speculoos with their coffee, others dream of something else. %{stop} wants to be surprised. %{love} wants its biscuit. Both are right, and neither one wins against a restaurant."
@@ -175,6 +176,7 @@ en:
             duration: "%{duration}; kept with the number of the admin or of the account concerned, without a name, even after the account is deleted"
       required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public: photos also appear in the gallery on the home page, without your username. Location data is removed from photos."
       position: "Your location (“I'm at the restaurant”, or that of a photo you choose, read on your device) is used on the spot to find nearby restaurants: rounded, it is never kept or written to the logs. Google only receives it after you click “Search around me on Google”."
+      share: "The share buttons are plain links: nothing is loaded from Facebook, X, WhatsApp, Bluesky or LinkedIn before you click, and our addresses carry no tracking. After your click, it is their service and their rules. “Copy the link” and your phone's share sheet stay on your device."
       recipients:
         title: "Who receives them"
         text: "netcup (server, Germany), AWS (photos and backups, Sweden), Resend (Plus Five Five, Inc., United States; emails), Hatchbox (GoRails, LLC, United States; server management), OpenStreetMap (OpenStreetMap Foundation, United Kingdom; your IP address, when the map is displayed), Google (your IP address, and your search or your location, only after you click “Search for an address” or “Search around me on Google” when adding a visit)."
@@ -190,7 +192,7 @@ en:
         text: "Database backups at AWS (Stockholm, Sweden), kept for %{duration}, sometimes a little longer while they are being erased. After deletion, your data stays in them until they are erased. The IP addresses, email fingerprints and account numbers used for attempt limits are in them too. Removed photo: usually erased within a few minutes, later in case of an incident."
       cookie:
         title: "Cookie"
-        text: "Just one, to keep you signed in and to protect forms. No banner, no trackers."
+        text: "Just one, to keep you signed in and to protect forms; it also remembers, until your account is activated, the team suggested by a team page. No banner, no trackers."
       rights:
         title: "Your rights"
         text: "You can access your data, correct it, erase it, restrict its use, get a copy of it, or object."
@@ -315,6 +317,44 @@ en:
     submit: "Choose this team"
     chosen: "You are on team %{team}."
     required: "Choose your team before adding a visit."
+
+  # Sharing on social networks: plain links to the networks (nothing is loaded from them), the
+  # phone's share sheet and "Copy the link". Network names are written in the code.
+  share:
+    site:
+      summary: "Share %{name}"
+      text: "%{tagline} Come and play on %{name}"
+    team:
+      title: "Share my team"
+      stop: "I'm %{team}: surprise me! What about you, which team are you on?"
+      love: "I'm %{team}: hands off my speculoos! What about you, which team are you on?"
+    native: "Share"
+    links: "Share on a network"
+    email: "Email"
+    new_tab: "(opens in a new tab)"
+    link: "The link"
+    copy: "Copy the link"
+    copied: "Link copied."
+    copy_failed: "Copying didn't work: the link is in the field, select it."
+    share_failed: "Sharing didn't work: pick one of the links, or copy the link."
+    # Alternative text of the preview images (public/partage/).
+    image_alt:
+      generic: "%{name} A smiling blue cup against a smiling speculoos biscuit."
+      stop: "%{stop}: a smiling blue cup, next to “%{name}”."
+      love: "%{love}: a smiling speculoos biscuit, next to “%{name}”."
+
+  # Public team pages (/equipes/stop, /equipes/love)
+  team_pages:
+    title: "Team %{team}"
+    description:
+      stop: "%{team}: surprise me! Anything but the same biscuit every time. Join the team on %{app}"
+      love: "%{team}: hands off my speculoos! A coffee without speculoos just isn't the same. Join the team on %{app}"
+    score: "Grand match score"
+    join: "Join the team"
+    join_note: "You sign up with your email. This team will be suggested, and you can pick the other one."
+    yours: "You're on this team!"
+    my_team: "Choose my team"
+    other: "See team %{team}"
 
   # My account
   accounts:

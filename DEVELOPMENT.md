@@ -427,6 +427,9 @@ purgées chaque jour (`Reaction.orphaned`).
 
 ## Routes Principales
 
+### Pages d'équipe
+- `GET /equipes/:team` (`stop` ou `love`) → TeamPages#show, publique ; `GET /sign_up?team=` propose l'équipe à l'activation
+
 ### Authentification
 - `GET /sign_in` → Sessions#new
 - `POST /sign_in` → Sessions#create
@@ -817,6 +820,37 @@ lancer `bin/jobs` dans un processus à part.
 - `Permissions-Policy: geolocation=(self), camera=(), microphone=()` sur toutes les réponses, pages d'erreur
   comprises (`lib/middleware/permissions_policy_header.rb` ; Rails n'écrit que l'ancien `Feature-Policy`). Les champs
   photo ne demandent pas la caméra à la page : `capture` ouvre l'appareil photo du téléphone.
+
+### Partager sur les réseaux
+- **Pied de page** (pour tous, un `<details>` qui s'ouvre sans JavaScript) et **Mon compte**, zone
+  « Mon équipe » (selon l'équipe, avec un lien vers sa page) : `shared/_share`, un seul composant.
+  Sans JavaScript : liens simples (Facebook, X, WhatsApp, Bluesky, LinkedIn, e-mail) et le lien
+  dans un champ en lecture seule. Avec : `share_controller.js` (logique dans
+  `app/javascript/share/share.js`, testée par `test/javascript/share_test.mjs`) montre
+  « Partager » (Web Share API) si `navigator.share` existe, et « Copier le lien » (presse-papiers,
+  repli sur `execCommand`).
+- **Aucun script, iframe ni image d'un réseau**, aucun paramètre de suivi : les liens sont
+  construits par `ShareHelper::NETWORKS` (texte et lien encodés en `%20`, `target=_blank`,
+  `rel="noopener noreferrer"`). La CSP ne change pas. Un nouveau réseau = une ligne dans
+  `NETWORKS` ; si on ajoute un script ou une image venant d'un réseau, la page Données
+  personnelles n'est plus vraie.
+- **Aperçus** : `ShareHelper#social_meta_tags` (dans le layout) écrit les balises `og:` et
+  `twitter:` de chaque page : titre, description (`content_for :description`), image
+  (`content_for :share_image`, « generic », « stop » ou « love »), `og:url` sans requête,
+  `og:locale` selon la langue. Adresses absolues avec `APP_HOST` (sinon celle de la requête).
+- **Images** 1200 × 630 dans `public/partage/` (servies avec un cache d'un an : en changer une,
+  c'est changer son nom, dans `ShareHelper::IMAGES`). Générées par `script/share_images.rb`
+  (Chromium et ImageMagick, mascottes de `shared/_mascot`, Lilita One). Aucun texte à traduire.
+- **Pages d'équipe** `/equipes/stop` et `/equipes/love` (`TeamPagesController`, route contrainte à
+  ces deux valeurs, sans compte, tout navigateur) : slogan, mascotte, note de l'équipe lue dans
+  `Match.global` (seuil de personnes respecté, ni pseudo ni donnée personnelle), « Rejoindre
+  l'équipe ». Ce bouton mène à `/sign_up?team=love` : une valeur valide est gardée dans
+  `session[:proposed_team]` (cookie de session existant), toute autre est ignorée. L'activation
+  (`ActivationsController#edit`) la coche d'avance ; rien n'est enregistré avant le formulaire, et
+  l'équipe reste modifiable. Si le lien de l'e-mail s'ouvre dans un autre navigateur, rien n'est
+  coché. Le lien de l'e-mail ne porte pas l'équipe.
+- Vérifié à la main : 360 px sans défilement horizontal, `navigator.share` simulé. Les aperçus réels
+  (WhatsApp, Facebook, X) se vérifient après déploiement avec les outils de débogage des réseaux.
 
 ### Galerie de l'accueil
 

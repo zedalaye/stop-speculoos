@@ -68,6 +68,9 @@ Rails.application.routes.draw do
     end
   end
 
+  # Pages publiques des équipes (partage) : « Rejoindre l'équipe » mène à l'inscription.
+  get "equipes/:team", to: "team_pages#show", as: :team_page, constraints: { team: /stop|love/ }
+
   # Static pages
   get "regles", to: "pages#rules", as: :rules
   get "mentions-legales", to: "pages#legal_notice", as: :legal_notice

@@ -24,7 +24,7 @@
     <% Scoring::TEAMS.each do |team| %>
       <li class="team-panel team-<%= team %> flex flex-col items-center text-center">
         <svg class="h-auto w-24 max-w-full rounded-full bg-white" viewBox="<%= team == "stop" ? "-4 -2 116 140" : "-13 -2 116 140" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: team %></svg>
-        <p class="mt-1 font-extrabold text-balance"><%= t("teams.names.#{team}") %></p>
+        <p class="mt-1 font-extrabold text-balance"><%= link_to t("teams.names.#{team}"), team_page_path(team), class: "link" %></p>
         <p class="text-sm font-bold text-balance"><%= t("teams.slogans.#{team}") %></p>
         <p class="mt-1 text-sm text-balance"><%= t("teams.pitches.#{team}") %></p>
       </li>

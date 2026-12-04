@@ -150,6 +150,13 @@
 
   .nav-link { display: inline-block; border: 2px solid transparent; border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.875rem; font-weight: 800; cursor: pointer; }
   .nav-link:hover { border-color: var(--color-ink); }
+  /* Partage : liens simples, jamais de bouton de réseau. « Partager » du pied de page est un repli. */
+  .share-link { display: inline-block; min-height: 2.75rem; font-weight: 800; color: var(--color-ink); background: #fff; border: 2px solid var(--color-ink); border-radius: 12px; padding: 0.55rem 0.9rem; }
+  .share-link:hover { background: var(--color-sun); }
+  .share-site summary { cursor: pointer; list-style: none; }
+  .share-site summary::-webkit-details-marker { display: none; }
+  .share-site summary::after { content: " +"; }
+  .share-site[open] summary::after { content: " −"; }
   .nav-link[aria-current="page"] { background: var(--color-sun); border-color: var(--color-ink); }
 
   .kermesse .flash { background: #fff; color: var(--color-ink); border: 3px solid var(--color-ink); border-radius: 12px; }

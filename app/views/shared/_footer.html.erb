@@ -1,4 +1,11 @@
 <footer class="site-footer border-t-[3px] border-ink bg-white text-ink font-fete">
+  <%# Pour tous : un repli (<details>) qui s'ouvre sans JavaScript, au clavier aussi. %>
+  <details id="share-site" class="share-site container mx-auto px-4 pt-3">
+    <summary class="nav-link"><%= t("share.site.summary", name: t("app.name")) %></summary>
+    <div class="pt-3 pb-1">
+      <%= render "shared/share", id: "share-site-box", text: t("share.site.text", tagline: t("app.tagline"), name: t("app.name")), url: share_url %>
+    </div>
+  </details>
   <nav class="container mx-auto px-4 py-3" aria-label="<%= t("footer.label") %>">
     <ul class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
       <li><%= nav_link t("legal.notice.title"), legal_notice_path %></li>
