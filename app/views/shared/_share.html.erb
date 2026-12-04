@@ -1,0 +1,32 @@
+<%# locals: (id:, text:, url:) %>
+<%# Partage sans rien charger d'un réseau social. Sans JavaScript : des liens simples et le lien à
+    copier à la main. Avec : « Partager » (le partage du téléphone) si le navigateur l'offre, et
+    « Copier le lien ». Aucun paramètre de suivi ; le texte et le lien sont encodés. %>
+<% text = share_text(text) %>
+<div id="<%= id %>" class="share space-y-3"
+     data-controller="share"
+     data-share-title-value="<%= t("app.name") %>" data-share-text-value="<%= text %>" data-share-url-value="<%= url %>"
+     data-share-copied-value="<%= t("share.copied") %>" data-share-copy-failed-value="<%= t("share.copy_failed") %>" data-share-share-failed-value="<%= t("share.share_failed") %>">
+  <p class="share-native" data-share-target="native" hidden>
+    <button type="button" class="btn" data-action="share#share"><%= t("share.native") %></button>
+  </p>
+
+  <ul class="share-links flex flex-wrap gap-2" aria-label="<%= t("share.links") %>">
+    <% share_links(text: text, url: url, subject: t("app.name")).each do |name, href| %>
+      <li>
+        <%= link_to href, class: "share-link", target: (name == t("share.email") ? nil : "_blank"), rel: "noopener noreferrer" do %>
+          <%= name %><% unless name == t("share.email") %><span class="sr-only"> <%= t("share.new_tab") %></span><% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+
+  <div class="share-copy space-y-1">
+    <label for="<%= id %>-link" class="block text-sm font-extrabold"><%= t("share.link") %></label>
+    <div class="flex flex-wrap gap-2">
+      <input id="<%= id %>-link" type="text" readonly value="<%= url %>" class="field flex-1 basis-48" data-share-target="field" data-action="focus->share#select">
+      <button type="button" class="btn btn-plain" data-share-target="copy" data-action="share#copy" hidden><%= t("share.copy") %></button>
+    </div>
+    <p class="text-sm font-bold" role="status" data-share-target="status"></p>
+  </div>
+</div>

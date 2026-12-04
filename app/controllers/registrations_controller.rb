@@ -6,7 +6,11 @@ class RegistrationsController < ApplicationController
   rate_limit name: "site", to: 30, within: 1.hour, only: :create, by: :client_site, with: :too_many_requests
   rate_limit name: "email", to: 3, within: 1.hour, only: :create, by: -> { mailbox_fingerprint(registration_params[:email]) }, with: :too_many_requests
 
+  # Une page d'équipe envoie ici (?team=love) : l'équipe proposée est gardée dans la session
+  # jusqu'à l'activation, qui la propose sans rien enregistrer. Valeur contrôlée : toute autre
+  # est ignorée.
   def new
+    session[:proposed_team] = params[:team] if Scoring::TEAMS.include?(params[:team])
     @user = User.new
   end
 

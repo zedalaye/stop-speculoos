@@ -5,8 +5,11 @@ class ActivationsController < ApplicationController
 
   before_action :set_user_from_token, only: :update
 
+  # L'équipe proposée par une page d'équipe (voir RegistrationsController#new) est
+  # cochée d'avance ; elle reste à confirmer ou à changer, et n'est enregistrée qu'avec le formulaire.
   def edit
-    @user = User.new
+    proposed = session[:proposed_team]
+    @user = User.new(team: (proposed if Scoring::TEAMS.include?(proposed)))
   end
 
   def update

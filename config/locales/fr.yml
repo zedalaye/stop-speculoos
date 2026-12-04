@@ -29,6 +29,7 @@ fr:
   # (Scoring, User), et un test le vérifie.
   rules:
     title: "Les règles du match"
+    description: "Comment se joue le match entre %{stop} et %{love} : les visites, les notes, les points et le grand match."
     match:
       title: "Le match"
       text: "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. %{stop} veut être surprise. %{love} veut son biscuit. Les deux ont raison, et aucune ne gagne contre un restaurant."
@@ -177,6 +178,7 @@ fr:
             duration: "%{duration} ; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
       required: "Obligatoires pour un compte : e-mail, pseudo, mot de passe, équipe. Pour une visite : une photo et tes réponses. Ton pseudo, ton équipe, tes visites validées et leurs photos sont publics : les photos s'affichent aussi dans la galerie de l'accueil, sans ton pseudo. La position des photos est retirée."
       position: "Ta position («\u00a0Je suis au restaurant\u00a0», ou celle d'une photo que tu choisis, lue sur ton appareil) sert sur le moment à trouver les restaurants proches : arrondie, elle n'est jamais gardée ni écrite dans les journaux. Google ne la reçoit qu'après ton clic sur «\u00a0Chercher autour de moi chez Google\u00a0»."
+      share: "Les boutons de partage sont de simples liens : rien n'est chargé chez Facebook, X, WhatsApp, Bluesky ou LinkedIn avant ton clic, et nos adresses ne portent aucun suivi. Après ton clic, c'est leur service et leurs règles. «\u00a0Copier le lien\u00a0» et le partage de ton téléphone restent sur ton appareil."
       recipients:
         title: "Qui les reçoit"
         text: "netcup (serveur, Allemagne), AWS (photos et sauvegardes, Suède), Resend (Plus Five Five, Inc., États-Unis ; e-mails), Hatchbox (GoRails, LLC, États-Unis ; pilotage du serveur), OpenStreetMap (OpenStreetMap Foundation, Royaume-Uni ; ton adresse IP, quand la carte s'affiche), Google (ton adresse IP, et ta recherche ou ta position, seulement après ton clic sur «\u00a0Chercher une adresse\u00a0» ou «\u00a0Chercher autour de moi chez Google\u00a0», à l'ajout d'une visite)."
@@ -192,7 +194,7 @@ fr:
         text: "Sauvegardes de la base chez AWS (Stockholm, Suède), gardées %{duration}, parfois un peu plus le temps de leur effacement. Après suppression, tes données y restent jusqu'à leur effacement. Les adresses IP, empreintes d'e-mail et numéros de compte des limites d'essais y sont aussi. Photo retirée : effacée en général en quelques minutes, plus tard en cas d'incident."
       cookie:
         title: "Cookie"
-        text: "Un seul, pour rester connecté et protéger les formulaires. Pas de bandeau, aucun traceur."
+        text: "Un seul, pour rester connecté et protéger les formulaires ; il retient aussi, jusqu'à l'activation de ton compte, l'équipe proposée par une page d'équipe. Pas de bandeau, aucun traceur."
       rights:
         title: "Tes droits"
         text: "Accéder à tes données, les corriger, les effacer, en limiter l'usage, les récupérer, t'opposer."
@@ -317,6 +319,44 @@ fr:
     submit: "Choisir cette équipe"
     chosen: "Tu es dans l'équipe %{team}."
     required: "Choisis ton équipe avant d'ajouter une visite."
+
+  # Partage sur les réseaux : liens simples vers les réseaux (rien n'est chargé chez eux), partage
+  # du téléphone et « Copier le lien ». Les noms des réseaux sont écrits dans le code.
+  share:
+    site:
+      summary: "Partager %{name}"
+      text: "%{tagline} Viens jouer sur %{name}"
+    team:
+      title: "Partager mon équipe"
+      stop: "Je suis %{team}\u00a0: surprenez-moi\u00a0! Et toi, tu es dans quelle équipe\u00a0?"
+      love: "Je suis %{team}\u00a0: touche pas à mon speculoos\u00a0! Et toi, tu es dans quelle équipe\u00a0?"
+    native: "Partager"
+    links: "Partager sur un réseau"
+    email: "E-mail"
+    new_tab: "(s'ouvre dans un nouvel onglet)"
+    link: "Le lien"
+    copy: "Copier le lien"
+    copied: "Lien copié."
+    copy_failed: "La copie n'a pas marché : le lien est dans le champ, sélectionne-le."
+    share_failed: "Le partage n'a pas marché : choisis un des liens, ou copie le lien."
+    # Texte alternatif des images d'aperçu (public/partage/).
+    image_alt:
+      generic: "%{name} Une tasse bleue qui sourit contre un speculoos qui sourit."
+      stop: "%{stop}\u00a0: une tasse bleue qui sourit, à côté de «\u00a0%{name}\u00a0»."
+      love: "%{love}\u00a0: un speculoos qui sourit, à côté de «\u00a0%{name}\u00a0»."
+
+  # Pages publiques des équipes (/equipes/stop, /equipes/love)
+  team_pages:
+    title: "Équipe %{team}"
+    description:
+      stop: "%{team}\u00a0: surprenez-moi\u00a0! Tout, sauf toujours le même biscuit. Rejoins l'équipe sur %{app}"
+      love: "%{team}\u00a0: touche pas à mon speculoos\u00a0! Un café sans speculoos, c'est pas pareil. Rejoins l'équipe sur %{app}"
+    score: "Note au grand match"
+    join: "Rejoindre l'équipe"
+    join_note: "Tu t'inscris avec ton e-mail. Cette équipe te sera proposée, et tu pourras en choisir une autre."
+    yours: "Tu es dans cette équipe\u00a0!"
+    my_team: "Choisir mon équipe"
+    other: "Voir l'équipe %{team}"
 
   # Mon compte
   accounts:

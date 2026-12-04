@@ -9,9 +9,13 @@ class WordingTest < ActionDispatch::IntegrationTest
   VOUS = /\b(?:vous|votre|vos|vôtres?)\b/i
 
   # Les verbes en -ez (« Cliquez ») vouvoient sans pronom. Le slogan de l'équipe Stop,
-  # qui s'adresse au restaurant, ne change pas.
+  # qui s'adresse au restaurant, ne change pas, ni les messages de partage qui le citent.
   VOUS_VERB = /\b(?!(?:chez|assez|nez|rez)\b)\p{L}+ez\b/i
-  STOP_SLOGAN = { "teams.slogans.stop" => "« Surprenez-moi ! »" }.freeze
+  STOP_SLOGAN = {
+    "teams.slogans.stop" => "« Surprenez-moi ! »",
+    "share.team.stop" => "Je suis %{team}\u00a0: surprenez-moi\u00a0! Et toi, tu es dans quelle équipe\u00a0?",
+    "team_pages.description.stop" => "%{team}\u00a0: surprenez-moi\u00a0! Tout, sauf toujours le même biscuit. Rejoins l'équipe sur %{app}"
+  }.freeze
 
   # « Stop aux Speculoos », « Stop Speculoos », « StopSpeculoos », « Stop the Speculoos ».
   # L'équipe Stop et le speculoos, séparément, restent.

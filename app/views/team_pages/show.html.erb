@@ -1,0 +1,48 @@
+<% name = t("teams.names.#{@team}") %>
+<% content_for :title, t("team_pages.title", team: name) %>
+<% content_for :description, t("team_pages.description.#{@team}", team: name, app: t("app.name")) %>
+<% content_for :share_image, @team %>
+<% content_for :theme, "kermesse" %>
+<% score = @match.score(@team) %>
+<div class="max-w-2xl mx-auto space-y-6">
+  <article id="team-page" class="box team-page-<%= @team %> space-y-5 text-center">
+    <svg class="mx-auto h-auto w-40 max-w-full rounded-full border-[3px] border-ink bg-white p-2" viewBox="<%= @team == "stop" ? "-4 -2 116 140" : "-13 -2 116 140" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: @team %></svg>
+
+    <div class="space-y-1">
+      <h1 class="title text-4xl text-balance sm:text-5xl"><%= name %></h1>
+      <p id="team-slogan" class="text-xl font-extrabold text-balance"><%= t("teams.slogans.#{@team}") %></p>
+      <p id="team-pitch" class="text-lg text-balance"><%= t("teams.pitches.#{@team}") %></p>
+    </div>
+
+    <%# Seule la note de l'équipe, avec son seuil de personnes : jamais de pseudo. %>
+    <section id="team-score" class="team-panel team-<%= @team %> mx-auto max-w-sm" aria-labelledby="team-score-title">
+      <h2 id="team-score-title" class="flex items-center justify-center gap-1.5 font-extrabold"><%= render "shared/icon", name: @team %><%= t("team_pages.score") %></h2>
+      <% if score %>
+        <p class="title text-4xl tabular-nums"><span class="score-value"><%= match_score_value(score) %></span><span class="text-lg">/10</span></p>
+        <p class="review-count font-bold tabular-nums"><%= t("grand_match.reviews", count: @match.count(@team)) %></p>
+      <% else %>
+        <p class="score-missing mt-1 font-bold"><%= t("grand_match.waiting", count: @match.missing(@team)) %></p>
+      <% end %>
+    </section>
+
+    <div id="team-join" class="space-y-2">
+      <% if user_signed_in? %>
+        <% if current_user.team_in_database == @team %>
+          <p class="text-lg font-extrabold"><%= t("team_pages.yours") %></p>
+        <% else %>
+          <%= link_to t("team_pages.my_team"), account_path(anchor: "team"), class: "btn" %>
+        <% end %>
+      <% else %>
+        <%= link_to t("team_pages.join"), sign_up_path(team: @team), class: "btn" %>
+        <p class="text-sm text-balance"><%= t("team_pages.join_note") %></p>
+      <% end %>
+    </div>
+  </article>
+
+  <% other = (Scoring::TEAMS - [ @team ]).first %>
+  <p class="text-center font-extrabold">
+    <%= link_to t("team_pages.other", team: t("teams.names.#{other}")), team_page_path(other), class: "link" %>
+    ·
+    <%= link_to t("nav.rules"), rules_path, class: "link" %>
+  </p>
+</div>

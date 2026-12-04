@@ -17,4 +17,14 @@
   <% elsif current_user.errors[:team].none? %>
     <p id="team-locked" class="font-bold"><%= t("teams.locked", date: l(current_user.team_changeable_on, format: :visit)) %></p>
   <% end %>
+
+  <%# Une fois l'équipe choisie : un message à partager, qui mène à la page publique de l'équipe. %>
+  <% if (team = current_user.team_in_database) %>
+    <div id="share-team" class="space-y-3 border-t-2 border-dashed border-ink/30 pt-5">
+      <h3 class="title text-xl"><%= t("share.team.title") %></h3>
+      <% text = t("share.team.#{team}", team: t("teams.names.#{team}")) %>
+      <p id="share-team-text" class="font-bold text-balance"><%= text %></p>
+      <%= render "shared/share", id: "share-team-box", text: text, url: share_url(team_page_path(team)) %>
+    </div>
+  <% end %>
 </section>
