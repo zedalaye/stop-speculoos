@@ -53,10 +53,16 @@ function controller({ google = true } = {}) {
     async choosePlace(place) { this.chosen.push(place) },
     places: []
   }
+  // Comme Stimulus : une cible absente lève une erreur.
+  const missing = (name) => () => { throw new Error(`Missing target element "${name}"`) }
+  for (const name of [ "googleTarget", "googleButtonTarget", "googleResultsTarget" ]) {
+    const value = element(name === "googleResultsTarget" ? "ul" : "div")
+    Object.defineProperty(nearby, name, google ? { value, configurable: true } : { get: missing(name), configurable: true })
+  }
   Object.assign(nearby, {
     hasPanelTarget: true, panelTarget: element(), hasLocateTarget: true, locateTarget: element("button"), hasPhotoTarget: true, photoTarget: element("label"),
     photoInputTarget: { files: [], value: "C:\\fakepath\\photo.jpg" }, statusTarget: element("p"), resultsTarget: element("ul"),
-    hasGoogleTarget: google, googleTarget: element(), googleButtonTarget: element("button"), googleResultsTarget: element("ul"),
+    hasGoogleTarget: google, hasGoogleResultsTarget: google, hasGoogleButtonTarget: google,
     hasPlacesAutocompleteOutlet: google, placesAutocompleteOutlet: outlet,
     urlValue: "/restaurants/nearby", radiusValue: 250, messagesValue: MESSAGES
   })
@@ -156,7 +162,7 @@ test("sans clé de Google, rien n'est proposé chez Google", async () => {
   fakeFetch(json({ restaurants: [] }))
   const { nearby } = controller({ google: false })
   await nearby.locate()
-  assert.equal(nearby.googleTarget.hidden, true)
+  assert.equal(nearby.hasGoogleTarget, false)
   await nearby.searchGoogle()
   assert.equal(nearby.statusTarget.textContent, "Aucun restaurant")
 })

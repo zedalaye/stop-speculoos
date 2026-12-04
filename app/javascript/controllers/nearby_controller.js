@@ -62,7 +62,8 @@ export default class extends Controller {
     button?.setAttribute("aria-disabled", "true")
     this.position = null
     this.clear(this.resultsTarget)
-    this.clear(this.googleResultsTarget)
+    // Sans clé de Google, ses cibles n'existent pas (Stimulus lèverait une erreur).
+    if (this.hasGoogleResultsTarget) this.clear(this.googleResultsTarget)
     if (this.hasGoogleTarget) this.googleTarget.hidden = true
     this.say(this.messagesValue[message])
   }
