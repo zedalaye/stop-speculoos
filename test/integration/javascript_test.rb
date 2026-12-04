@@ -13,6 +13,8 @@ class JavascriptTest < ActiveSupport::TestCase
 
     output, status = Open3.capture2e("node", "--test", *files)
     assert status.success?, output
-    assert_match(/^ℹ fail 0$/, output)
+    # Reporteur « spec » ou TAP selon la version de Node et le terminal : au moins un test, aucun échec.
+    assert_match(/^[ℹ#] pass [1-9]/, output)
+    assert_match(/^[ℹ#] fail 0$/, output)
   end
 end
