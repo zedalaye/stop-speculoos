@@ -47,6 +47,91 @@ export function gpsFromJpeg(view) {
   return null
 }
 
+// La même photo, sans sa position, pour la reprendre dans le champ photo de la visite : valeurs
+// GPS remises à zéro (fractions 0/1), XMP retiré, le reste intact (dont l'orientation). null si le
+// fichier n'est pas un JPEG lisible ou dépasse MAX_COPY : la personne la choisit alors elle-même.
+export const MAX_COPY = 50 * 1024 * 1024
+export async function withoutGps(file) {
+  try {
+    if (file.size > MAX_COPY) return null
+    const bytes = jpegWithoutGps(new Uint8Array(await file.arrayBuffer()))
+    return bytes && new File([ bytes ], file.name, { type: "image/jpeg", lastModified: file.lastModified })
+  } catch {
+    return null
+  }
+}
+
+export function jpegWithoutGps(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null
+
+  const parts = [ bytes.subarray(0, 2) ]
+  let offset = 2
+  for (let segments = 0; segments < MAX_SEGMENTS && offset + 2 <= view.byteLength; segments++) {
+    if (view.getUint8(offset) !== 0xff) return null
+    const marker = view.getUint8(offset + 1)
+    if (marker === 0xda || marker === 0xd9) {
+      parts.push(bytes.subarray(offset)) // l'image elle-même, telle quelle
+      return concat(parts)
+    }
+    if (marker === 0xff) { parts.push(bytes.subarray(offset, offset + 1)); offset += 1; continue }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { parts.push(bytes.subarray(offset, offset + 2)); offset += 2; continue }
+    if (offset + 4 > view.byteLength) return null
+
+    const length = view.getUint16(offset + 2)
+    const start = offset + 4
+    const end = offset + 2 + length
+    if (length < 2 || end > view.byteLength) return null
+
+    if (marker === 0xe1 && end - start >= 6 && text(view, start, 6) === "Exif\0\0") {
+      const copy = bytes.slice(offset, end)
+      if (end - start > 14) clearGps(new DataView(copy.buffer, 10, copy.byteLength - 10))
+      parts.push(copy)
+    } else if (marker !== 0xe1) { // les autres APP1 (XMP, qui peut aussi dire où) sont retirés
+      parts.push(bytes.subarray(offset, end))
+    }
+    offset = end
+  }
+  return null
+}
+
+const SIZES = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8 }
+
+function clearGps(tiff) {
+  if (tiff.byteLength < 8) return
+  const order = tiff.getUint16(0)
+  const little = order === 0x4949 ? true : order === 0x4d4d ? false : null
+  if (little === null || tiff.getUint16(2, little) !== 42) return
+
+  const pointer = entries(tiff, tiff.getUint32(4, little), little).get(TAGS.gpsPointer)
+  if (!pointer || ![ TYPES.long, TYPES.ifd ].includes(pointer.type)) return
+  const ifd = tiff.getUint32(pointer.at, little)
+  if (ifd < 8 || ifd + 2 > tiff.byteLength) return
+  const count = tiff.getUint16(ifd, little)
+  if (count > MAX_ENTRIES || ifd + 2 + count * 12 > tiff.byteLength) return
+
+  for (let index = 0; index < count; index++) {
+    const entry = ifd + 2 + index * 12
+    const type = tiff.getUint16(entry + 2, little)
+    const total = (SIZES[type] ?? 1) * tiff.getUint32(entry + 4, little)
+    const at = total <= 4 ? entry + 8 : tiff.getUint32(entry + 8, little)
+    const size = total <= 4 ? 4 : total
+    if (at < 8 || at + size > tiff.byteLength) continue
+
+    for (let byte = 0; byte < size; byte++) tiff.setUint8(at + byte, 0)
+    if (type === TYPES.rational || type === TYPES.srational) {
+      for (let fraction = at; fraction + 8 <= at + size; fraction += 8) tiff.setUint32(fraction + 4, 1, little)
+    }
+  }
+}
+
+function concat(parts) {
+  const result = new Uint8Array(parts.reduce((total, part) => total + part.byteLength, 0))
+  let offset = 0
+  for (const part of parts) { result.set(part, offset); offset += part.byteLength }
+  return result
+}
+
 function gpsFromTiff(tiff) {
   if (tiff.byteLength < 8) return null
   const order = tiff.getUint16(0)

@@ -197,7 +197,9 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       if (controller.latitudeTarget.value !== 45.7 || controller.longitudeTarget.value !== 4.8) throw new Error("position non reprise")
       if (controller.detailsTarget.hidden || controller.statusTarget.textContent !== "Choisi") throw new Error("suite cachée")
       const [ url, options ] = requests[0]
-      if (url !== "/restaurants/place?google_place_id=ChIJ-a_b&latitude=45.7&longitude=4.8" || options.credentials !== "same-origin") throw new Error(url)
+      if (url !== "/restaurants/place" || options.method !== "POST" || options.credentials !== "same-origin") throw new Error(url)
+      if (options.body.toString() !== "google_place_id=ChIJ-a_b&latitude=45.7&longitude=4.8") throw new Error(options.body.toString())
+      if (options.headers["X-CSRF-Token"] !== "jeton-de-la-page") throw new Error("sans jeton")
       if (controller.knownTarget.hidden || controller.knownNameTarget.textContent !== "<b>Le Petit Café</b>") throw new Error("pas proposé")
       if (controller.knownLinkTarget.href !== "/restaurants/1/visits/new") throw new Error("lien")
 
@@ -209,16 +211,25 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       answer = { ok: false }
       await select()
       if (!controller.knownTarget.hidden) throw new Error("404 proposé")
+      // Renvoyé vers la connexion (page HTML), ou réseau coupé : rien de proposé, pas d'erreur.
+      answer = { ok: true, redirected: true, json: async () => { throw new SyntaxError("HTML") } }
+      await select()
+      if (!controller.knownTarget.hidden) throw new Error("renvoi proposé")
+      const fetchBefore = globalThis.fetch
+      globalThis.fetch = async (url, options) => { requests.push([ url, options ]); throw new TypeError("réseau") }
+      await select()
+      if (!controller.knownTarget.hidden) throw new Error("panne proposée")
+      globalThis.fetch = fetchBefore
 
       const location = place.location
       place.location = undefined
       await select()
-      if (requests.length !== 6 || !controller.knownTarget.hidden) throw new Error("demandé sans position")
+      if (requests.length !== 8 || !controller.knownTarget.hidden) throw new Error("demandé sans position")
       place.location = location
 
       place.id = undefined
       await select()
-      if (requests.length !== 6 || controller.placeIdTarget.value !== "") throw new Error("demandé sans identifiant")
+      if (requests.length !== 8 || controller.placeIdTarget.value !== "") throw new Error("demandé sans identifiant")
 
       controller.placeIdTarget.value = "ChIJ"
       controller.forgetPosition()
@@ -243,10 +254,10 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
         } } }
       }
       const place = { id: "ChIJ-pres", displayName: "Chez Léa", formattedAddress: "2 rue, 69002 Lyon, France", location: { lat: () => 45.759, lng: () => 4.832 } }
-      globalThis.fetch = async (url) => { requests.push(url); return { ok: false } }
+      globalThis.fetch = async (url, options) => { requests.push([ url, options ]); return { ok: false } }
 
       if (appended.length) throw new Error("chargé avant le clic")
-      const places = await controller.searchNearby({ latitude: 45.7578, longitude: 4.832, accuracy: 10 }, 250)
+      const places = await controller.searchNearby({ latitude: 45.757849, longitude: 4.8320449, accuracy: 10 }, 250)
       if (appended.length !== 1 || appended[0].src !== "https://google.test/script") throw new Error("script")
       if (places.length !== 1 || places[0] !== place) throw new Error("lieux")
       const expected = { fields: [ "id", "displayName", "formattedAddress", "location" ], locationRestriction: { center: { lat: 45.7578, lng: 4.832 }, radius: 250 },
@@ -257,7 +268,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       if (controller.nameTarget.value !== "Chez Léa" || controller.addressTarget.value !== "2 rue, 69002 Lyon, France" || controller.fieldTarget.hidden) throw new Error("adresse")
       if (controller.placeIdTarget.value !== "ChIJ-pres" || controller.latitudeTarget.value !== 45.759 || controller.longitudeTarget.value !== 4.832) throw new Error("lieu")
       if (controller.detailsTarget.hidden || controller.statusTarget.textContent !== "Choisi") throw new Error("suite cachée")
-      if (requests[0] !== "/restaurants/place?google_place_id=ChIJ-pres&latitude=45.759&longitude=4.832") throw new Error("doublon non cherché")
+      if (requests[0][0] !== "/restaurants/place" || requests[0][1].body.toString() !== "google_place_id=ChIJ-pres&latitude=45.759&longitude=4.832") throw new Error("doublon non cherché")
 
       window.google.maps.places.Place = {}
       if (await controller.searchNearby({ latitude: 1, longitude: 2 }, 250) !== null) throw new Error("sans recherche à proximité")
@@ -327,7 +338,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       })
       globalThis.document = {
         createElement: (name) => elements[elements.push(fake(name)) - 1],
-        querySelector: (selector) => selector === "meta[name=csp-nonce]" ? { content: "nonce-de-la-page" } : null,
+        querySelector: (selector) => ({ "meta[name=csp-nonce]": { content: "nonce-de-la-page" }, "meta[name=csrf-token]": { content: "jeton-de-la-page" } })[selector] ?? null,
         head: { appendChild: (element) => appended.push(element) }
       }
       globalThis.setTimeout = (callback) => {

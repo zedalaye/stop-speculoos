@@ -2,7 +2,7 @@
 // Position du navigateur et distances (app/javascript/places/position.js), avec une fausse géolocalisation.
 import test from "node:test"
 import assert from "node:assert/strict"
-import { currentPosition, distanceInMeters, distanceText, positionParams, validPosition } from "../../app/javascript/places/position.js"
+import { currentPosition, distanceInMeters, distanceText, positionKey, positionParams, roundedPosition, validPosition } from "../../app/javascript/places/position.js"
 
 // Des minuteries que le test déclenche lui-même.
 function fakeTimers() {
@@ -77,4 +77,18 @@ test("distances : comme le serveur, arrondies aux 10 mètres", () => {
   assert.equal(distanceText(4, messages), "à moins de 10 m")
   assert.equal(distanceText(126, messages), "à 130 m")
   assert.equal(distanceText(243, messages), "à 240 m")
+})
+
+test("précision bornée : une position très vague reste un nombre que le serveur lit (422, pas 400)", () => {
+  assert.equal(positionParams({ latitude: 45.7, longitude: 4.8, accuracy: 25_000_000 }).get("accuracy"), "99999")
+  assert.equal(positionParams({ latitude: 45.7, longitude: 4.8, accuracy: Infinity }).get("accuracy"), null)
+  assert.equal(positionParams({ latitude: 45.7, longitude: 4.8, accuracy: -3 }).get("accuracy"), null)
+  assert.match(positionParams({ latitude: 45.7, longitude: 4.8, accuracy: 1e300 }).get("accuracy"), /^\d{1,7}$/)
+})
+
+test("position arrondie, la même pour l'application et pour Google ; même endroit, même clé", () => {
+  assert.deepEqual(roundedPosition({ latitude: 45.757849, longitude: -4.8320449, accuracy: 10.2 }), { latitude: 45.7578, longitude: -4.832, accuracy: 11 })
+  assert.deepEqual(roundedPosition({ latitude: 45.7, longitude: 4.8 }), { latitude: 45.7, longitude: 4.8 })
+  assert.equal(positionKey({ latitude: 45.757849, longitude: 4.83204 }), positionKey({ latitude: 45.75781, longitude: 4.83196 }))
+  assert.notEqual(positionKey({ latitude: 45.7578, longitude: 4.832 }), positionKey({ latitude: 45.7579, longitude: 4.832 }))
 })

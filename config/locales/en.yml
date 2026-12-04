@@ -451,7 +451,7 @@ en:
       locate: "I'm at the restaurant"
       photo: "Find the restaurant from a photo's location"
       help: "Your browser asks for your location. It is used on the spot to find the app's restaurants within %{radius} m, and is never kept."
-      photo_help: "The location is read from the photo, on your device: the photo is not sent. You'll add it to your visit afterwards."
+      photo_help: "The location is read from the photo, on your device, and the photo isn't sent for the search. If you pick a restaurant found by Google, it's added to your visit, without its location; otherwise, add it in the visit form."
       results: "The app's restaurants around you"
       found:
         one: "One restaurant close by. Is it the one?"
@@ -462,6 +462,7 @@ en:
       google: "Search around me on Google"
       google_notice: "When you click, your browser sends your location to Google."
       google_results: "Restaurants found by Google"
+      reload: "Reload the page"
       messages:
         locating: "Finding where you are…"
         reading: "Reading the photo's location…"
@@ -473,6 +474,7 @@ en:
         imprecise: "Your location is too vague (more than %{accuracy} m out). Search for the restaurant by name."
         too_many: "You've run too many searches in a short time. Try again in a few minutes."
         failed: "The search didn't work. Try again, or search for the restaurant by name."
+        expired: "Your session has expired or the page is too old. Reload the page to try again."
         none: "No restaurant in the app within %{radius} m."
         no_photo_position: "This photo has no location: your device didn't record it, or removed it when sharing. Search for the restaurant by name."
         pending: "Awaiting moderation"

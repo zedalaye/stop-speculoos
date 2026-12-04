@@ -50,7 +50,7 @@ module VisitsHelper
   # Textes de « Je suis au restaurant » (nearby_controller.js), par clé du contrôleur ; ceux de
   # Google seulement avec une clé (sans clé, la page ne parle pas de Google).
   def nearby_messages
-    keys = %w[locating reading searching denied timeout unavailable unsupported too_many failed no_photo_position pending]
+    keys = %w[locating reading searching denied timeout unavailable unsupported too_many failed expired no_photo_position pending]
     keys += %w[google_searching google_unavailable google_none] if google_places_key
     keys.to_h { |key| [ key.camelize(:lower), t("visits.nearby.messages.#{key}") ] }.merge(
       "none" => t("visits.nearby.messages.none", radius: NearbyRestaurants::RADIUS),

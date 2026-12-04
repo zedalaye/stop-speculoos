@@ -173,10 +173,12 @@ export default class extends Controller {
     this.loadScript()
     if (!(await this.googlePlacesLoaded()) || typeof window.google.maps.places.Place?.searchNearby !== "function") return null
 
+    // Arrondie comme pour l'application (4 décimales, environ 11 m), même si elle l'est déjà.
+    const round = (value) => Number(value.toFixed(4))
     const { Place, SearchNearbyRankPreference } = window.google.maps.places
     const { places } = await Place.searchNearby({
       fields: ["id", "displayName", "formattedAddress", "location"],
-      locationRestriction: { center: { lat: latitude, lng: longitude }, radius },
+      locationRestriction: { center: { lat: round(latitude), lng: round(longitude) }, radius },
       includedTypes: ["restaurant"],
       maxResultCount: 10,
       rankPreference: SearchNearbyRankPreference?.DISTANCE
@@ -192,18 +194,29 @@ export default class extends Controller {
   }
 
   // Le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le
-  // choisir (sinon 404). Écrit en texte ; le lien n'est suivi que vers une adresse de l'app.
+  // choisir (sinon 404). En POST, avec le jeton du formulaire : ni le lieu ni la position ne
+  // sont dans une adresse. Écrit en texte ; le lien n'est suivi que vers une adresse de l'app.
   async proposeKnown(placeId, location) {
     if (!this.hasKnownTarget) return
 
     this.knownTarget.hidden = true
     if (!placeId || !location || !this.lookupValue) return
 
-    const query = new URLSearchParams({ google_place_id: placeId, latitude: location.lat(), longitude: location.lng() })
-    const response = await fetch(`${this.lookupValue}?${query}`, { headers: { Accept: "application/json" }, credentials: "same-origin" })
-    if (!response.ok) return
+    let known
+    try {
+      const response = await fetch(this.lookupValue, {
+        method: "POST",
+        body: new URLSearchParams({ google_place_id: placeId, latitude: location.lat(), longitude: location.lng() }),
+        headers: { Accept: "application/json", "X-CSRF-Token": document.querySelector("meta[name=csrf-token]")?.content ?? "" },
+        credentials: "same-origin"
+      })
+      if (!response.ok || response.redirected) return
+      known = await response.json()
+    } catch {
+      return // rien de proposé : le serveur refera le contrôle à l'enregistrement
+    }
 
-    const { name, address, url } = await response.json()
+    const { name, address, url } = known ?? {}
     if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) return
 
     this.knownNameTarget.textContent = name

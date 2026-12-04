@@ -11,7 +11,8 @@ class NearbyRestaurantsTest < ActionDispatch::IntegrationTest
 
   test "sans connexion, vers la connexion ; en GET, aucune route" do
     post nearby_restaurants_path, params: position
-    assert_redirected_to sign_in_path
+    assert_response :unauthorized
+    assert_empty response.body
     sign_in_as @alice
     get "/restaurants/nearby", params: position
     assert_response :not_found
@@ -95,7 +96,9 @@ class NearbyRestaurantsTest < ActionDispatch::IntegrationTest
     sign_in_as @alice
     post nearby_restaurants_path, params: position(accuracy: "501")
     assert_response :unprocessable_entity
-    assert_empty response.body
+    assert_equal({ "error" => "imprecise" }, response.parsed_body)
+    post nearby_restaurants_path, params: position(accuracy: "99999")
+    assert_equal({ "error" => "imprecise" }, response.parsed_body)
     post nearby_restaurants_path, params: position(accuracy: "500")
     assert_response :success
     post nearby_restaurants_path, params: position
@@ -120,6 +123,42 @@ class NearbyRestaurantsTest < ActionDispatch::IntegrationTest
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { post nearby_restaurants_path, params: position }
     assert_equal 1, sql.size
     assert_match(/"restaurants"\."latitude" BETWEEN .* AND "restaurants"\."longitude" BETWEEN .*LIMIT/m, sql.first)
+  end
+
+  test "la position n'entre dans la requête que par des paramètres liés" do
+    sign_in_as @alice
+    queries = []
+    callback = ->(*, payload) { queries << payload if payload[:sql].include?(%("restaurants")) }
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      post nearby_restaurants_path, params: { latitude: "45.7171", longitude: "4.8383" }
+    end
+    sql, binds = queries.sole.values_at(:sql, :binds)
+    assert_no_match(/45\.71|4\.83/, sql)
+    values = binds.map { |bind| bind.respond_to?(:value_before_type_cast) ? bind.value_before_type_cast : bind }
+    assert_includes values, 45.7171
+    assert_includes values, 4.8383
+  end
+
+  test "jeton du formulaire refusé : 422 sans le code de la position trop vague" do
+    sign_in_as @alice
+    ActionController::Base.allow_forgery_protection = true
+    post nearby_restaurants_path, params: position(accuracy: "900"), headers: { "X-CSRF-Token" => "perime" }
+    assert_response :unprocessable_entity
+    assert_not_equal "imprecise", (response.parsed_body["error"] rescue nil)
+  ensure
+    ActionController::Base.allow_forgery_protection = false
+  end
+
+  test "Permissions-Policy : position pour le site seul, ni caméra ni micro, sur toutes les pages" do
+    [ root_path, restaurants_path, privacy_path, "/introuvable" ].each do |path|
+      get path
+      assert_equal "geolocation=(self), camera=(), microphone=()", response.headers["Permissions-Policy"], path
+    end
+    sign_in_as @alice
+    get new_visit_path
+    assert_equal "geolocation=(self), camera=(), microphone=()", response.headers["Permissions-Policy"]
+    post nearby_restaurants_path, params: position
+    assert_equal "geolocation=(self), camera=(), microphone=()", response.headers["Permissions-Policy"]
   end
 
   test "20 demandes par 10 minutes et par compte, puis 429 sans corps" do
@@ -169,6 +208,7 @@ class NearbyRestaurantsTest < ActionDispatch::IntegrationTest
       assert_select "#nearby-help", "Ton navigateur te demande ta position. Elle sert sur le moment à trouver les restaurants de l'app à moins de 250 m, et n'est jamais gardée."
       assert_select "#nearby-photo-help", /la photo n'est pas envoyée/
       assert_select "[role=status][data-nearby-target=status]"
+      assert_select "[data-nearby-target=reload][hidden] a[href=?]", new_visit_path, "Recharger la page"
     end
     # Le champ de la photo n'appartient à aucun formulaire : le fichier ne part jamais.
     assert_select "form #nearby, form input[data-nearby-target]", count: 0
@@ -180,6 +220,7 @@ class NearbyRestaurantsTest < ActionDispatch::IntegrationTest
     assert_equal "Aucun restaurant de l'app à moins de 250 m.", messages["none"]
     assert_match(/refusé/, messages["denied"])
     assert_match(/par son nom/, messages["timeout"])
+    assert_equal "Ta session a expiré ou la page est trop ancienne. Recharge la page pour réessayer.", messages["expired"]
   end
 
   test "aussi après une recherche et en anglais ; pas sur le formulaire d'un restaurant déjà choisi" do

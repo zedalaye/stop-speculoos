@@ -1,5 +1,6 @@
 class RestaurantsController < ApplicationController
-  before_action :require_authentication, only: [ :place, :nearby ]
+  # Appelées par le formulaire de visite (JSON) : sans connexion, 401, que le formulaire explique.
+  before_action :require_signed_in_json, only: [ :place, :nearby ]
 
   # La liste et la zone de la carte (qui change à chaque déplacement) : par réseau, chacune à part.
   rate_limit name: "list", to: 60, within: 1.minute, only: :index, by: :client_network, with: :too_many_requests, if: -> { request.format.html? }
@@ -40,7 +41,8 @@ class RestaurantsController < ApplicationController
 
   # Le lieu choisi dans les suggestions de Google est-il déjà dans l'app ? Seulement parmi les
   # restaurants auxquels le compte peut ajouter une visite, à la position reçue (comme
-  # Visit#submit) ; sinon 404, sans dire pourquoi.
+  # Visit#submit) ; sinon 404, sans dire pourquoi. En POST : ni la position ni l'identifiant ne
+  # sont dans l'adresse demandée.
   def place
     restaurant = Restaurant.choosable_by(current_user).where.not(google_place_id: nil).find_by!(google_place_id: text_param(params[:google_place_id]))
     position = Restaurant.new(latitude: Float(text_param(params[:latitude]), exception: false), longitude: Float(text_param(params[:longitude]), exception: false))
@@ -55,7 +57,8 @@ class RestaurantsController < ApplicationController
   def nearby
     search = NearbyRestaurants.parse(latitude: params[:latitude], longitude: params[:longitude], accuracy: params[:accuracy])
     return head :bad_request unless search
-    return head :unprocessable_entity if search.imprecise?
+    # Code à part : un 422 sans lui vient d'ailleurs (jeton du formulaire périmé).
+    return render json: { error: "imprecise" }, status: :unprocessable_entity if search.imprecise?
 
     render json: {
       restaurants: search.for(current_user).map { |found|
@@ -64,5 +67,11 @@ class RestaurantsController < ApplicationController
           pending: !restaurant.published?, url: new_restaurant_visit_path(restaurant) }
       }
     }
+  end
+
+  private
+
+  def require_signed_in_json
+    head :unauthorized unless user_signed_in?
   end
 end

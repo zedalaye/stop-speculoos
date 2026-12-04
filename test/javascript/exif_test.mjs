@@ -2,7 +2,7 @@
 // Position GPS lue dans une photo (app/javascript/photos/exif.js), sur des fichiers fabriqués ici.
 import test from "node:test"
 import assert from "node:assert/strict"
-import { MAX_BYTES, gpsFromJpeg, readGpsPosition } from "../../app/javascript/photos/exif.js"
+import { MAX_BYTES, gpsFromJpeg, jpegWithoutGps, readGpsPosition, withoutGps } from "../../app/javascript/photos/exif.js"
 
 // Un fichier JPEG minimal : SOI, segments donnés, puis le début de l'image (SOS) et la fin.
 function jpeg(...segments) {
@@ -162,4 +162,44 @@ test("vrais fichiers : JPEG avec GPS et orientation, JPEG, WebP et PNG sans GPS"
   assert.equal(await readGpsPosition(await fixture("no_gps.jpg", "image/jpeg")), null)
   assert.equal(await readGpsPosition(await fixture("no_gps.webp", "image/webp")), null)
   assert.equal(await readGpsPosition(await fixture("cafe.png", "image/png")), null)
+})
+
+test("copie sans position : GPS à zéro, XMP retiré, orientation et image intactes", () => {
+  const xmp = segment(0xe1, ascii("http://ns.adobe.com/xap/1.0/\0<x:xmpmeta exif:GPSLatitude='45,45.468N'/>"))
+  const image = [ 0x12, 0x34, 0x56 ]
+  const original = new Uint8Array([ ...jpeg(jfif, exif({ gps: { ...bellecour, error: 8 }, orientation: 6 }), xmp).slice(0, -6), 0xff, 0xda, 0x00, 0x02, ...image, 0xff, 0xd9 ])
+  assert.ok(gpsFromJpeg(view(original)))
+
+  const copy = jpegWithoutGps(original)
+  assert.equal(gpsFromJpeg(view(copy)), null)
+  const text = String.fromCharCode(...copy)
+  assert.ok(!text.includes("GPSLatitude"), "XMP gardé")
+  assert.ok(text.includes("JFIF"))
+  assert.deepEqual([ ...copy.slice(-9) ], [ 0xff, 0xda, 0x00, 0x02, ...image, 0xff, 0xd9 ])
+  assert.equal(copy.length, original.length - xmp.length)
+  // L'orientation (IFD0) est au même endroit, inchangée : 6.
+  const exifAt = 2 + jfif.length
+  assert.deepEqual([ ...copy.slice(exifAt, exifAt + 40) ], [ ...original.slice(exifAt, exifAt + 40) ])
+  assert.ok(gpsFromJpeg(view(original)), "original modifié")
+})
+
+test("copie sans position : sans GPS, inchangée ; illisible, null", () => {
+  const plain = jpeg(jfif, exif({ orientation: 3 }))
+  assert.deepEqual([ ...jpegWithoutGps(plain) ], [ ...plain ])
+  assert.equal(jpegWithoutGps(new Uint8Array(ascii("pas un jpeg"))), null)
+  assert.equal(jpegWithoutGps(new Uint8Array([ 0xff, 0xd8, 0xff, 0xe1, 0xff, 0xff ])), null)
+  assert.equal(jpegWithoutGps(new Uint8Array([ 0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0 ])), null, "sans image")
+})
+
+test("withoutGps sur un vrai fichier : même nom, JPEG, plus de position ; PNG : null", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const bytes = await readFile(new URL("../fixtures/files/gps.jpg", import.meta.url))
+  const copy = await withoutGps(new File([ bytes ], "tasse.jpg", { type: "image/jpeg" }))
+  assert.equal(copy.name, "tasse.jpg")
+  assert.equal(copy.type, "image/jpeg")
+  assert.equal(copy.size, bytes.length)
+  assert.equal(await readGpsPosition(copy), null)
+  const png = await readFile(new URL("../fixtures/files/cafe.png", import.meta.url))
+  assert.equal(await withoutGps(new File([ png ], "cafe.png", { type: "image/png" })), null)
+  assert.equal(await withoutGps({ size: 60 * 1024 * 1024 }), null)
 })

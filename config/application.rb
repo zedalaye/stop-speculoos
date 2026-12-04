@@ -20,6 +20,7 @@ require "rails/test_unit/railtie"
 Bundler.require(*Rails.groups)
 
 require_relative "../lib/middleware/client_address_check"
+require_relative "../lib/middleware/permissions_policy_header"
 
 module StopSpeculoos
   class Application < Rails::Application
@@ -45,6 +46,9 @@ module StopSpeculoos
     config.active_storage.draw_routes = false
 
     config.middleware.insert_after ActionDispatch::RemoteIp, ClientAddressCheck
+
+    # Position pour le site seul, ni caméra ni micro, sur toutes les réponses.
+    config.middleware.insert_before 0, PermissionsPolicyHeader
 
     # Action Cable n'est pas utilisé : pas de route non plus.
     config.action_cable.mount_path = nil

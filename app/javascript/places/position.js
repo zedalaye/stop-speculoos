@@ -56,11 +56,31 @@ export function validPosition(position) {
     latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180
 }
 
-// Ce qui part vers l'application : arrondi, en texte, précision en mètres entiers si connue.
-export function positionParams({ latitude, longitude, accuracy }) {
+// Au-delà, la précision n'a plus de sens (le serveur refuse dès 500 m) : bornée, elle reste un
+// nombre que le serveur lit, et la réponse dit « trop vague » plutôt que « invalide ».
+export const MAX_ACCURACY = 99999 // m
+
+// La seule position qui sort du navigateur, vers l'application comme vers Google : 4 décimales,
+// précision en mètres entiers, bornée, si elle est connue.
+export function roundedPosition({ latitude, longitude, accuracy }) {
+  const round = (value) => Number(value.toFixed(DECIMALS))
+  const position = { latitude: round(latitude), longitude: round(longitude) }
+  if (Number.isFinite(accuracy) && accuracy >= 0) position.accuracy = Math.min(Math.ceil(accuracy), MAX_ACCURACY)
+  return position
+}
+
+// Ce qui part vers l'application, en texte.
+export function positionParams(position) {
+  const { latitude, longitude, accuracy } = roundedPosition(position)
   const params = new URLSearchParams({ latitude: latitude.toFixed(DECIMALS), longitude: longitude.toFixed(DECIMALS) })
-  if (Number.isFinite(accuracy) && accuracy >= 0) params.set("accuracy", String(Math.ceil(accuracy)))
+  if (accuracy !== undefined) params.set("accuracy", String(accuracy))
   return params
+}
+
+// Même endroit, même réponse : la clé d'une position arrondie.
+export function positionKey(position) {
+  const { latitude, longitude } = roundedPosition(position)
+  return `${latitude},${longitude}`
 }
 
 // À vol d'oiseau, en mètres (haversine, comme Restaurant#distance_to).

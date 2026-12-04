@@ -55,13 +55,14 @@ class FormLogsTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     logs = capture_logs do
       get new_visit_path, params: { q: QUERY, page: "2" }
-      get restaurant_place_path, params: RESTAURANT.slice(:google_place_id, :latitude, :longitude)
+      post restaurant_place_path, params: RESTAURANT.slice(:google_place_id, :latitude, :longitude)
     end
     assert_filtered logs, %w[q google_place_id latitude longitude]
     assert_not_includes logs, QUERY
     RESTAURANT.slice(:google_place_id, :latitude, :longitude).each_value { |value| assert_not_includes logs, value }
     assert_includes logs, %("page" => "2")
     assert_match %r{Started GET "/visits/new\?q=\[FILTERED\]&page=2"}, logs
+    assert_includes logs, %(Started POST "/restaurants/place" for)
   end
 
   test "« Je suis au restaurant » : ni la position ni la précision, en POST, jamais dans l'adresse demandée" do

@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
-import { currentPosition, distanceInMeters, distanceText, positionParams } from "places/position"
-import { readGpsPosition } from "photos/exif"
+import { currentPosition, distanceInMeters, distanceText, positionKey, positionParams, roundedPosition } from "places/position"
+import { readGpsPosition, withoutGps } from "photos/exif"
 
 // Connects to data-controller="nearby"
 //
@@ -8,10 +8,11 @@ import { readGpsPosition } from "photos/exif"
 // photo, celle lue dans la photo choisie, sur l'appareil) part arrondie, en POST, vers
 // l'application, qui répond avec ses restaurants proches. Rien ne va chez Google avant un clic sur
 // « Chercher autour de moi chez Google », qui passe par le script de places-autocomplete (outlet :
-// le formulaire d'un restaurant nouveau). Sans JavaScript, rien de tout cela n'apparaît.
-// Listes écrites en texte seulement ; un lien n'est suivi que vers une adresse de l'app.
+// le formulaire d'un restaurant nouveau), une fois par position. Sans JavaScript, rien de tout
+// cela n'apparaît. Listes écrites en texte seulement ; un lien n'est suivi que vers une adresse
+// de l'app.
 export default class extends Controller {
-  static targets = ["panel", "locate", "photo", "photoInput", "status", "results", "google", "googleButton", "googleResults"]
+  static targets = ["panel", "locate", "photo", "photoInput", "status", "reload", "results", "google", "googleButton", "googleResults"]
   static outlets = ["places-autocomplete"]
   static values = { url: String, radius: Number, messages: Object }
 
@@ -36,8 +37,9 @@ export default class extends Controller {
     }
   }
 
-  // Le fichier n'est pas dans le formulaire (champ sans nom) : il n'est jamais envoyé. On le
-  // retire du champ dès la position lue.
+  // Le fichier n'est pas dans le formulaire (champ sans nom) : il n'est jamais envoyé pour la
+  // recherche. On le retire du champ dès la position lue ; il reste en mémoire, pour être repris
+  // sans sa position dans le champ photo de la visite si le restaurant est choisi sur cette page.
   async fromPhoto() {
     const input = this.photoInputTarget
     const file = input.files?.[0]
@@ -47,10 +49,13 @@ export default class extends Controller {
       const position = await readGpsPosition(file)
       input.value = ""
       if (position) {
+        this.photo = file
         await this.findInApp(position)
       } else {
         this.say(this.messagesValue.noPhotoPosition)
       }
+    } catch {
+      this.say(this.messagesValue.failed)
     } finally {
       this.stop(null)
     }
@@ -61,10 +66,13 @@ export default class extends Controller {
     // Occupé sans être désactivé : le bouton garde le focus.
     button?.setAttribute("aria-disabled", "true")
     this.position = null
+    this.photo = null
+    this.googleKey = null
     this.clear(this.resultsTarget)
     // Sans clé de Google, ses cibles n'existent pas (Stimulus lèverait une erreur).
     if (this.hasGoogleResultsTarget) this.clear(this.googleResultsTarget)
     if (this.hasGoogleTarget) this.googleTarget.hidden = true
+    if (this.hasReloadTarget) this.reloadTarget.hidden = true
     this.say(this.messagesValue[message])
   }
 
@@ -76,13 +84,18 @@ export default class extends Controller {
   async findInApp(position) {
     this.say(this.messagesValue.searching)
     const response = await this.post(positionParams(position))
-    if (response?.status === 422) return this.say(this.messagesValue.imprecise)
+    const answer = await this.json(response)
+
+    if (response?.status === 422 && answer?.error === "imprecise") return this.say(this.messagesValue.imprecise)
     if (response?.status === 429) return this.say(this.messagesValue.tooMany)
+    // Session finie (401, ou renvoi vers la connexion), jeton du formulaire périmé (422 sans code)
+    // ou refusé (403) : recharger la page, qui mène à la connexion si besoin puis revient ici.
+    if ([ 401, 403, 422 ].includes(response?.status) || (response?.ok && !answer)) return this.expired()
     if (!response?.ok) return this.say(this.messagesValue.failed)
 
-    const { restaurants } = await response.json()
-    const shown = (Array.isArray(restaurants) ? restaurants : []).filter((restaurant) => this.ownUrl(restaurant?.url))
-    this.position = position
+    const restaurants = Array.isArray(answer.restaurants) ? answer.restaurants : []
+    const shown = restaurants.filter((restaurant) => this.ownUrl(restaurant?.url))
+    this.position = roundedPosition(position)
     shown.forEach((restaurant) => this.resultsTarget.append(this.item(restaurant.name, restaurant.address, restaurant.distance,
       restaurant.pending ? this.messagesValue.pending : null, this.link(restaurant))))
     this.say(shown.length ? this.count(shown.length) : this.messagesValue.none)
@@ -102,18 +115,43 @@ export default class extends Controller {
     }
   }
 
+  // Le JSON de l'application, ou null (page de connexion après un renvoi, page d'erreur…).
+  async json(response) {
+    if (!response || response.redirected || !(response.headers?.get("Content-Type") ?? "").includes("application/json")) return null
+    try {
+      return await response.json()
+    } catch {
+      return null
+    }
+  }
+
+  expired() {
+    this.say(this.messagesValue.expired)
+    if (this.hasReloadTarget) this.reloadTarget.hidden = false
+  }
+
   // Seulement avec une clé de Google et le formulaire d'un restaurant nouveau sur la page.
   offerGoogle() {
     if (!this.hasGoogleTarget || !this.hasPlacesAutocompleteOutlet) return
     this.googleTarget.hidden = false
+    this.googleButtonTarget.disabled = false
   }
 
+  // Un seul appel à Google par position : au même endroit, la liste déjà là est redite.
   async searchGoogle() {
     if (this.busy || !this.position || !this.hasPlacesAutocompleteOutlet) return
+    const key = positionKey(this.position)
+    if (this.googleKey === key) return this.say(this.googleCount())
+
     this.busy = true
-    this.googleButtonTarget.setAttribute("aria-disabled", "true")
-    this.clear(this.googleResultsTarget)
+    const button = this.googleButtonTarget
+    const list = this.googleResultsTarget
+    // Désactivé pendant l'appel ; le focus passe sur la liste, que la réponse remplit.
+    list.focus()
+    button.disabled = true
+    this.clear(list)
     this.say(this.messagesValue.googleSearching)
+    let done = false
     try {
       const places = await this.placesAutocompleteOutlet.searchNearby(this.position, this.radiusValue)
       if (!places) return this.say(this.messagesValue.googleUnavailable)
@@ -121,25 +159,56 @@ export default class extends Controller {
       const here = this.position
       places.filter((place) => place?.location).forEach((place) => {
         const there = { latitude: place.location.lat(), longitude: place.location.lng() }
-        this.googleResultsTarget.append(this.item(place.displayName ?? "", place.formattedAddress ?? "",
+        list.append(this.item(place.displayName ?? "", place.formattedAddress ?? "",
           distanceText(distanceInMeters(here, there), this.messagesValue), null, this.choice(place)))
       })
-      this.say(this.googleResultsTarget.children.length ? this.count(this.googleResultsTarget.children.length) : this.messagesValue.googleNone)
+      this.googleKey = key
+      done = true
+      this.say(this.googleCount())
     } catch {
       this.say(this.messagesValue.googleUnavailable)
     } finally {
       this.busy = false
-      this.googleButtonTarget.removeAttribute("aria-disabled")
+      // Après une réponse, le bouton reste désactivé pour cette position ; après un échec, on peut réessayer.
+      button.disabled = done
+      if (!done) button.focus()
     }
   }
 
-  // Le lieu de Google rejoint le formulaire du restaurant nouveau, comme une suggestion choisie.
+  googleCount() {
+    const count = this.googleResultsTarget.children.length
+    return count ? this.count(count) : this.messagesValue.googleNone
+  }
+
+  // Le lieu de Google rejoint le formulaire du restaurant nouveau, comme une suggestion choisie ;
+  // la photo qui a donné la position, s'il y en a une, rejoint le champ photo, sans sa position.
   async choose(place) {
     const form = this.placesAutocompleteOutlet
     const section = form.element.closest("section")
     if (section) section.hidden = false
     await form.choosePlace(place)
+    if (this.photo) await this.adoptPhoto(form.element)
     if (form.hasNameTarget) form.nameTarget.focus()
+  }
+
+  // Dans le champ « galerie » de la visite, s'il est vide : le contrôleur des photos la réduit
+  // ensuite comme les autres. Sans DataTransfer, ou si la copie échoue, la personne la choisit.
+  async adoptPhoto(form) {
+    const input = form.querySelector("input[type=file][multiple]")
+    if (!input || input.files?.length || typeof DataTransfer === "undefined") return
+
+    const copy = await withoutGps(this.photo)
+    if (!copy) return
+    try {
+      const transfer = new DataTransfer()
+      transfer.items.add(copy)
+      input.files = transfer.files
+      // Comme un choix fait à la main (photo-input écoute « input », événement par défaut de Stimulus).
+      for (const type of [ "input", "change" ]) input.dispatchEvent(new Event(type, { bubbles: true }))
+      this.photo = null
+    } catch {
+      // ancien navigateur : rien de repris
+    }
   }
 
   item(name, address, distance, status, action) {

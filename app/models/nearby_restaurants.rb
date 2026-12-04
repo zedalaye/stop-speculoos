@@ -51,17 +51,30 @@ class NearbyRestaurants
     lat_margin = RADIUS / METERS_PER_DEGREE * 1.01
     cos = Math.cos(latitude * Math::PI / 180).clamp(0.01, 1)
     lng_margin = [ lat_margin / cos, 180 ].min
-    squared = [ "power(latitude - ?, 2) + power((longitude - ?) * ?, 2)", latitude, longitude, cos ]
 
     found = Restaurant.choosable_by(user)
       .where(latitude: (latitude - lat_margin)..(latitude + lat_margin), longitude: (longitude - lng_margin)..(longitude + lng_margin))
-      .where("power(latitude - ?, 2) + power((longitude - ?) * ?, 2) <= ?", latitude, longitude, cos, (RADIUS / METERS_PER_DEGREE)**2)
-      .order(Arel.sql(Restaurant.sanitize_sql_array(squared)), :id)
+      .where(squared_distance(cos).lteq(bind("radius", (RADIUS / METERS_PER_DEGREE)**2)))
+      .order(squared_distance(cos).asc, :id)
       .limit(LIMIT)
 
     here = Restaurant.new(latitude:, longitude:)
     found.map { |restaurant| Found.new(restaurant, restaurant.distance_to(here)) }
       .select { |result| result.distance <= RADIUS }
+  end
+
+  # (latitude - lat)² + ((longitude - lng) × cos)², en degrés de latitude au carré. La position
+  # n'entre dans la requête que par des paramètres liés, jamais dans le texte SQL.
+  def squared_distance(cos)
+    table = Restaurant.arel_table
+    square = ->(node) { Arel::Nodes::NamedFunction.new("power", [ Arel::Nodes::Grouping.new(node), Arel::Nodes.build_quoted(2) ]) }
+    north = Arel::Nodes::Subtraction.new(table[:latitude], bind("latitude", latitude))
+    east = Arel::Nodes::Multiplication.new(Arel::Nodes::Grouping.new(Arel::Nodes::Subtraction.new(table[:longitude], bind("longitude", longitude))), bind("cos", cos))
+    Arel::Nodes::Grouping.new(Arel::Nodes::Addition.new(square.(north), square.(east)))
+  end
+
+  def bind(name, value)
+    Arel::Nodes::BindParam.new(ActiveRecord::Relation::QueryAttribute.new(name, value, ActiveRecord::Type::Float.new))
   end
 
   # Arrondie aux 10 mètres : la position n'est pas plus précise. 0 : moins de 10 m.

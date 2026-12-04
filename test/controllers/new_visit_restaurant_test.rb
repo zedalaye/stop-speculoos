@@ -309,8 +309,9 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
   # Restaurant d'un lieu de Google, pour le formulaire
 
   test "lieu de Google déjà dans l'app : seulement ceux que le compte peut choisir, sinon 404" do
-    get restaurant_place_path(google_place_id: PLACE_ID)
-    assert_redirected_to sign_in_path
+    post restaurant_place_path, params: { google_place_id: PLACE_ID }
+    assert_response :unauthorized
+    assert_empty response.body
 
     known = restaurants(:petit_cafe)
     known.update!(google_place_id: PLACE_ID)
@@ -318,40 +319,43 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
     pending.update!(google_place_id: "ChIJ_en_attente")
 
     sign_in_as users(:bob)
-    get restaurant_place_path(google_place_id: PLACE_ID, latitude: "45.7672", longitude: "4.8345")
+    post restaurant_place_path, params: { google_place_id: PLACE_ID, latitude: "45.7672", longitude: "4.8345" }
     assert_response :success
     assert_equal({ "name" => "Le Petit Café", "address" => known.address, "url" => new_restaurant_visit_path(known) }, response.parsed_body)
+    # Jamais dans une adresse : plus de GET (l'adresse est celle d'une fiche, introuvable).
+    get "/restaurants/place", params: { google_place_id: PLACE_ID, latitude: "45.7672", longitude: "4.8345" }
+    assert_response :not_found
 
     [ "ChIJ_en_attente", "", "inconnu" ].each do |id|
-      get restaurant_place_path(google_place_id: id, latitude: "43.604", longitude: "1.444")
+      post restaurant_place_path, params: { google_place_id: id, latitude: "43.604", longitude: "1.444" }
       assert_response :not_found, id
     end
-    get restaurant_place_path
+    post restaurant_place_path
     assert_response :not_found
-    get restaurant_place_path(google_place_id: { a: 1 })
+    post restaurant_place_path, params: { google_place_id: { a: 1 } }
     assert_response :not_found
     # Ailleurs, ou sans position : 404.
     [ { latitude: "45.769", longitude: "4.834" }, { latitude: "48.8", longitude: "2.3" }, {}, { latitude: "45.767" },
       { latitude: "abc", longitude: "4.834" }, { latitude: [ "45.767" ], longitude: "4.834" } ].each do |position|
-      get restaurant_place_path(google_place_id: PLACE_ID, **position)
+      post restaurant_place_path, params: { google_place_id: PLACE_ID, **position }
       assert_response :not_found, position.inspect
     end
     delete sign_out_path
 
     sign_in_as @alice
-    get restaurant_place_path(google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444")
+    post restaurant_place_path, params: { google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444" }
     assert_response :success
     pending.reject!
-    get restaurant_place_path(google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444")
+    post restaurant_place_path, params: { google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444" }
     assert_response :not_found
   end
 
   test "lieu de Google : 60 demandes par 10 minutes et par compte" do
     with_rate_limit_store(step: 6) do
       sign_in_as @alice
-      10.times { get restaurant_place_path(google_place_id: PLACE_ID) }
+      10.times { post restaurant_place_path, params: { google_place_id: PLACE_ID } }
       assert_response :not_found
-      get restaurant_place_path(google_place_id: PLACE_ID)
+      post restaurant_place_path, params: { google_place_id: PLACE_ID }
       assert_response :too_many_requests
     end
   end

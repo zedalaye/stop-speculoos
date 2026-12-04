@@ -451,7 +451,7 @@ fr:
       locate: "Je suis au restaurant"
       photo: "Retrouver le restaurant avec la position d'une photo"
       help: "Ton navigateur te demande ta position. Elle sert sur le moment à trouver les restaurants de l'app à moins de %{radius} m, et n'est jamais gardée."
-      photo_help: "La position est lue dans la photo, sur ton appareil : la photo n'est pas envoyée. Tu l'ajouteras ensuite à ta visite."
+      photo_help: "La position est lue dans la photo, sur ton appareil, et la photo n'est pas envoyée pour la recherche. Si tu choisis un restaurant trouvé par Google, elle est reprise dans ta visite, sans sa position ; sinon, ajoute-la dans le formulaire de la visite."
       results: "Restaurants de l'app autour de toi"
       found:
         one: "Un restaurant tout près. C'est le bon\u00a0?"
@@ -462,6 +462,7 @@ fr:
       google: "Chercher autour de moi chez Google"
       google_notice: "En cliquant, ton navigateur envoie ta position à Google."
       google_results: "Restaurants trouvés par Google"
+      reload: "Recharger la page"
       messages:
         locating: "On cherche où tu es…"
         reading: "On lit la position de la photo…"
@@ -473,6 +474,7 @@ fr:
         imprecise: "Ta position est trop vague (à plus de %{accuracy} m près). Cherche le restaurant par son nom."
         too_many: "Tu as lancé trop de recherches en peu de temps. Réessaie dans quelques minutes."
         failed: "La recherche n'a pas marché. Réessaie, ou cherche le restaurant par son nom."
+        expired: "Ta session a expiré ou la page est trop ancienne. Recharge la page pour réessayer."
         none: "Aucun restaurant de l'app à moins de %{radius} m."
         no_photo_position: "Cette photo n'a pas de position : ton appareil ne l'a pas notée, ou l'a retirée en la partageant. Cherche le restaurant par son nom."
         pending: "En attente de modération"

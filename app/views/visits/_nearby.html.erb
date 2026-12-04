@@ -15,6 +15,8 @@
   <p id="nearby-help" class="text-sm"><%= t("visits.nearby.help", radius: NearbyRestaurants::RADIUS) %></p>
   <p id="nearby-photo-help" class="text-sm"><%= t("visits.nearby.photo_help") %></p>
   <p data-nearby-target="status" role="status" class="text-sm font-bold"></p>
+  <%# Session finie ou page trop ancienne : recharger mène à la connexion si besoin, puis revient ici. %>
+  <p data-nearby-target="reload" hidden><%= link_to t("visits.nearby.reload"), new_visit_path, class: "btn btn-plain", data: { turbo: false } %></p>
   <ul data-nearby-target="results" class="space-y-3" aria-label="<%= t("visits.nearby.results") %>"></ul>
 
   <% if google_places_key %>
@@ -23,7 +25,7 @@
       <button type="button" class="btn btn-plain" aria-describedby="nearby-google-notice"
         data-nearby-target="googleButton" data-action="nearby#searchGoogle"><%= t("visits.nearby.google") %></button>
       <p id="nearby-google-notice" class="text-sm"><%= t("visits.nearby.google_notice") %></p>
-      <ul data-nearby-target="googleResults" class="space-y-3" aria-label="<%= t("visits.nearby.google_results") %>"></ul>
+      <ul data-nearby-target="googleResults" class="space-y-3" tabindex="-1" aria-label="<%= t("visits.nearby.google_results") %>"></ul>
     </div>
   <% end %>
 </div>
