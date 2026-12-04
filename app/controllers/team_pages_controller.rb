@@ -4,7 +4,8 @@
 # contrôlée par la route.
 class TeamPagesController < ApplicationController
   def show
-    @team = params[:team]
+    # Valeur de notre liste, jamais celle de l'adresse.
+    @team = Scoring::TEAMS.find { |team| team == params[:team] } || raise(ActionController::RoutingError, "Not Found")
     @match = Match.global
   end
 
