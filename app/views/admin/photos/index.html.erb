@@ -12,7 +12,7 @@
           <h2 class="text-lg font-semibold text-gray-900"><%= link_to visit.restaurant.name, visit, class: "hover:text-indigo-600" %></h2>
           <%= status_badge(visit) %>
         </div>
-        <p class="text-sm text-gray-500"><%= t("visits.by_on", username: visit.user.username, date: l(visit.created_at.to_date, format: :visit)) %></p>
+        <p class="text-sm text-gray-500"><%= t("visits.by_on", username: visit_author(visit), date: l(visit.created_at.to_date, format: :visit)) %></p>
         <%= link_to visit_photo_thumb(photo, 1), visit_photo_path(visit, photo, :medium), data: { turbo: false } %>
         <p class="text-sm text-gray-500">
           <%= t("admin.photos.reported_by", username: report.user&.username || t("admin.photos.anonymous"), date: l(report.created_at.to_date, format: :visit)) %>

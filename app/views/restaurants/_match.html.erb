@@ -1,6 +1,0 @@
-<%# locals: (match:) %>
-<%# Résumé du match dans la liste : l'avantage seul. Les notes sont sur la fiche (_match_board). %>
-<div class="match mt-auto">
-  <% state = match_state(match) %>
-  <p class="adv adv-<%= state %> text-base"><%= render "shared/icon", name: state %><span><%= match_label(match) %></span></p>
-</div>

@@ -3,7 +3,6 @@
 <% content_for :description, t("team_pages.description.#{@team}", team: name, app: t("app.name")) %>
 <% content_for :share_image, @team %>
 <% content_for :theme, "kermesse" %>
-<% score = @match.score(@team) %>
 <div class="max-w-2xl mx-auto space-y-6">
   <article id="team-page" class="box team-page-<%= @team %> space-y-5 text-center">
     <svg class="mx-auto h-auto w-40 max-w-full rounded-full border-[3px] border-ink bg-white p-2" viewBox="<%= @team == "stop" ? "-4 -2 116 140" : "-13 -2 116 140" %>" aria-hidden="true" focusable="false"><%= render "shared/mascot", team: @team %></svg>
@@ -14,15 +13,11 @@
       <p id="team-pitch" class="text-lg text-balance"><%= t("teams.pitches.#{@team}") %></p>
     </div>
 
-    <%# Seule la note de l'équipe, avec son seuil de personnes : jamais de pseudo. %>
+    <%# Seuls les points de l'équipe : jamais de pseudo. %>
     <section id="team-score" class="team-panel team-<%= @team %> mx-auto max-w-sm" aria-labelledby="team-score-title">
       <h2 id="team-score-title" class="flex items-center justify-center gap-1.5 font-extrabold"><%= render "shared/icon", name: @team %><%= t("team_pages.score") %></h2>
-      <% if score %>
-        <p class="title text-4xl tabular-nums"><span class="score-value"><%= match_score_value(score) %></span><span class="text-lg">/10</span></p>
-        <p class="review-count font-bold tabular-nums"><%= t("grand_match.reviews", count: @match.count(@team)) %></p>
-      <% else %>
-        <p class="score-missing mt-1 font-bold"><%= t("grand_match.waiting", count: @match.missing(@team)) %></p>
-      <% end %>
+      <p class="title text-4xl tabular-nums"><span class="score-value"><%= points_value(@board.total(@team)) %></span> <span class="text-lg"><%= t("grand_match.points", count: @board.total(@team)) %></span></p>
+      <p class="recent-points font-bold tabular-nums"><%= t("grand_match.recent", points: points_value(@board.recent(@team)), count: Scoreboard::TREND_PERIOD.in_days.to_i) %></p>
     </section>
 
     <div id="team-join" class="space-y-2">

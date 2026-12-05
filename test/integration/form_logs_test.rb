@@ -10,7 +10,7 @@ class FormLogsTest < ActionDispatch::IntegrationTest
   RESTAURANT = { name: "Chez Quetzalcoatl", address: "42 impasse du Zeppelin, 44000 Nantes, France", latitude: "47.123456", longitude: "-1.654321",
                  google_place_id: "ChIJPlaceReconnaissable" }.freeze
   QUERY = "Quetzalville".freeze
-  ANSWERS = { accompaniment: "other", accompaniment_rating: "3", enthusiasm: "2", atmosphere: "1", welcome: "3", attentiveness: "2", ending: "1" }.freeze
+  ANSWERS = { accompaniment: "other", enthusiasm: "2", atmosphere: "1", welcome: "0", attentiveness: "2", ending: "1" }.freeze
 
   test "inscription : ni l'adresse ni la case de l'âge" do
     logs = capture_logs do

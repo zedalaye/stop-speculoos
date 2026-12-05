@@ -8,7 +8,7 @@ class AccountDeletionTest < ActiveSupport::TestCase
     alice = users(:alice)
     validated = visits(:petit_cafe_alice)
     pending = Visit.create!(user: alice, restaurant: restaurants(:nouveau), **rated)
-    rejected = Visit.create!(user: alice, restaurant: restaurants(:nouveau), rejected_at: Time.current, **rated)
+    rejected = Visit.create!(user: alice, restaurant: restaurants(:nouveau), rejected_at: Time.current, created_at: 1.day.ago, **rated)
     blobs = [ validated, pending, rejected ].map { |visit| add_photo_record(visit).blob_id }
     PhotoReport.report(validated.reload.ordered_photos.first, users(:bob))
     Reaction.set(validated, users(:diane), "👍")
@@ -53,20 +53,14 @@ class AccountDeletionTest < ActiveSupport::TestCase
     ModerationAction.all.each { |action| assert_no_match(/alice|example\.com/, action.attributes.to_s) }
   end
 
-  test "les notes du restaurant et le grand match se recalculent" do
-    stops = Array.new(2) { |n| member("stop", "stop#{n}") } << users(:alice)
-    loves = Array.new(3) { |n| member("love", "love#{n}") }
-    (stops + loves).each { |user| counted_visit(user, restaurants(:nouveau)) }
-    match = -> { Match.for([ restaurants(:nouveau) ])[restaurants(:nouveau).id] }
-    assert_equal "stop", match.call.advantage
-    assert_equal 3, Match.global.count("stop")
+  test "les points du grand match se recalculent : ses visites et sa bienvenue partent" do
+    stop = member("stop", "stop0")
+    [ stop, users(:alice) ].each { |user| counted_visit(user, restaurants(:nouveau), accompaniment: "other", enthusiasm: nil, welcome: nil, ending: nil) }
+    counted_visit(member("love", "love0"), restaurants(:nouveau), accompaniment: "speculoos")
+    assert_equal [ 2 * (7 + 10), 5 + 1 + 10 ], [ Scoreboard.global.total("stop"), Scoreboard.global.total("love") ]
 
     users(:alice).delete_account!
-    [ match.call, Match.global ].each do |after|
-      assert_equal [ 2, 3 ], [ after.count("stop"), after.count("love") ]
-      assert_nil after.score("stop")
-      assert_nil after.advantage
-    end
+    assert_equal [ 7 + 10, 16 ], [ Scoreboard.global.total("stop"), Scoreboard.global.total("love") ]
   end
 
   test "ses visites ne se remplacent pas entre elles en partant, une seule visite supprimée si" do

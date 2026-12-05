@@ -3,5 +3,21 @@
 <div class="box max-w-2xl mx-auto">
   <h1 class="title text-3xl mb-2"><%= t("visits.add_visit") %></h1>
   <p class="mb-6 font-bold break-words"><%= @restaurant.name %></p>
+
+  <% if @visit.guest? %>
+    <%# Sans compte : ce que la visite rapporte, et ce qu'un compte rapporterait. %>
+    <div id="guest-intro" class="mb-6 rounded-xl border-2 border-ink bg-candy-soft p-3 space-y-2">
+      <p class="font-extrabold"><%= t("visits.guest.intro", count: Scoring::POINTS[:guest_visit]) %></p>
+      <p><%= t("visits.guest.account_pitch", max: Scoring.max_visit_points, welcome: Scoring::POINTS[:welcome]) %>
+        <%= link_to t("auth.sign_up"), sign_up_path, class: "link" %> · <%= link_to t("auth.sign_in"), sign_in_path, class: "link" %></p>
+    </div>
+  <% elsif (today = current_user.visits.find_by(restaurant: @restaurant, visited_on: Visit.today)) %>
+    <%# Une seule visite par jour et par restaurant : on le dit avant la saisie. %>
+    <div id="visited-today" class="mb-6 rounded-xl border-2 border-ink bg-sun p-3 space-y-2">
+      <p class="font-extrabold"><%= t("visits.already_today") %></p>
+      <p><%= link_to t("visits.edit_today"), edit_visit_path(today), class: "link" %></p>
+    </div>
+  <% end %>
+
   <%= render "form", visit: @visit, url: restaurant_visits_path(@restaurant), cancel_path: restaurant_path(@restaurant) %>
 </div>

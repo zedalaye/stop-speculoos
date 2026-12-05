@@ -1,0 +1,12 @@
+<%# locals: (board:) %>
+<%# Ce que la personne a rapporté à son équipe (ou à chacune, si elle en a changé), recalculé
+    depuis ses visites acceptées, bienvenue comprise. %>
+<section id="points" class="box space-y-4">
+  <h2 class="title text-2xl"><%= t("accounts.points.title") %></h2>
+  <% if board.started? %>
+    <%= render "restaurants/team_scores", board: board, id: "my-points", teams: board.teams %>
+  <% else %>
+    <p id="no-points"><%= t("accounts.points.none", welcome: Scoring::POINTS[:welcome]) %></p>
+  <% end %>
+  <p class="text-sm"><%= t("accounts.points.help") %> <%= link_to t("grand_match.points_link"), rules_path(anchor: "points"), class: "link" %></p>
+</section>

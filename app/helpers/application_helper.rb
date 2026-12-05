@@ -7,13 +7,9 @@ module ApplicationHelper
   end
 
   # « Ajouter une visite » : le formulaire, qui commence par chercher le restaurant ; sans
-  # compte, l'inscription. Le formulaire se charge sans Turbo (voir GooglePlaces).
+  # compte aussi (visite sans compte). Le formulaire se charge sans Turbo (voir GooglePlaces).
   def add_visit_link(**options)
-    if user_signed_in?
-      link_to t("visits.add_visit"), new_visit_path, data: { turbo: false }, **options
-    else
-      link_to t("visits.add_visit"), sign_up_path, **options
-    end
+    link_to t("visits.add_visit"), new_visit_path, data: { turbo: false }, **options
   end
 
   # Pour les admins : ce qui attend une décision.

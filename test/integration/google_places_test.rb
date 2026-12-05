@@ -10,14 +10,13 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
 
   test "jamais sur les pages publiques ni celles des comptes" do
     with_env("GOOGLE_MAPS_API_KEY" => KEY) do
+      # Sans compte, la page d'une nouvelle visite ne cherche que dans l'app.
       [ root_path, restaurants_path, restaurant_path(restaurants(:petit_cafe)), rules_path, sign_in_path, sign_up_path, activate_path,
-        new_password_path, new_password_reset_path ].each { |path| assert_without_google(path) }
+        new_password_path, new_password_reset_path, new_visit_path, new_visit_path(q: "cafe"), new_restaurant_visit_path(restaurants(:petit_cafe)) ].each { |path| assert_without_google(path) }
 
-      [ new_visit_path, "/restaurants/new" ].each do |path|
-        get path
-        assert_response :redirect
-        assert_no_google
-      end
+      get "/restaurants/new"
+      assert_response :redirect
+      assert_no_google
     end
   end
 

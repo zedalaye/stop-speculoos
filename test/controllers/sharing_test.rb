@@ -23,10 +23,6 @@ class SharingTest < ActionDispatch::IntegrationTest
     ENV["APP_HOST"] = previous
   end
 
-  def three_people(team, place: restaurants(:nouveau))
-    3.times { |n| counted_visit(member(team, "#{team}#{n}"), place, accompaniment: "speculoos", enthusiasm: 3, welcome: 3, ending: 3) }
-  end
-
   # --- aperçus ---
 
   test "balises Open Graph et Twitter de chaque page, en français" do
@@ -109,22 +105,18 @@ class SharingTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "la note de l'équipe n'apparaît qu'avec 3 personnes, sans pseudo" do
+  test "les points de l'équipe au grand match, sans pseudo" do
     get "/equipes/love"
-    assert_select "#team-score .score-missing", "Encore 3 personnes"
-    assert_select "#team-score .score-value", 0
+    assert_select "#team-score .score-value", "0"
+    assert_select "#team-score", text: /0\s+point/
 
-    2.times { |n| counted_visit(member("love", "pseudoamoi#{n}"), restaurants(:nouveau), accompaniment: "speculoos", enthusiasm: 3, welcome: 3, ending: 3) }
+    2.times { |n| counted_visit(member("love", "pseudoamoi#{n}"), restaurants(:nouveau), accompaniment: "speculoos", enthusiasm: 2, welcome: 2, ending: 2) }
     get "/equipes/love"
-    assert_select "#team-score .score-missing", "Encore 1 personne"
-
-    three_people("love", place: restaurants(:bistrot))
-    get "/equipes/love"
-    assert_select "#team-score .score-value", "10,0"
-    assert_select "#team-score .review-count", "5 avis"
-    assert_no_match(/pseudoamoi|love0|love1|alice|bob/i, response.body.sub(/<nav.*?<\/nav>/m, ""))
+    assert_select "#team-score .score-value", "32" # 2 × (5 + 1 + 10)
+    assert_select "#team-score .recent-points", "32 ces 7 derniers jours"
+    assert_no_match(/pseudoamoi|alice|bob/i, response.body.sub(/<nav.*?<\/nav>/m, ""))
     get "/equipes/stop"
-    assert_select "#team-score .score-missing", "Encore 3 personnes"
+    assert_select "#team-score .score-value", "0"
   end
 
   test "connecté, la page mène à Mon compte au lieu de l'inscription" do

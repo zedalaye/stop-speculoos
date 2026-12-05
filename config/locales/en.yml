@@ -24,43 +24,60 @@ en:
     # Page description (search engines and sharing): the presentation, shortened.
     description: "Some love their speculoos with their coffee, others dream of something else. Pick your team."
 
-  # Rules. No figures here: weights, scale, thresholds and delay are read from the code
-  # (Scoring, User), and a test checks it.
+  # Rules. No figures here: points, bonuses, limits and delay are read from the code
+  # (Scoring, GuestLimits, User), and a test checks it.
   rules:
     title: "The match rules"
-    description: "How the match between %{stop} and %{love} is played: visits, scores, points and the grand match."
+    description: "How the match between %{stop} and %{love} is played: visits, points, bonuses and the big match."
     match:
       title: "The match"
       text: "Some love their speculoos with their coffee, others dream of something else. %{stop} wants to be surprised. %{love} wants its biscuit. Both are right, and neither one wins against a restaurant."
+      points: "We don't judge restaurants here: we count cups. Every approved visit earns points for the team of the person who made it."
     play:
       title: "How to play"
       team:
         one: "Choose your team. You can change it once a day."
         other: "Choose your team. You can change it once every %{count} days."
       restaurant: "Add your visit and look for the restaurant in the app, by name or with “I'm at the restaurant”: your location is used on the spot and never kept. If it isn't there, “Search for an address” or “Search around me on Google” finds it with Google, contacted only after that click."
-      photo: "After the meal, take a photo of your cup and what comes with it. No photo, no score."
-      answers: "Answer the questions."
-      moderation: "The moderation team approves your visit. It then joins the gallery on the home page, with your photo, the restaurant and your team, without your username."
+      photo: "After the meal, take a photo of your cup and what comes with it. No photo, no points."
+      answers: "Say what came with your drink. If you like, give your opinion on the restaurant too."
+      moderation: "The moderation team approves your visit. It then earns its points and joins the gallery on the home page, with your photo, the restaurant and your team, without your username."
     points:
       title: "The points"
-      scale: "Each visit gets a score out of %{scale}, according to your team."
-      weights: "What comes with your drink counts for %{biscuit}%, the care for %{care}%."
-      caption: "Points for what comes with your drink, out of %{scale}"
+      intro: "An approved visit first earns its visit points, then the biscuit points, depending on your team."
+      caption: "Points for a visit, by what came with your drink"
       served: "With your drink"
-      other: "Something else, according to \"%{question}\""
+      penalty: "Yes, for %{team}, %{served} counts %{points}: that's on purpose. The challenge is harder (speculoos is everywhere), so the rest of the scale leans a little that way."
+    bonus:
+      title: "Bonuses"
+      answers: "+%{points} if you answer at least %{count} of the %{total} “Your opinion on the restaurant” questions, not counting “%{no_opinion}”."
+      comment: "+%{points} for a written review of at least %{count} characters, checked with your visit."
+      welcome: "+%{points} welcome points for your team, on your first approved visit (not when you sign up)."
+      max: "A visit can earn up to %{count} points, plus %{welcome} welcome points the first time."
+    counting:
+      title: "What counts"
+      accepted: "A visit counts once the moderation team approves it."
+      one_a_day: "Only one visit a day in the same restaurant: to change it, edit today's visit."
+      removed: "Rejected, deleted, or with its photo removed after a report: the visit no longer earns anything, and the welcome points go with it if it was your only visit."
+      total: "A team's total is recalculated from every approved visit. It can drop below zero!"
+      team_change: "Changing teams doesn't move points: each visit keeps the team you had."
+    guest:
+      title: "Without an account"
+      text:
+        one: "No account? Add your visit anyway: choose your team, take a photo of your cup and send it. Once the photo is approved, it earns %{count} point for the chosen team, with no biscuit, bonus or welcome points."
+        other: "No account? Add your visit anyway: choose your team, take a photo of your cup and send it. Once the photo is approved, it earns %{count} points for the chosen team, with no biscuit, bonus or welcome points."
+      rights: "You give your photo and your review to “%{app}”: without an account, you won't be able to edit or delete them. A photo showing a person is rejected."
+      limits:
+        one: "From the same connection: at most %{count} visit without an account per hour, and one per restaurant per day. Your review without an account doesn't count in the restaurant's average opinion."
+        other: "From the same connection: at most %{count} visits without an account per hour, and one per restaurant per day. Your review without an account doesn't count in the restaurant's average opinion."
     care:
-      title: "The care"
-      questions: "The %{count} questions, rated from \"%{first}\" to \"%{last}\":"
-      minimum: "\"%{dont_know}\" does not count. At least %{count} answers are needed."
+      title: "Your opinion on the restaurant"
+      answer: "“%{answer}”"
+      questions: "The %{count} questions are optional. You answer compared with what you expected: %{answers}, or “%{no_opinion}”, chosen by default."
+      sheet: "They don't change the match, except for the bonus: they help other visitors. The restaurant page shows the latest biscuit seen and the average opinion, with your latest visit only."
     example:
       title: "An example"
-      text: "A speculoos and perfect service: %{love_score} for %{love}, %{stop_score} for %{stop}."
-    advantage:
-      title: "Who has the advantage"
-      scores: "Each team has its own score, the average of its reviews."
-      thresholds: "It takes reviews from %{count} people per team. A gap under %{gap} is a draw."
-      latest: "In a restaurant, only your latest visit counts. An older visit that was replaced no longer counts."
-      global: "The big match averages every review that counts, across all restaurants. There too, it takes %{count} different people per team."
+      text: "%{stop}: %{stop_served}, the questions and a written review, %{stop_points} points. %{love}: a speculoos, nothing else, %{love_points} points. And if it's your first approved visit, %{welcome} more!"
     promise:
       title: "Our promise"
       text: "We put the spotlight on what is done well. We take no star away from anyone, we don't score without a photo and we don't target anyone."
@@ -134,6 +151,11 @@ en:
             why: "the match"
             basis: "the service you ask for"
             duration: "until you delete them"
+          guest_visits:
+            what: "Visits without an account: chosen team, answers, written review, photo"
+            why: "the match"
+            basis: "the service you ask for"
+            duration: "kept: you give them to us, with no account or link to delete them"
           reactions:
             what: "Reactions"
             why: "the match"
@@ -160,7 +182,7 @@ en:
             basis: "legitimate interest"
             duration: "%{duration} at most"
           rate_limits:
-            what: "IP address, fingerprint of the email entered, account number (attempt limits)"
+            what: "IP address, fingerprint of the email entered, account number (attempt limits); for visits without an account, only a fingerprint of the IP address, made with a secret key"
             why: "preventing abuse"
             basis: "legitimate interest"
             duration: "about %{duration}, sometimes a little longer"
@@ -174,7 +196,7 @@ en:
             why: "security, disputes"
             basis: "legitimate interest"
             duration: "%{duration}; kept with the number of the admin or of the account concerned, without a name, even after the account is deleted"
-      required: "Required for an account: email, username, password, team. For a visit: a photo and your answers. Your username, your team, your approved visits and their photos are public: photos also appear in the gallery on the home page, without your username. Location data is removed from photos."
+      required: "Required for an account: email, username, password, team. For a visit: a photo and what came with your drink; without an account, the team of the visit and the ticked box, nothing else. Your username, your team, your approved visits and their photos are public: photos also appear in the gallery on the home page, without your username. Location data is removed from photos."
       position: "Your location (“I'm at the restaurant”, or that of a photo you choose, read on your device) is used on the spot to find nearby restaurants: rounded, it is never kept or written to the logs. Google only receives it after you click “Search around me on Google”."
       share: "The share buttons are plain links: nothing is loaded from Facebook, X, WhatsApp, Bluesky or LinkedIn before you click, and our addresses carry no tracking. After your click, it is their service and their rules. “Copy the link” and your phone's share sheet stay on your device."
       recipients:
@@ -211,11 +233,13 @@ en:
       title: "Find a restaurant"
       query: "Name or town"
       query_help: "Several words? Each one must be in there. Accents and capital letters don't matter."
-      advantage: "Advantage"
-      all_advantages: "All"
-      advantages:
-        draw: "Draw"
-        none: "Not started"
+      biscuit: "Latest cup"
+      all_biscuits: "All"
+      biscuits:
+        speculoos: "With a speculoos"
+        other: "With something else"
+        nothing: "With nothing"
+        none: "No cup yet"
       clear: "Clear everything"
       none: "No restaurant matches. Try with fewer filters!"
       unusable: "Type at least two letters, or a number, to search."
@@ -230,7 +254,7 @@ en:
     empty:
       title: "No restaurant yet"
       message: "Add the first visit, with its restaurant!"
-    sign_in_to_add_visit: "Sign in to add a visit"
+    sign_in_to_add_visit: "Got an account? Sign in: your visit will earn more points."
     status:
       pending: "Pending moderation"
       approved: "Approved"
@@ -349,7 +373,7 @@ en:
     description:
       stop: "%{team}: surprise me! Anything but the same biscuit every time. Join the team on %{app}"
       love: "%{team}: hands off my speculoos! A coffee without speculoos just isn't the same. Join the team on %{app}"
-    score: "Grand match score"
+    score: "Big match points"
     join: "Join the team"
     join_note: "You sign up with your email. This team will be suggested, and you can pick the other one."
     yours: "You're on this team!"
@@ -359,6 +383,10 @@ en:
   # My account
   accounts:
     title: "My account"
+    points:
+      title: "My points"
+      none: "No points yet. Your first approved visit earns its points, plus %{welcome} welcome points for your team!"
+      help: "Points from your approved visits, welcome points included, for the team you had at each visit."
     current_password: "Current password"
     password:
       title: "Change your password"
@@ -389,34 +417,41 @@ en:
     presentation: "Some love their speculoos with their coffee, others dream of something else. Pick your team, rate how your restaurant meals end, and let's see who wins."
   grand_match:
     title: "The big match"
-    subtitle: "Speculoos or something else with your coffee? Every cup, every restaurant."
-    leading: "%{team} leads the big match!"
-    draw: "All square, still everything to play for!"
-    starting: "The big match is kicking off!"
-    reviews:
-      one: "1 review"
-      other: "%{count} reviews"
-    waiting:
-      one: "1 more person to go"
-      other: "%{count} more people to go"
-
-  # Match between the two teams in a restaurant
-  match:
-    title: "The match"
-    not_started: "The match hasn't started. Kick it off!"
-    starting: "The match is starting: %{missing} to go."
-    missing:
-      one: "1 more %{team} review"
-      other: "%{count} more %{team} reviews"
-    and: " and "
-    advantage: "Advantage %{team}"
-    draw: "Draw"
-    legend: "Both teams rate the same restaurant. The speculoos, or whatever replaces it, counts more than everything else."
+    subtitle: "Speculoos or something else with your coffee? Every approved cup earns points for its team."
+    leading:
+      one: "%{team} leads the big match by one point!"
+      other: "%{team} leads the big match by %{count} points!"
+    draw: "Dead even, still everything to play for!"
+    starting: "The big match is kicking off: the first approved cup opens the score!"
+    points:
+      one: "point"
+      other: "points"
+    recent:
+      one: "%{points} since yesterday"
+      other: "%{points} in the last %{count} days"
     points_link: "How are points counted?"
-    strong_points: "What wins hearts here"
-    waiting:
-      one: "1 more review to go"
-      other: "%{count} more reviews to go"
+
+  # Latest biscuit seen in a restaurant (list, map, page)
+  biscuits:
+    seen:
+      speculoos: "Latest cup: with a speculoos"
+      other: "Latest cup: with something else"
+      nothing: "Latest cup: with nothing"
+    none: "No cup here yet"
+
+  # Restaurant page: latest biscuit seen and visitors' opinion
+  restaurant_review:
+    title: "What people say"
+    seen_on: "Seen on %{date}"
+    visitors: "Visitors' opinion"
+    people:
+      one: "From 1 person, their latest visit"
+      other: "From %{count} people, the latest visit of each"
+    answers:
+      one: "1 answer"
+      other: "%{count} answers"
+    none: "No opinion yet. Add your visit and give yours!"
+    points_link: "How are points counted?"
 
   # Visits
   visits:
@@ -428,17 +463,30 @@ en:
       speculoos: "A speculoos"
       other: "Something else"
       nothing: "Nothing"
+    # No longer asked: admins still see the old answer.
     accompaniment_rating: "Was it good and made with care?"
     served:
       speculoos: "Served with a speculoos"
       other: "Served with something else"
       nothing: "Served with nothing"
+    # Compared with what the person expected (Scoring::ANSWERS).
     answers:
-      not_really: "Not really"
-      a_little: "A little"
-      a_lot: "A lot"
-      hugely: "Hugely"
-    dont_know: "I don't know"
+      worse: "Worse than I expected"
+      as_expected: "As I expected"
+      better: "Better than I expected"
+    no_opinion: "I'd rather not say"
+    # The old scale, for admins (visits from before December 5, 2026).
+    old_answers:
+      not_really: "Not really (old scale)"
+      a_little: "A little (old scale)"
+      a_lot: "A lot (old scale)"
+      hugely: "Hugely (old scale)"
+    review:
+      title: "Your opinion on the restaurant"
+      intro:
+        one: "Optional, to help other visitors. Answer at least %{min} questions: +%{count} point for your team."
+        other: "Optional, to help other visitors. Answer at least %{min} questions: +%{count} points for your team."
+      guest_intro: "Optional. Without an account, your opinion earns no points and doesn't count in the restaurant's average opinion."
     questions:
       enthusiasm:
         title: "Enthusiasm"
@@ -457,8 +505,15 @@ en:
         statement: "The hot drink is good and served with care."
     questions_notice: "Talk about the experience, without naming or targeting anyone on the team."
     author_with_team: "%{username} (team %{team})"
-    comment: "Comment"
+    guest_author: "someone without an account (team %{team})"
+    comment: "Your written review (optional)"
     comment_placeholder: "Describe what was served with your hot drink..."
+    comment_help:
+      one: "%{length} characters or more: +%{count} point for your team, once your visit is approved."
+      other: "%{length} characters or more: +%{count} points for your team, once your visit is approved."
+    comment_guest_help: "Checked with your visit, published without a username."
+    already_today: "You already added a visit here today. Only one counts per day and per restaurant: edit that one instead."
+    edit_today: "Edit today's visit"
     submit: "Save my visit"
     by_on: "By %{username} on %{date}"
     my_visits: "My visits"
@@ -523,7 +578,7 @@ en:
         google_none: "Google finds no restaurant close by. Search for it by name or address."
     updated_successfully: "Visit updated"
     deleted_successfully: "Visit deleted"
-    delete_confirm: "Are you sure? An older visit that was replaced no longer counts."
+    delete_confirm: "Are you sure? Its points will be taken away from your team."
     too_many: "You have added too many visits in a short time. Please try again later."
     too_many_changes: "You have changed your visits too often in a short time. Try again later."
     too_many_searches: "You have run too many searches in a short time. Try again in a few minutes."
@@ -531,12 +586,17 @@ en:
       alt: "Photo %{number} of the visit"
       add: "Photo of your hot drink (required)"
       advice: "Show the cup and what comes with it."
+      guest_advice: "Show the cup and what comes with it, with nobody in the photo."
       current: "Photos of this visit"
       remove: "Delete this photo"
-      help: "At most %{count} photos, JPEG, PNG or WebP, 15 MB each. Your browser shrinks photos before sending them. The location and other information stored in the files are not kept."
+      help:
+        one: "One photo, JPEG, PNG or WebP, 15 MB at most. Your browser shrinks it before sending it. The location and other information stored in the file are not kept."
+        other: "At most %{count} photos, JPEG, PNG or WebP, 15 MB each. Your browser shrinks photos before sending them. The location and other information stored in the files are not kept."
       choose_again: "If you had chosen photos, please choose them again."
       heic: "Photos in HEIC format are not accepted: on iPhone, choose \"Most Compatible\" in Settings › Camera › Formats, or convert them to JPEG."
-      too_many: "A visit has at most %{count} photos."
+      too_many:
+        one: "Only one photo for this visit."
+        other: "A visit has at most %{count} photos."
       too_large: "The photo \"%{name}\" is %{size} MB, and at most %{limit} MB is accepted. Choose a lighter one, or shrink it in your phone's Photos app (\"Medium\" size when sharing)."
       preparing: "Preparing photos…"
       camera: "Take a photo of my cup"
@@ -550,6 +610,34 @@ en:
       pending: "Pending moderation"
       approved: "Approved"
       rejected: "Rejected"
+    # Visit without an account
+    guest:
+      find:
+        one: "No account? You can still add your visit to a restaurant in the app: %{count} point for the team of your choice."
+        other: "No account? You can still add your visit to a restaurant in the app: %{count} points for the team of your choice."
+      new_restaurant: "Adding a restaurant takes an account."
+      intro:
+        one: "Visit without an account: once your photo is approved, %{count} point for the team of your choice."
+        other: "Visit without an account: once your photo is approved, %{count} points for the team of your choice."
+      account_pitch: "With an account, it would earn up to %{max} points, plus %{welcome} welcome points."
+      team: "For which team?"
+      team_help:
+        one: "For this visit only: %{count} point for it if your photo is approved."
+        other: "For this visit only: %{count} points for it if your photo is approved."
+      rights_waived: "I give this photo and my review to “%{app}”: I won't be able to edit or delete them."
+      no_person: "A photo of your cup, with nobody in it: otherwise it is rejected."
+      moderation_notice: "Your visit will be published without a username, once approved by the team."
+      already_today: "One visit without an account per restaurant per day from your connection: come back tomorrow, or sign up!"
+      too_many:
+        one: "At most one visit without an account per hour from your connection. Try again later, or sign up!"
+        other: "At most %{count} visits without an account per hour from your connection. Try again later, or sign up!"
+      thanks:
+        title: "Thanks for your cup!"
+        moderation:
+          one: "Your visit goes to moderation. Once your photo is approved, it earns %{count} point for your team."
+          other: "Your visit goes to moderation. Once your photo is approved, it earns %{count} points for your team."
+        sign_up: "Sign up: your next visit will earn up to %{max} points, plus %{welcome} welcome points."
+        back: "Back to %{name}"
 
   # Reactions to visits and restaurants
   reactions:
@@ -590,8 +678,14 @@ en:
         other: "Photo already used in %{count} other visits"
       team: "Team of the visit"
       no_team: "None (visit from before the teams)"
-      score: "Score of the visit"
-      no_score: "No score"
+      author: "Author"
+      guest: "Visit without an account"
+      guest_check: "Without an account: a photo of a cup, with no person visible. Nothing can be edited afterwards."
+      points: "Points if approved"
+      points_value:
+        one: "%{points} point (without welcome points)"
+        other: "%{points} points (without welcome points)"
+      no_points: "None (visit without a team)"
       changed: "This visit has changed since the page was displayed: review it again before deciding."
       approve:
         button: "Approve"
@@ -817,9 +911,19 @@ en:
         visit:
           attributes:
             base:
-              too_few_answers: "Answer at least %{count} questions."
-              accompaniment_not_rated: "Tell us whether what came with your drink was good and made with care."
               photo_missing: "Add at least one photo of your drink."
+              already_today: "You already added a visit here today: only one counts per day and per restaurant. Edit that one instead, from “My visits”."
+              guest_queue_full: "Too many visits without an account are waiting for moderation. Try again later, or sign up!"
+            team:
+              format: "%{message}"
+              blank: "Choose the team of your visit."
+              inclusion: "Choose the team of your visit."
+            restaurant:
+              format: "%{message}"
+              not_published: "Without an account, a visit can only be added to a published restaurant."
+            rights_waived:
+              format: "%{message}"
+              accepted: "Tick the box to give your photo and your review: without an account, it's required."
             accompaniment:
               format: "%{message}"
               inclusion: "Choose what came with your drink."
@@ -838,7 +942,9 @@ en:
             comment:
               too_long: "is too long (maximum is %{count} characters)"
             photos:
-              too_many: "are limited to %{count}"
+              too_many:
+                one: "are limited to one"
+                other: "are limited to %{count}"
               quota: "exceed the limit of %{count} per account: delete some older ones"
               repeated: "include the same image twice: keep only one"
               already_used: "include an image you already used in another of your visits: choose another one"

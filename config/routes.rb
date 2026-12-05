@@ -45,6 +45,9 @@ Rails.application.routes.draw do
     resource :reaction, only: [ :update, :destroy ]
   end
 
+  # Après une visite sans compte : merci, et l'invitation à s'inscrire.
+  get "visits/merci", to: "visits#thanks", as: :visit_thanks
+
   # Sans restaurant dans l'adresse : on le cherche, ou on l'ajoute avec la visite.
   resources :visits, only: [ :show, :index, :new, :create, :edit, :update, :destroy ] do
     resource :reaction, only: [ :update, :destroy ]

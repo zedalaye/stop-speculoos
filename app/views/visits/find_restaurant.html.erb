@@ -14,7 +14,11 @@
     <h1 class="title text-3xl"><%= t("visits.add_visit") %></h1>
     <h2 id="find-title" class="title text-2xl"><%= t("visits.find.title") %></h2>
 
-    <%= render "visits/nearby" %>
+    <% if user_signed_in? %>
+      <%= render "visits/nearby" %>
+    <% else %>
+      <p id="guest-find" class="font-bold"><%= t("visits.guest.find", count: Scoring::POINTS[:guest_visit]) %></p>
+    <% end %>
 
     <%= form_with url: new_visit_path, method: :get, html: { role: "search" }, class: "flex flex-wrap items-end gap-3" do |f| %>
       <div class="min-w-0 grow basis-48">
@@ -61,6 +65,14 @@
 
   <%# Après une recherche, ou pour réafficher une saisie refusée ; caché avant, pour un lieu choisi
       autour de soi chez Google (seulement avec une clé). %>
+  <% unless user_signed_in? %>
+    <section id="guest-new-restaurant" class="box space-y-2" aria-labelledby="guest-new-restaurant-title">
+      <h2 id="guest-new-restaurant-title" class="title text-2xl"><%= t("visits.find.not_listed") %></h2>
+      <p><%= t("visits.guest.new_restaurant") %></p>
+      <p class="flex flex-wrap gap-3"><%= link_to t("auth.sign_up"), sign_up_path, class: "btn" %> <%= link_to t("auth.sign_in"), sign_in_path, class: "btn btn-plain" %></p>
+    </section>
+  <% end %>
+
   <% if @new_restaurant_form || google_places_key %>
     <%= tag.section id: "new-restaurant", class: "box space-y-4", hidden: !@new_restaurant_form, aria: { labelledby: "new-restaurant-title" } do %>
       <h2 id="new-restaurant-title" class="title text-2xl"><%= t("visits.find.not_listed") %></h2>

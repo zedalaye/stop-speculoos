@@ -97,11 +97,11 @@ export default class extends Controller {
   }
 
   restaurantMarker(restaurant) {
-    const { latitude, longitude, name, address, match } = restaurant
-    const icon = this.createIcon(this.stateOf(match))
+    const { latitude, longitude, name, address, biscuit } = restaurant
+    const icon = this.createIcon(this.stateOf(biscuit))
 
-    // Le titre nomme le marqueur, avec l'avantage en toutes lettres.
-    const title = match ? `${name} — ${match.label}` : name
+    // Le titre nomme le marqueur, avec le dernier biscuit vu en toutes lettres.
+    const title = biscuit ? `${name} — ${biscuit.label}` : name
     const marker = L.marker([latitude, longitude], { icon, title })
 
     marker.bindPopup(`
@@ -110,7 +110,7 @@ export default class extends Controller {
           <a href="/restaurants/${Number(restaurant.id)}" class="underline">${this.escapeHtml(name)}</a>
         </h3>
         <p class="mb-2 break-words">${this.escapeHtml(address)}</p>
-        ${this.matchContent(match)}
+        ${this.biscuitContent(biscuit)}
       </div>
     `)
     return marker
@@ -130,18 +130,18 @@ export default class extends Controller {
     return marker
   }
 
-  // Avantage (icône et libellé), ou rien si le restaurant n'est pas publié
-  matchContent(match) {
-    if (!match) return ''
+  // Dernier biscuit vu (icône et libellé), ou rien si le restaurant n'est pas publié
+  biscuitContent(biscuit) {
+    if (!biscuit) return ''
 
-    const state = this.stateOf(match)
-    return `<p class="adv adv-${state}">${this.iconSvg(state)}<span>${this.escapeHtml(match.label)}</span></p>`
+    const state = this.stateOf(biscuit)
+    return `<p class="adv adv-${state}">${this.iconSvg(state)}<span>${this.escapeHtml(biscuit.label)}</span></p>`
   }
 
-  // "stop", "love" ou "draw" ; "pending" tant qu'une note manque ; "hidden" si non publié
-  stateOf(match) {
-    if (!match) return 'hidden'
-    return ['stop', 'love', 'draw'].includes(match.advantage) ? match.advantage : 'pending'
+  // L'état du biscuit s'il a son icône dans la page ; "pending" sinon ; "hidden" si non publié
+  stateOf(biscuit) {
+    if (!biscuit) return 'hidden'
+    return this.iconTargets.some(target => target.dataset.name === biscuit.state) ? biscuit.state : 'pending'
   }
 
   // Icône dessinée par la page (shared/_icon)

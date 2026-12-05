@@ -1,58 +1,46 @@
-# Textes d'un match, les mêmes sur la carte, la liste et la fiche. Les notes d'un restaurant
-# ne se montrent que sur la fiche.
+# Textes du grand match (Scoreboard) et du dernier biscuit vu dans un restaurant, les mêmes
+# sur la carte, la liste et la fiche.
 module MatchesHelper
-  def match_label(match)
-    return t("match.not_started") unless match.started?
+  # Tendance du grand match : l'équipe en tête et son avance, ou l'égalité.
+  def grand_match_label(board)
+    return t("grand_match.starting") unless board.started?
+    return t("grand_match.draw") if board.leader == "draw"
 
-    case match.advantage
-    when "draw" then t("match.draw")
-    when nil then t("match.starting", missing: match_missing(match))
-    else t("match.advantage", team: t("teams.names.#{match.advantage}"))
-    end
+    t("grand_match.leading", team: t("teams.names.#{board.leader}"), count: board.gap)
   end
 
-  # Tendance du grand match. Les personnes qui manquent sont écrites dans l'équipe concernée.
-  def grand_match_label(match)
-    case match.advantage
-    when "draw" then t("grand_match.draw")
-    when nil then t("grand_match.starting")
-    else t("grand_match.leading", team: t("teams.names.#{match.advantage}"))
-    end
+  # Pour l'icône et la couleur : équipe en tête, "draw" à égalité, "pending" avant le premier point.
+  def match_state(board)
+    board.started? ? board.leader : "pending"
   end
 
-  # Pour l'icône et la couleur : équipe en tête, "draw", ou "pending" tant qu'une note manque.
-  def match_state(match)
-    match.advantage || "pending"
-  end
-
-  # Glissement de la corde sur la fiche, en unités de la scène : vers l'équipe en tête (Stop
-  # à gauche), proportionnel à l'écart et plafonné. Au milieu sinon, match nul compris.
-  PULL_PER_POINT = 28
+  # Glissement de la corde, en unités de la scène : vers l'équipe en tête (Stop à gauche),
+  # selon la part de l'écart dans tous les points, et plafonné. Au milieu à égalité.
   MAX_PULL = 70
 
-  def rope_pull(match)
-    return 0 unless Scoring::TEAMS.include?(match.advantage)
+  def rope_pull(board)
+    weight = Scoring::TEAMS.sum { |team| board.total(team).abs }
+    return 0 if weight.zero?
 
-    ((match.score("love") - match.score("stop")) * PULL_PER_POINT).round.clamp(-MAX_PULL, MAX_PULL)
+    (Rational(board.total("love") - board.total("stop"), weight) * MAX_PULL).round.clamp(-MAX_PULL, MAX_PULL)
   end
 
-  # Arrondie pour l'affichage seulement.
-  def match_score_value(score)
-    number_with_precision(score, precision: 1)
+  # Points écrits avec leur signe quand il le faut : « −1 », « 0 », « 12 ».
+  def points_value(points)
+    points.negative? ? "−#{points.abs}" : points.to_s
+  end
+
+  # Dernier biscuit vu (une visite de Visit.latest_biscuits), ou nil : pour l'icône et la couleur.
+  def biscuit_state(visit)
+    visit ? visit.accompaniment : "pending"
+  end
+
+  def biscuit_label(visit)
+    visit ? t("biscuits.seen.#{visit.accompaniment}") : t("biscuits.none")
   end
 
   # Pour la carte (JSON) : rien d'autre que ce que la liste affiche.
-  def match_summary(match)
-    { advantage: match.advantage, label: match_label(match) } if match
-  end
-
-  private
-
-  def match_missing(match)
-    missing = Scoring::TEAMS.filter_map do |team|
-      count = match.missing(team)
-      t("match.missing", count: count, team: t("teams.names.#{team}")) if count.positive?
-    end
-    missing.join(t("match.and"))
+  def biscuit_summary(visit)
+    { state: biscuit_state(visit), label: biscuit_label(visit) }
   end
 end

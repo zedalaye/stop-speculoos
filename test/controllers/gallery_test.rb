@@ -16,7 +16,7 @@ class GalleryTest < ActionDispatch::IntegrationTest
     assert_select "#galerie h2", "La galerie"
     assert_select "#gallery-empty", text: /Pas encore de photo ici\./
     assert_select "#gallery-empty", text: /Donne le coup d'envoi/
-    assert_select "#gallery-empty a.btn[href=?]", sign_up_path, "Ajouter une visite"
+    assert_select "#gallery-empty a.btn[href=?]", new_visit_path, "Ajouter une visite"
     assert_select "#gallery", count: 0
     assert_select "#galerie a[href=?]", restaurants_path, "Tous les restaurants"
 
@@ -199,7 +199,7 @@ class GalleryTest < ActionDispatch::IntegrationTest
 
   test "le bouton « Ajouter une visite » collé en bas sur petit écran, dans la page, avant le pied de page" do
     get root_path
-    assert_select "main #sticky-add-visit.sticky.md\\:hidden a.btn[href=?]", sign_up_path, "Ajouter une visite"
+    assert_select "main #sticky-add-visit.sticky.md\\:hidden a.btn[href=?]", new_visit_path, "Ajouter une visite"
     assert_select "#sticky-add-visit ~ *", count: 0 # dernier élément de la page : rien en dessous à cacher
 
     sign_in_as @alice
@@ -235,8 +235,7 @@ class GalleryTest < ActionDispatch::IntegrationTest
 
   # Visite validée qui compte, avec une photo ; en attente avec moderated: false.
   def gallery_visit(user, restaurant, at: nil, **attributes)
-    visit = Visit.create!(user: user, restaurant: restaurant, **{ moderated: true }, **rated(**attributes))
-    visit.update_columns(created_at: at) if at
+    visit = Visit.create!(user: user, restaurant: restaurant, created_at: at, **{ moderated: true }, **rated(**attributes))
     add_photo_record(visit)
     visit
   end

@@ -25,43 +25,60 @@ fr:
     # Description de la page (moteurs de recherche et partage) : la présentation, raccourcie.
     description: "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Choisis ton équipe."
 
-  # Règles. Aucun chiffre ici : poids, barème, seuils et délai sont lus dans le code
-  # (Scoring, User), et un test le vérifie.
+  # Règles. Aucun chiffre ici : barème, bonus, limites et délai sont lus dans le code
+  # (Scoring, GuestLimits, User), et un test le vérifie.
   rules:
     title: "Les règles du match"
-    description: "Comment se joue le match entre %{stop} et %{love} : les visites, les notes, les points et le grand match."
+    description: "Comment se joue le match entre %{stop} et %{love} : les visites, les points, les bonus et le grand match."
     match:
       title: "Le match"
       text: "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. %{stop} veut être surprise. %{love} veut son biscuit. Les deux ont raison, et aucune ne gagne contre un restaurant."
+      points: "Ici, on ne juge pas les restaurants : on compte les tasses. Chaque visite acceptée rapporte des points à l'équipe de celui ou celle qui l'a faite."
     play:
       title: "Comment jouer"
       team:
         one: "Choisis ton équipe. Tu peux en changer une fois par jour."
         other: "Choisis ton équipe. Tu peux en changer tous les %{count} jours."
       restaurant: "Ajoute ta visite et cherche le restaurant dans l'app, par son nom ou avec «\u00a0Je suis au restaurant\u00a0» : ta position sert sur le moment et n'est jamais gardée. S'il n'y est pas, «\u00a0Chercher une adresse\u00a0» ou «\u00a0Chercher autour de moi chez Google\u00a0» le trouve chez Google, contacté seulement après ce clic."
-      photo: "Après le repas, prends en photo ta tasse et ce qui l'accompagne. Sans photo, pas de note."
-      answers: "Réponds aux questions."
-      moderation: "L'équipe de modération valide ta visite. Elle entre alors dans la galerie de l'accueil, avec ta photo, le restaurant et ton équipe, sans ton pseudo."
+      photo: "Après le repas, prends en photo ta tasse et ce qui l'accompagne. Sans photo, pas de points."
+      answers: "Dis ce qui accompagnait ta boisson. Si tu veux, donne aussi ton avis sur le resto."
+      moderation: "L'équipe de modération valide ta visite. Elle rapporte alors ses points, et entre dans la galerie de l'accueil, avec ta photo, le restaurant et ton équipe, sans ton pseudo."
     points:
-      title: "Les points"
-      scale: "Chaque visite reçoit une note sur %{scale}, selon ton équipe."
-      weights: "Ce qui accompagne ta boisson compte pour %{biscuit}\u00a0%, le soin pour %{care}\u00a0%."
-      caption: "Les points de ce qui accompagne ta boisson, sur %{scale}"
+      title: "Le barème"
+      intro: "Une visite acceptée rapporte d'abord ses points de visite, puis ceux du biscuit, selon ton équipe."
+      caption: "Les points d'une visite, selon ce qui accompagnait ta boisson"
       served: "Avec ta boisson"
-      other: "Autre chose, selon «\u00a0%{question}\u00a0»"
+      penalty: "Oui, chez %{team}, %{served} compte %{points} : c'est assumé. Le défi est plus dur (le speculoos est partout), alors le reste du barème penche un peu de ce côté."
+    bonus:
+      title: "Les bonus"
+      answers: "+%{points} si tu réponds à au moins %{count} des %{total} questions de «\u00a0Ton avis sur le resto\u00a0», sans compter «\u00a0%{no_opinion}\u00a0»."
+      comment: "+%{points} pour un avis écrit d'au moins %{count} caractères, relu avec ta visite."
+      welcome: "+%{points} de bienvenue pour ton équipe, à ta première visite acceptée (pas à l'inscription)."
+      max: "Une visite peut rapporter jusqu'à %{count} points, plus %{welcome} de bienvenue la première fois."
+    counting:
+      title: "Ce qui compte"
+      accepted: "Une visite compte une fois acceptée par l'équipe de modération."
+      one_a_day: "Une seule visite par jour dans un même restaurant : pour en changer, modifie celle du jour."
+      removed: "Refusée, supprimée, ou dont la photo est retirée après un signalement : la visite ne rapporte plus rien, et la bienvenue part avec elle si c'était ta seule visite."
+      total: "Le total d'une équipe est recalculé à partir de toutes les visites acceptées. Il peut passer sous zéro !"
+      team_change: "Changer d'équipe ne déplace pas les points : chaque visite garde l'équipe que tu avais."
+    guest:
+      title: "Sans compte"
+      text:
+        one: "Pas de compte\u00a0? Ajoute quand même ta visite : choisis ton équipe, prends ta tasse en photo et envoie. Une fois la photo acceptée, elle rapporte %{count} point à l'équipe choisie, sans biscuit, sans bonus ni bienvenue."
+        other: "Pas de compte\u00a0? Ajoute quand même ta visite : choisis ton équipe, prends ta tasse en photo et envoie. Une fois la photo acceptée, elle rapporte %{count} points à l'équipe choisie, sans biscuit, sans bonus ni bienvenue."
+      rights: "Tu cèdes ta photo et ton avis à «\u00a0%{app}\u00a0» : sans compte, tu ne pourras plus les modifier ni les supprimer. Une photo où l'on voit une personne est refusée."
+      limits:
+        one: "Depuis une même connexion : %{count} visite sans compte par heure au plus, et une par restaurant et par jour. Ton avis sans compte n'entre pas dans l'avis moyen de la fiche."
+        other: "Depuis une même connexion : %{count} visites sans compte par heure au plus, et une par restaurant et par jour. Ton avis sans compte n'entre pas dans l'avis moyen de la fiche."
     care:
-      title: "Le soin"
-      questions: "Les %{count} questions, notées de «\u00a0%{first}\u00a0» à «\u00a0%{last}\u00a0»\u00a0:"
-      minimum: "«\u00a0%{dont_know}\u00a0» ne compte pas. Il faut au moins %{count} réponses."
+      title: "Ton avis sur le resto"
+      answer: "«\u00a0%{answer}\u00a0»"
+      questions: "Les %{count} questions sont facultatives. Tu y réponds par rapport à ce que tu attendais : %{answers}, ou «\u00a0%{no_opinion}\u00a0», choisi d'avance."
+      sheet: "Elles ne changent pas le match, sauf le bonus : elles aident les autres visiteurs. La fiche du restaurant montre le dernier biscuit vu et l'avis moyen, avec ta dernière visite seulement."
     example:
       title: "Un exemple"
-      text: "Un speculoos et un service parfait\u00a0: %{love_score} chez %{love}, %{stop_score} chez %{stop}."
-    advantage:
-      title: "Qui a l'avantage"
-      scores: "Chaque équipe a sa note, la moyenne de ses avis."
-      thresholds: "Il faut les avis de %{count} personnes par équipe. Moins de %{gap} d'écart, c'est match nul."
-      latest: "Dans un restaurant, seule ta dernière visite compte. Une ancienne visite remplacée ne compte plus."
-      global: "Le grand match fait la moyenne de tous les avis qui comptent, tous restaurants réunis. Là aussi, il faut %{count} personnes différentes par équipe."
+      text: "%{stop} : %{stop_served}, les questions et un avis écrit, %{stop_points} points. %{love} : un speculoos, sans rien d'autre, %{love_points} points. Et si c'est ta première visite acceptée, %{welcome} de plus\u00a0!"
     promise:
       title: "Notre promesse"
       text: "On met en avant ce qui est bien fait. On ne retire d'étoile à personne, on ne note pas sans photo et on ne vise personne."
@@ -136,6 +153,11 @@ fr:
             why: "le match"
             basis: "le service que tu demandes"
             duration: "jusqu'à ce que tu les supprimes"
+          guest_visits:
+            what: "Visites sans compte : équipe choisie, réponses, avis écrit, photo"
+            why: "le match"
+            basis: "le service que tu demandes"
+            duration: "gardées : tu nous les cèdes, sans compte ni lien pour les supprimer"
           reactions:
             what: "Réactions"
             why: "le match"
@@ -162,7 +184,7 @@ fr:
             basis: "intérêt légitime"
             duration: "%{duration} au plus"
           rate_limits:
-            what: "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais)"
+            what: "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais) ; pour les visites sans compte, seulement une empreinte de l'adresse IP, faite avec une clé secrète"
             why: "éviter les abus"
             basis: "intérêt légitime"
             duration: "environ %{duration}, parfois un peu plus"
@@ -176,7 +198,7 @@ fr:
             why: "sécurité, litiges"
             basis: "intérêt légitime"
             duration: "%{duration} ; gardées avec le numéro de l'admin ou du compte visé, sans nom, même après sa suppression"
-      required: "Obligatoires pour un compte : e-mail, pseudo, mot de passe, équipe. Pour une visite : une photo et tes réponses. Ton pseudo, ton équipe, tes visites validées et leurs photos sont publics : les photos s'affichent aussi dans la galerie de l'accueil, sans ton pseudo. La position des photos est retirée."
+      required: "Obligatoires pour un compte : e-mail, pseudo, mot de passe, équipe. Pour une visite : une photo et ce qui accompagnait ta boisson ; sans compte, l'équipe de la visite et la case cochée, rien d'autre. Ton pseudo, ton équipe, tes visites validées et leurs photos sont publics : les photos s'affichent aussi dans la galerie de l'accueil, sans ton pseudo. La position des photos est retirée."
       position: "Ta position («\u00a0Je suis au restaurant\u00a0», ou celle d'une photo que tu choisis, lue sur ton appareil) sert sur le moment à trouver les restaurants proches : arrondie, elle n'est jamais gardée ni écrite dans les journaux. Google ne la reçoit qu'après ton clic sur «\u00a0Chercher autour de moi chez Google\u00a0»."
       share: "Les boutons de partage sont de simples liens : rien n'est chargé chez Facebook, X, WhatsApp, Bluesky ou LinkedIn avant ton clic, et nos adresses ne portent aucun suivi. Après ton clic, c'est leur service et leurs règles. «\u00a0Copier le lien\u00a0» et le partage de ton téléphone restent sur ton appareil."
       recipients:
@@ -213,11 +235,13 @@ fr:
       title: "Chercher un restaurant"
       query: "Nom ou ville"
       query_help: "Plusieurs mots ? Chacun doit s'y trouver. Les accents et les majuscules ne comptent pas."
-      advantage: "Avantage"
-      all_advantages: "Tous"
-      advantages:
-        draw: "Match nul"
-        none: "Pas commencé"
+      biscuit: "Dernière tasse"
+      all_biscuits: "Toutes"
+      biscuits:
+        speculoos: "Avec un speculoos"
+        other: "Avec autre chose"
+        nothing: "Sans rien"
+        none: "Pas encore de tasse"
       clear: "Tout effacer"
       none: "Aucun restaurant ne correspond. Essaie avec moins de filtres !"
       unusable: "Écris au moins deux lettres, ou un nombre, pour chercher."
@@ -232,7 +256,7 @@ fr:
     empty:
       title: "Aucun restaurant pour l'instant"
       message: "Ajoute la première visite, avec son restaurant !"
-    sign_in_to_add_visit: "Connecte-toi pour ajouter une visite"
+    sign_in_to_add_visit: "Tu as un compte\u00a0? Connecte-toi : ta visite rapportera plus de points."
     status:
       pending: "En attente de modération"
       approved: "Validé"
@@ -351,7 +375,7 @@ fr:
     description:
       stop: "%{team}\u00a0: surprenez-moi\u00a0! Tout, sauf toujours le même biscuit. Rejoins l'équipe sur %{app}"
       love: "%{team}\u00a0: touche pas à mon speculoos\u00a0! Un café sans speculoos, c'est pas pareil. Rejoins l'équipe sur %{app}"
-    score: "Note au grand match"
+    score: "Points au grand match"
     join: "Rejoindre l'équipe"
     join_note: "Tu t'inscris avec ton e-mail. Cette équipe te sera proposée, et tu pourras en choisir une autre."
     yours: "Tu es dans cette équipe\u00a0!"
@@ -361,6 +385,10 @@ fr:
   # Mon compte
   accounts:
     title: "Mon compte"
+    points:
+      title: "Mes points"
+      none: "Pas encore de points. Ta première visite acceptée rapporte ses points, plus %{welcome} de bienvenue pour ton équipe\u00a0!"
+      help: "Les points de tes visites acceptées, bienvenue comprise, pour l'équipe que tu avais à chaque visite."
     current_password: "Mot de passe actuel"
     password:
       title: "Changer de mot de passe"
@@ -391,32 +419,41 @@ fr:
     presentation: "Il y a ceux qui adorent leur speculoos avec le café, et ceux qui rêvent d'autre chose. Choisis ton équipe, note tes fins de repas au restaurant, et voyons qui l'emporte."
   grand_match:
     title: "Le grand match"
-    subtitle: "Speculoos ou autre chose avec le café\u00a0? Toutes les tasses, tous les restaurants."
-    leading: "%{team} mène le grand match\u00a0!"
-    draw: "Match nul, tout reste à jouer\u00a0!"
-    starting: "Le grand match commence\u00a0!"
-    reviews:
-      one: "1 avis"
-      other: "%{count} avis"
-    waiting:
-      one: "Encore 1 personne"
-      other: "Encore %{count} personnes"
-
-  # Match entre les deux équipes dans un restaurant
-  match:
-    title: "Le match"
-    not_started: "Le match n'a pas commencé. Donne le coup d'envoi !"
-    starting: "Le match commence : encore %{missing}."
-    missing: "%{count} avis %{team}"
-    and: " et "
-    advantage: "Avantage %{team}"
-    draw: "Match nul"
-    legend: "Les deux équipes notent le même restaurant. Le speculoos, ou ce qui le remplace, compte plus que tout le reste."
+    subtitle: "Speculoos ou autre chose avec le café\u00a0? Chaque tasse acceptée rapporte des points à son équipe."
+    leading:
+      one: "%{team} mène le grand match, d'un point\u00a0!"
+      other: "%{team} mène le grand match, de %{count} points\u00a0!"
+    draw: "Égalité parfaite, tout reste à jouer\u00a0!"
+    starting: "Le grand match commence : la première tasse acceptée ouvre le score\u00a0!"
+    points:
+      one: "point"
+      other: "points"
+    recent:
+      one: "%{points} depuis hier"
+      other: "%{points} ces %{count} derniers jours"
     points_link: "Comment sont comptés les points\u00a0?"
-    strong_points: "Ici, on fond pour"
-    waiting:
-      one: "Encore 1 avis"
-      other: "Encore %{count} avis"
+
+  # Dernier biscuit vu dans un restaurant (liste, carte, fiche)
+  biscuits:
+    seen:
+      speculoos: "Dernière tasse : avec un speculoos"
+      other: "Dernière tasse : avec autre chose"
+      nothing: "Dernière tasse : sans rien"
+    none: "Pas encore de tasse ici"
+
+  # Fiche d'un restaurant : dernier biscuit vu et avis des visiteurs
+  restaurant_review:
+    title: "Ce qu'on en dit"
+    seen_on: "Vue le %{date}"
+    visitors: "L'avis des visiteurs"
+    people:
+      one: "D'après 1 personne, sa dernière visite"
+      other: "D'après %{count} personnes, la dernière visite de chacune"
+    answers:
+      one: "1 réponse"
+      other: "%{count} réponses"
+    none: "Pas encore d'avis. Ajoute ta visite et donne le tien\u00a0!"
+    points_link: "Comment sont comptés les points\u00a0?"
 
   # Visits
   visits:
@@ -428,17 +465,30 @@ fr:
       speculoos: "Un speculoos"
       other: "Autre chose"
       nothing: "Rien"
+    # N'est plus demandé : les admins voient encore l'ancienne réponse.
     accompaniment_rating: "C'était bon et soigné ?"
     served:
       speculoos: "Servi avec un speculoos"
       other: "Servi avec autre chose"
       nothing: "Servi sans accompagnement"
+    # Par rapport à ce que la personne attendait (Scoring::ANSWERS).
     answers:
-      not_really: "Pas vraiment"
-      a_little: "Un peu"
-      a_lot: "Beaucoup"
-      hugely: "Énormément"
-    dont_know: "Je ne sais pas"
+      worse: "Moins bien que ce que j'attendais"
+      as_expected: "Comme je m'y attendais"
+      better: "Mieux que ce que j'attendais"
+    no_opinion: "Je préfère ne pas me prononcer"
+    # L'ancienne échelle, pour les admins (visites d'avant le 5 décembre 2026).
+    old_answers:
+      not_really: "Pas vraiment (ancienne échelle)"
+      a_little: "Un peu (ancienne échelle)"
+      a_lot: "Beaucoup (ancienne échelle)"
+      hugely: "Énormément (ancienne échelle)"
+    review:
+      title: "Ton avis sur le resto"
+      intro:
+        one: "Facultatif, pour aider les autres visiteurs. Réponds à au moins %{min} questions : +%{count} point pour ton équipe."
+        other: "Facultatif, pour aider les autres visiteurs. Réponds à au moins %{min} questions : +%{count} points pour ton équipe."
+      guest_intro: "Facultatif. Sans compte, ton avis ne rapporte pas de point et n'entre pas dans l'avis moyen de la fiche."
     questions:
       enthusiasm:
         title: "L'envie"
@@ -457,8 +507,15 @@ fr:
         statement: "La boisson chaude est bonne et servie avec soin."
     questions_notice: "Parle de l'expérience, sans nommer ni viser quelqu'un de l'équipe."
     author_with_team: "%{username} (équipe %{team})"
-    comment: "Commentaire"
+    guest_author: "quelqu'un sans compte (équipe %{team})"
+    comment: "Ton avis écrit (facultatif)"
     comment_placeholder: "Décris ce qui t'a été servi avec ta boisson chaude..."
+    comment_help:
+      one: "%{length} caractères ou plus : +%{count} point pour ton équipe, une fois ta visite acceptée."
+      other: "%{length} caractères ou plus : +%{count} points pour ton équipe, une fois ta visite acceptée."
+    comment_guest_help: "Relu avec ta visite, publié sans pseudo."
+    already_today: "Tu as déjà ajouté une visite ici aujourd'hui. Une seule compte par jour et par restaurant : modifie plutôt celle-là."
+    edit_today: "Modifier ma visite du jour"
     submit: "Enregistrer ma visite"
     by_on: "Par %{username}, le %{date}"
     my_visits: "Mes visites"
@@ -523,7 +580,7 @@ fr:
         google_none: "Google ne trouve aucun restaurant tout près. Cherche-le par son nom ou son adresse."
     updated_successfully: "Visite mise à jour"
     deleted_successfully: "Visite supprimée"
-    delete_confirm: "Tu confirmes ? Une ancienne visite remplacée ne compte plus."
+    delete_confirm: "Tu confirmes ? Ses points seront retirés à ton équipe."
     too_many: "Tu as ajouté trop de visites en peu de temps. Réessaie plus tard."
     too_many_changes: "Tu as modifié tes visites trop souvent en peu de temps. Réessaie plus tard."
     too_many_searches: "Tu as lancé trop de recherches en peu de temps. Réessaie dans quelques minutes."
@@ -531,12 +588,17 @@ fr:
       alt: "Photo %{number} de la visite"
       add: "Photo de ta boisson chaude (obligatoire)"
       advice: "Montre la tasse et ce qui l'accompagne."
+      guest_advice: "Montre la tasse et ce qui l'accompagne, sans personne sur la photo."
       current: "Photos de la visite"
       remove: "Supprimer cette photo"
-      help: "%{count} photos au plus, JPEG, PNG ou WebP, 15 Mo chacune. Ton navigateur réduit les photos avant l'envoi. La position et les autres informations contenues dans les fichiers ne sont pas conservées."
+      help:
+        one: "Une photo, JPEG, PNG ou WebP, 15 Mo au plus. Ton navigateur la réduit avant l'envoi. La position et les autres informations contenues dans le fichier ne sont pas conservées."
+        other: "%{count} photos au plus, JPEG, PNG ou WebP, 15 Mo chacune. Ton navigateur réduit les photos avant l'envoi. La position et les autres informations contenues dans les fichiers ne sont pas conservées."
       choose_again: "Si tu avais choisi des photos, choisis-les à nouveau."
       heic: "Les photos au format HEIC ne sont pas acceptées : sur iPhone, choisis « Le plus compatible » dans Réglages › Appareil photo › Formats, ou convertis-les en JPEG."
-      too_many: "Une visite a %{count} photos au plus."
+      too_many:
+        one: "Une seule photo pour cette visite."
+        other: "Une visite a %{count} photos au plus."
       too_large: "La photo « %{name} » fait %{size} Mo, et %{limit} Mo au plus sont acceptés. Choisis-en une plus légère, ou réduis-la dans l'appli Photos de ton téléphone (taille « Moyenne » au partage)."
       preparing: "Préparation des photos…"
       camera: "Prendre ma tasse en photo"
@@ -550,6 +612,34 @@ fr:
       pending: "En attente de modération"
       approved: "Validée"
       rejected: "Refusée"
+    # Visite sans compte
+    guest:
+      find:
+        one: "Pas de compte\u00a0? Tu peux quand même ajouter ta visite dans un restaurant de l'app : %{count} point pour l'équipe de ton choix."
+        other: "Pas de compte\u00a0? Tu peux quand même ajouter ta visite dans un restaurant de l'app : %{count} points pour l'équipe de ton choix."
+      new_restaurant: "Pour ajouter un restaurant, il faut un compte."
+      intro:
+        one: "Visite sans compte : une fois ta photo acceptée, %{count} point pour l'équipe de ton choix."
+        other: "Visite sans compte : une fois ta photo acceptée, %{count} points pour l'équipe de ton choix."
+      account_pitch: "Avec un compte, elle rapporterait jusqu'à %{max} points, plus %{welcome} de bienvenue."
+      team: "Pour quelle équipe\u00a0?"
+      team_help:
+        one: "Pour cette visite seulement : %{count} point pour elle si ta photo est acceptée."
+        other: "Pour cette visite seulement : %{count} points pour elle si ta photo est acceptée."
+      rights_waived: "Je cède cette photo et mon avis à «\u00a0%{app}\u00a0» : je ne pourrai plus les modifier ni les supprimer."
+      no_person: "Une photo de ta tasse, sans personne dessus : sinon, elle est refusée."
+      moderation_notice: "Ta visite sera publiée sans pseudo, après validation par l'équipe."
+      already_today: "Une visite sans compte par restaurant et par jour depuis ta connexion : reviens demain, ou inscris-toi\u00a0!"
+      too_many:
+        one: "Une visite sans compte par heure au plus depuis ta connexion. Réessaie plus tard, ou inscris-toi\u00a0!"
+        other: "%{count} visites sans compte par heure au plus depuis ta connexion. Réessaie plus tard, ou inscris-toi\u00a0!"
+      thanks:
+        title: "Merci pour ta tasse\u00a0!"
+        moderation:
+          one: "Ta visite part en modération. Une fois ta photo acceptée, elle rapporte %{count} point à ton équipe."
+          other: "Ta visite part en modération. Une fois ta photo acceptée, elle rapporte %{count} points à ton équipe."
+        sign_up: "Inscris-toi : ta prochaine visite rapportera jusqu'à %{max} points, plus %{welcome} de bienvenue."
+        back: "Retour à %{name}"
 
   # Réactions aux visites et aux restaurants
   reactions:
@@ -590,8 +680,14 @@ fr:
         other: "Photo déjà utilisée dans %{count} autres visites"
       team: "Équipe de la visite"
       no_team: "Aucune (visite d'avant les équipes)"
-      score: "Note de la visite"
-      no_score: "Pas de note"
+      author: "Auteur"
+      guest: "Visite sans compte"
+      guest_check: "Sans compte : une photo de tasse, sans personne visible. Rien ne pourra être modifié ensuite."
+      points: "Points si validée"
+      points_value:
+        one: "%{points} point (sans la bienvenue)"
+        other: "%{points} points (sans la bienvenue)"
+      no_points: "Aucun (visite sans équipe)"
       changed: "Cette visite a changé depuis l'affichage de la page : relis-la avant de décider."
       approve:
         button: "Approuver"
@@ -822,9 +918,19 @@ fr:
         visit:
           attributes:
             base:
-              too_few_answers: "Réponds à au moins %{count} questions."
-              accompaniment_not_rated: "Dis si ce qui accompagnait ta boisson était bon et soigné."
               photo_missing: "Ajoute au moins une photo de ta boisson."
+              already_today: "Tu as déjà ajouté une visite ici aujourd'hui : une seule compte par jour et par restaurant. Modifie plutôt celle-là, depuis «\u00a0Mes visites\u00a0»."
+              guest_queue_full: "Trop de visites sans compte attendent la modération. Réessaie plus tard, ou inscris-toi\u00a0!"
+            team:
+              format: "%{message}"
+              blank: "Choisis l'équipe de ta visite."
+              inclusion: "Choisis l'équipe de ta visite."
+            restaurant:
+              format: "%{message}"
+              not_published: "Sans compte, une visite ne s'ajoute qu'à un restaurant publié."
+            rights_waived:
+              format: "%{message}"
+              accepted: "Coche la case pour céder ta photo et ton avis : sans compte, c'est obligatoire."
             accompaniment:
               format: "%{message}"
               inclusion: "Choisis ce qui accompagnait ta boisson."
@@ -843,7 +949,9 @@ fr:
             comment:
               too_long: "est trop long (maximum %{count} caractères)"
             photos:
-              too_many: "sont limitées à %{count}"
+              too_many:
+                one: "sont limitées à une seule"
+                other: "sont limitées à %{count}"
               quota: "dépassent la limite de %{count} par compte : supprimes-en d'anciennes"
               repeated: "contiennent deux fois la même image : n'en garde qu'une"
               already_used: "contiennent une image que tu as déjà mise dans une autre de tes visites : choisis-en une autre"

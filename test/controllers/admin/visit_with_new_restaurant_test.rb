@@ -101,7 +101,7 @@ class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
   test "refuser le restaurant refuse ses visites en attente, chaque décision journalisée" do
     other = counted_visit(users(:bob), @restaurant, moderated: false)
     approved = counted_visit(users(:diane), @restaurant)
-    already_rejected = counted_visit(users(:bob), @restaurant, moderated: false, rejected_at: 1.day.ago)
+    already_rejected = counted_visit(users(:bob), @restaurant, moderated: false, rejected_at: 1.day.ago, created_at: 2.days.ago)
     elsewhere = counted_visit(users(:bob), restaurants(:nouveau), moderated: false)
 
     assert_difference -> { ModerationAction.count }, 3 do

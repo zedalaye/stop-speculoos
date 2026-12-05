@@ -1,4 +1,4 @@
-<%# locals: (restaurant:, match: nil) %>
+<%# locals: (restaurant:, biscuit: nil) %>
 <div id="<%= dom_id(restaurant) %>" class="flex w-full min-w-0 flex-col rounded-2xl border-[3px] border-ink bg-white p-4 space-y-3">
   <div>
     <h3 class="title text-xl">
@@ -6,8 +6,13 @@
     </h3>
     <p class="text-sm break-words"><%= restaurant.address %></p>
   </div>
-  <% unless restaurant.moderated? %>
+  <% if restaurant.moderated? %>
+    <%# Le dernier biscuit vu : sur la liste, sans date ni avis (ceux-là sont sur la fiche). %>
+    <div class="biscuit mt-auto">
+      <% state = biscuit_state(biscuit) %>
+      <p class="adv adv-<%= state %> text-base"><%= render "shared/icon", name: state %><span><%= biscuit_label(biscuit) %></span></p>
+    </div>
+  <% else %>
     <p><%= status_badge(restaurant) %></p>
   <% end %>
-  <%= render "restaurants/match", match: match if match %>
 </div>

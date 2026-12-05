@@ -21,10 +21,10 @@
       </div>
 
       <fieldset class="min-w-0">
-        <legend class="mb-2 font-extrabold"><%= t("restaurants.filters.advantage") %></legend>
+        <legend class="mb-2 font-extrabold"><%= t("restaurants.filters.biscuit") %></legend>
         <%= tag.div class: "choices" do %>
-          <% [ [ "", t("restaurants.filters.all_advantages") ], *RestaurantList::ADVANTAGES.map { |value| [ value, (Scoring::TEAMS.include?(value) ? t("teams.names.#{value}") : t("restaurants.filters.advantages.#{value}")) ] } ].each do |value, text| %>
-            <label class="choice"><%= radio_button_tag "advantage", value, list.advantage.to_s == value %> <span><%= text %></span></label>
+          <% [ [ "", t("restaurants.filters.all_biscuits") ], *RestaurantList::BISCUITS.map { |value| [ value, t("restaurants.filters.biscuits.#{value}") ] } ].each do |value, text| %>
+            <label class="choice"><%= radio_button_tag "biscuit", value, list.biscuit.to_s == value %> <span><%= text %></span></label>
           <% end %>
         <% end %>
       </fieldset>
@@ -48,7 +48,7 @@
     <div class="h-80 sm:h-96 overflow-hidden rounded-xl border-[3px] border-ink z-0" data-map-target="canvas"></div>
     <p id="map-status" class="mt-2 text-sm font-bold" role="status" data-map-target="status"></p>
     <%# Icônes des marqueurs, copiées par le contrôleur. %>
-    <% %w[stop love draw pending hidden].each do |name| %>
+    <% %w[speculoos other nothing pending hidden].each do |name| %>
       <template data-map-target="icon" data-name="<%= name %>"><%= render "shared/icon", name: name %></template>
     <% end %>
   <% end %>
@@ -59,7 +59,7 @@
     <% if list.restaurants.any? %>
       <ul id="restaurants-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="<%= t("restaurants.page", number: list.page) %>">
         <% list.restaurants.each do |restaurant| %>
-          <li class="min-w-0 flex"><%= render "restaurant_card", restaurant: restaurant, match: list.matches[restaurant.id] %></li>
+          <li class="min-w-0 flex"><%= render "restaurant_card", restaurant: restaurant, biscuit: list.biscuits[restaurant.id] %></li>
         <% end %>
       </ul>
 

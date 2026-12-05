@@ -40,8 +40,8 @@ class AddReplacedToVisitsTest < ActiveSupport::TestCase
   end
 
   test "l'ancienne version de l'application peut encore ajouter une visite" do
-    columns = Visit.column_names - %w[id replaced]
-    visit = counted_visit(@alice, @place)
+    columns = Visit.column_names - %w[id replaced visited_on answer_scale] # colonnes venues après
+    visit = counted_visit(@alice, @place, created_at: 3.days.ago)
     id = Visit.connection.select_value("INSERT INTO visits (#{columns.join(", ")}) SELECT #{columns.join(", ")} FROM visits WHERE id = #{visit.id} RETURNING id")
     assert_equal false, Visit.find(id).replaced
   end

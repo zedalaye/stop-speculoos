@@ -9,9 +9,10 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
 
   # Recherche
 
-  test "sans connexion, vers la connexion ; sans équipe, l'équipe d'abord, puis retour ici" do
+  test "sans connexion, la recherche sans compte, jamais d'ajout de restaurant ; sans équipe, l'équipe d'abord, puis retour ici" do
     get new_visit_path
-    assert_redirected_to sign_in_path
+    assert_response :success
+    assert_select "#guest-find"
     assert_no_difference -> { Restaurant.count } do
       post visits_path, params: { restaurant: restaurant_params, visit: rated }
     end
@@ -158,9 +159,9 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
   test "une visite refusée ne laisse pas de restaurant, et inversement" do
     sign_in_as @alice
     assert_no_difference [ "Restaurant.count", "Visit.count", "ActiveStorage::Blob.count" ] do
-      post visits_path, params: new_params.deep_merge(visit: { enthusiasm: "", welcome: "", ending: "" })
+      post visits_path, params: new_params.deep_merge(visit: { accompaniment: "" })
       assert_response :unprocessable_entity
-      assert_select "[role=alert] li", /au moins 3 questions/
+      assert_select "[role=alert] li", "Choisis ce qui accompagnait ta boisson."
       post visits_path, params: new_params.deep_merge(visit: { new_photos: [] })
       assert_response :unprocessable_entity
     end

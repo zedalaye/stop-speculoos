@@ -144,9 +144,9 @@ module PhotoHelper
 end
 
 module VisitHelper
-  # Attributs d'une nouvelle visite complète, sans photo.
+  # Attributs d'une nouvelle visite, avec trois réponses (le bonus des réponses), sans photo.
   def rated(**attributes)
-    { accompaniment: "nothing", enthusiasm: 3, welcome: 2, ending: 1 }.merge(attributes)
+    { accompaniment: "nothing", enthusiasm: 2, welcome: 1, ending: 0 }.merge(attributes)
   end
 
   # Compte activé de plus, dans une équipe.
@@ -163,6 +163,11 @@ module VisitHelper
   # Visite validée qui compte, avec une photo.
   def counted_visit(user, restaurant, **attributes)
     Visit.create!(user: user, restaurant: restaurant, moderated: true, **rated(**attributes)).tap { |visit| add_photo_record(visit) }
+  end
+
+  # Visite sans compte validée, avec une photo.
+  def guest_visit(team, restaurant, **attributes)
+    Visit.create!(team: team, restaurant: restaurant, rights_waived: true, moderated: true, accompaniment: "nothing", **attributes).tap { |visit| add_photo_record(visit) }
   end
 end
 

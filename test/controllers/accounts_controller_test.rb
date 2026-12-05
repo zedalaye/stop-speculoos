@@ -113,8 +113,8 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
 
   test "la page : équipe, mot de passe, connexions, suppression, dans les deux langues" do
     sign_in_as users(:alice)
-    { "fr" => [ "Mon compte", "Mon équipe", "Changer de mot de passe", "Tes connexions", "Supprimer mon compte" ],
-      "en" => [ "My account", "My team", "Change your password", "Your sessions", "Delete my account" ] }.each do |locale, titles|
+    { "fr" => [ "Mon compte", "Mes points", "Mon équipe", "Changer de mot de passe", "Tes connexions", "Supprimer mon compte" ],
+      "en" => [ "My account", "My points", "My team", "Change your password", "Your sessions", "Delete my account" ] }.each do |locale, titles|
       get account_path, headers: { "Accept-Language" => locale }
       assert_response :success
       assert_equal titles, css_select("main h1, main h2").map(&:text)
@@ -130,6 +130,23 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
       assert_select "main form[action=?] input[type=password][required]", account_deletion_path, count: 1
       assert_no_match(/translation[ _]missing/i, response.body)
     end
+  end
+
+  test "mes points : ceux de mes visites acceptées, bienvenue comprise, pour l'équipe de chaque visite" do
+    fan = member("stop", "compteuse")
+    sign_in_as fan
+    get account_path
+    assert_select "#points h2", "Mes points"
+    assert_select "#no-points", "Pas encore de points. Ta première visite acceptée rapporte ses points, plus 10 de bienvenue pour ton équipe\u00a0!"
+
+    counted_visit(fan, restaurants(:nouveau), accompaniment: "other", enthusiasm: nil, welcome: nil, ending: nil) # 7 + 10
+    counted_visit(fan, restaurants(:bistrot), accompaniment: "speculoos", moderated: false) # en attente
+    counted_visit(member("stop", "autre"), restaurants(:bistrot), accompaniment: "other")    # quelqu'un d'autre
+    get account_path
+    assert_select "#my-points [data-team]", 1
+    assert_select "#my-points [data-team=stop] .score-value", "17"
+    assert_select "#no-points", count: 0
+    assert_select "#points a[href=?]", rules_path(anchor: "points")
   end
 
   test "la page de connexion dit à qui écrire, la même pour tous" do
