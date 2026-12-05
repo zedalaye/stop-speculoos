@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -312,6 +312,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
     t.boolean "replaced", default: false, null: false
     t.date "visited_on", default: -> { "((CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Paris'::text))::date" }
     t.integer "answer_scale", limit: 2, default: 1, null: false
+    t.string "guest_network", limit: 32
+    t.string "guest_site", limit: 32
     t.index ["restaurant_id", "created_at"], name: "index_visits_on_restaurant_id_and_created_at"
     t.index ["restaurant_id"], name: "index_visits_on_restaurant_id"
     t.index ["user_id", "restaurant_id", "visited_on"], name: "index_visits_one_per_user_restaurant_and_day", unique: true, where: "((user_id IS NOT NULL) AND (visited_on IS NOT NULL))"

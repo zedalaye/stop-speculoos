@@ -4,7 +4,7 @@
 <% rows = {
      account: { pending: legal_duration(User::ACTIVATION_DELAY) },
      content: {},
-     guest_visits: {},
+     guest_visits: { rejected: legal_duration(Visit::REJECTED_GUEST_RETENTION), email: ApplicationHelper::CONTACT_EMAIL },
      reactions: {},
      restaurants: {},
      photo_reports: {},

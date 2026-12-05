@@ -152,10 +152,10 @@ en:
             basis: "the service you ask for"
             duration: "until you delete them"
           guest_visits:
-            what: "Visits without an account: chosen team, answers, written review, photo"
+            what: "Visits without an account: chosen team, answers, written review, photo; until they are moderated, a fingerprint of the IP address made with a secret key"
             why: "the match"
             basis: "the service you ask for"
-            duration: "kept: you give them to us, with no account or link to delete them"
+            duration: "kept: you give them to us, with no account or link to delete them; for one of yours, write to us at %{email} to have it deleted. Rejected: deleted with their photo after %{rejected}"
           reactions:
             what: "Reactions"
             why: "the match"
@@ -628,6 +628,7 @@ en:
       no_person: "A photo of your cup, with nobody in it: otherwise it is rejected."
       moderation_notice: "Your visit will be published without a username, once approved by the team."
       already_today: "One visit without an account per restaurant per day from your connection: come back tomorrow, or sign up!"
+      network_busy: "Too many visits without an account from your network right now. Try again later, or sign up!"
       too_many:
         one: "At most one visit without an account per hour from your connection. Try again later, or sign up!"
         other: "At most %{count} visits without an account per hour from your connection. Try again later, or sign up!"
@@ -914,6 +915,7 @@ en:
               photo_missing: "Add at least one photo of your drink."
               already_today: "You already added a visit here today: only one counts per day and per restaurant. Edit that one instead, from “My visits”."
               guest_queue_full: "Too many visits without an account are waiting for moderation. Try again later, or sign up!"
+              guest_network_queue_full: "Too many visits without an account sent from your connection are waiting for moderation. Try again later, or sign up!"
             team:
               format: "%{message}"
               blank: "Choose the team of your visit."

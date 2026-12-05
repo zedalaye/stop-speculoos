@@ -3,6 +3,12 @@ module VisitsHelper
     tag.span(t("visits.served.#{visit.accompaniment}"), class: "inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800")
   end
 
+  # La personne connectée a écrit cette visite. Une visite sans compte n'a pas d'auteur : ni
+  # la personne non connectée, ni personne d'autre ne l'a écrite.
+  def own_visit?(visit)
+    visit.user_id.present? && visit.user_id == current_user&.id
+  end
+
   # Pseudo, et équipe de la visite si elle en a une ; sans compte, l'équipe seule.
   def visit_author(visit)
     return t("visits.guest_author", team: t("teams.names.#{visit.team}")) if visit.guest?

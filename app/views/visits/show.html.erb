@@ -1,5 +1,5 @@
 <% content_for :title, @visit.restaurant.name %>
-<% author = current_user == @visit.user %>
+<% author = own_visit?(@visit) %>
 <% admin = current_user&.admin? %>
 <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-8 space-y-6">
   <h1 class="text-3xl font-bold text-gray-900"><%= visit_restaurant_link(@visit) %></h1>
