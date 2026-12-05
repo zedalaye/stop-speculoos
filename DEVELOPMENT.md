@@ -327,8 +327,13 @@ le dit dès l'ouverture, avec un lien vers la visite du jour.
 **Sans compte :** pas d'auteur, l'équipe choisie dans le formulaire, une photo, la case de
 cession (`rights_waived`, attribut non stocké, vérifié à la création) ; seulement dans un
 restaurant publié. Une seule file pour tous les visiteurs sans compte
-(`Visit::MAX_PENDING_GUESTS`), sous un verrou consultatif PostgreSQL (`with_guest_lock`). Les
-limites par connexion sont dans `GuestLimits` (voir Routes).
+(`Visit::MAX_PENDING_GUESTS`), sous un verrou consultatif PostgreSQL (`with_guest_lock`), et
+une part bornée par réseau et par site IPv6 (`MAX_PENDING_GUESTS_PER_NETWORK`, `…_PER_SITE`) :
+la visite garde les empreintes HMAC de `GuestLimits` (`guest_network`, `guest_site`) jusqu'à
+sa modération, puis elles sont effacées. Les limites par connexion sont dans `GuestLimits`
+(voir Routes). Personne ne voit les boutons de l'auteur sur une visite sans compte, et sa photo
+se signale comme les autres. Refusée, elle est supprimée avec sa photo après
+`Visit::REJECTED_GUEST_RETENTION` (`PurgeRejectedGuestVisitsJob`, chaque jour).
 
 **Photo obligatoire :** une au moins à la création et après chaque modification, vérifiée par
 `submit` et `revise` (une ancienne visite sans photo en demande donc une pour être modifiée).
@@ -479,7 +484,7 @@ purgées chaque jour (`Reaction.orphaned`).
 - `POST /restaurants/nearby` (`latitude`, `longitude`, `accuracy`) → Restaurants#nearby (JSON : « Je suis au restaurant » ; sans connexion, 401)
 - `GET /visits/new` → Visits#new sans restaurant : « Quel restaurant ? » (recherche `q`, `page`), puis « Pas dans la liste ? » et le formulaire d'un restaurant nouveau avec la visite (sans compte : la recherche seule)
 - `POST /visits` → Visits#create : restaurant nouveau (`restaurant[…]`) et visite (`visit[…]`) ensemble (compte obligatoire)
-- `GET|POST /restaurants/:id/visits…` → Visits#new, create, restaurant déjà choisi (depuis sa fiche ou la recherche) (comptes connectés, 10 créations par heure et par personne). Sans compte, dans un restaurant publié : la visite sans compte, avec les limites de `GuestLimits` par connexion (envois par heure, visites par heure, une par restaurant et par jour), dont les clés de cache sont une empreinte HMAC du réseau, jamais l'adresse
+- `GET|POST /restaurants/:id/visits…` → Visits#new, create, restaurant déjà choisi (depuis sa fiche ou la recherche) (comptes connectés, 10 créations par heure et par personne). Sans compte, dans un restaurant publié : la visite sans compte, avec les limites de `GuestLimits` par connexion (envois par heure, visites par heure, une par restaurant et par jour), et plus larges par site IPv6 (/48), dont les clés de cache sont une empreinte HMAC du réseau, jamais l'adresse
 - `GET /visits/merci` → Visits#thanks : après une visite sans compte, l'invitation à s'inscrire
 - `GET /visits` → Visits#index (« mes visites »)
 - `GET /visits/:id` → Visits#show (visite validée, ou la sienne, ou admin)

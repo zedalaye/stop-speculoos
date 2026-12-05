@@ -37,7 +37,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_equal [ "Ce qu'on garde", "Pourquoi", "Base", "Combien de temps" ], css_select(".data-table thead th[scope=col]").map(&:text)
     assert_equal [
       "jusqu'à la suppression du compte ; jamais activé : 30 jours",
-      "jusqu'à ce que tu les supprimes", "gardées : tu nous les cèdes, sans compte ni lien pour les supprimer",
+      "jusqu'à ce que tu les supprimes", "gardées : tu nous les cèdes, sans compte ni lien pour les supprimer ; pour l'une des tiennes, écris-nous à contact@k-fe.fr pour la faire supprimer. Refusées : supprimées avec leur photo après 30 jours",
       "jusqu'à ce que tu les retires (possible tant que le contenu est publié), ou jusqu'à la suppression de ton compte, de la visite ou du restaurant",
       "gardés, sans ton nom après la suppression du compte",
       "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",
@@ -53,6 +53,8 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       assert_select "tr[data-row=#{row}] .data-value", "le match et la modération"
       assert_select "tr[data-row=#{row}] .data-value", "le service que tu demandes"
     end
+    assert_select "tr[data-row=guest_visits] th", "Visites sans compte : équipe choisie, réponses, avis écrit, photo ; jusqu'à leur modération, une empreinte de l'adresse IP faite avec une clé secrète"
+    assert_equal 30.days, Visit::REJECTED_GUEST_RETENTION
     assert_select "tr[data-row=rate_limits] th", "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais) ; pour les visites sans compte, seulement une empreinte de l'adresse IP, faite avec une clé secrète"
     assert_select "#recipients p", /OpenStreetMap \(OpenStreetMap Foundation, Royaume-Uni\u00a0; ton adresse IP, quand la carte s'affiche\)/
     assert_select "#transfers p", /OpenStreetMap Foundation est au Royaume-Uni\. Infomaniak est en Suisse\./
@@ -76,7 +78,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Personal data"
     assert_select "#controller p", "PrY, #{ApplicationHelper::CONTACT_EMAIL}."
     assert_equal [
-      "until the account is deleted; never activated: 30 days", "until you delete them", "kept: you give them to us, with no account or link to delete them",
+      "until the account is deleted; never activated: 30 days", "until you delete them", "kept: you give them to us, with no account or link to delete them; for one of yours, write to us at contact@k-fe.fr to have it deleted. Rejected: deleted with their photo after 30 days",
       "until you remove them (possible while the content is published), or until your account, the visit or the restaurant is deleted",
       "kept, without your name after the account is deleted",
       "until the team handles them or the photo is gone; without your name after the account is deleted",
@@ -101,7 +103,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
             with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days }, RATE_LIMIT_IP_RETENTION: 3.weeks, CONTACT_RETENTION: 4.months) do
               get privacy_path
               assert_equal [
-                "jusqu'à la suppression du compte ; jamais activé : 11 jours", "jusqu'à ce que tu les supprimes", "gardées : tu nous les cèdes, sans compte ni lien pour les supprimer",
+                "jusqu'à la suppression du compte ; jamais activé : 11 jours", "jusqu'à ce que tu les supprimes", "gardées : tu nous les cèdes, sans compte ni lien pour les supprimer ; pour l'une des tiennes, écris-nous à contact@k-fe.fr pour la faire supprimer. Refusées : supprimées avec leur photo après 30 jours",
                 "jusqu'à ce que tu les retires (possible tant que le contenu est publié), ou jusqu'à la suppression de ton compte, de la visite ou du restaurant",
                 "gardés, sans ton nom après la suppression du compte",
                 "jusqu'à leur traitement par l'équipe ou à la disparition de la photo\u00a0; sans ton nom après la suppression du compte",

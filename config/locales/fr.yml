@@ -154,10 +154,10 @@ fr:
             basis: "le service que tu demandes"
             duration: "jusqu'à ce que tu les supprimes"
           guest_visits:
-            what: "Visites sans compte : équipe choisie, réponses, avis écrit, photo"
+            what: "Visites sans compte : équipe choisie, réponses, avis écrit, photo ; jusqu'à leur modération, une empreinte de l'adresse IP faite avec une clé secrète"
             why: "le match"
             basis: "le service que tu demandes"
-            duration: "gardées : tu nous les cèdes, sans compte ni lien pour les supprimer"
+            duration: "gardées : tu nous les cèdes, sans compte ni lien pour les supprimer ; pour l'une des tiennes, écris-nous à %{email} pour la faire supprimer. Refusées : supprimées avec leur photo après %{rejected}"
           reactions:
             what: "Réactions"
             why: "le match"
@@ -630,6 +630,7 @@ fr:
       no_person: "Une photo de ta tasse, sans personne dessus : sinon, elle est refusée."
       moderation_notice: "Ta visite sera publiée sans pseudo, après validation par l'équipe."
       already_today: "Une visite sans compte par restaurant et par jour depuis ta connexion : reviens demain, ou inscris-toi\u00a0!"
+      network_busy: "Trop de visites sans compte depuis ton réseau en ce moment. Réessaie plus tard, ou inscris-toi\u00a0!"
       too_many:
         one: "Une visite sans compte par heure au plus depuis ta connexion. Réessaie plus tard, ou inscris-toi\u00a0!"
         other: "%{count} visites sans compte par heure au plus depuis ta connexion. Réessaie plus tard, ou inscris-toi\u00a0!"
@@ -921,6 +922,7 @@ fr:
               photo_missing: "Ajoute au moins une photo de ta boisson."
               already_today: "Tu as déjà ajouté une visite ici aujourd'hui : une seule compte par jour et par restaurant. Modifie plutôt celle-là, depuis «\u00a0Mes visites\u00a0»."
               guest_queue_full: "Trop de visites sans compte attendent la modération. Réessaie plus tard, ou inscris-toi\u00a0!"
+              guest_network_queue_full: "Trop de visites sans compte envoyées depuis ta connexion attendent la modération. Réessaie plus tard, ou inscris-toi\u00a0!"
             team:
               format: "%{message}"
               blank: "Choisis l'équipe de ta visite."

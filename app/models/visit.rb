@@ -43,9 +43,15 @@ class Visit < ApplicationRecord
 
   MAX_PHOTOS = 5
   MAX_PHOTOS_PER_USER = 100
-  # Sans compte : une photo, et un nombre borné de visites en attente, tous visiteurs confondus.
+  # Sans compte : une photo, et un nombre borné de visites en attente, tous visiteurs confondus,
+  # et par réseau ou site (guest_network, guest_site : empreintes de GuestLimits) pour qu'un
+  # seul ne remplisse pas la file.
   MAX_GUEST_PHOTOS = 1
   MAX_PENDING_GUESTS = 50
+  MAX_PENDING_GUESTS_PER_NETWORK = 5
+  MAX_PENDING_GUESTS_PER_SITE = 10
+  # Refusées, elles sont supprimées avec leurs photos après ce délai (PurgeRejectedGuestVisitsJob).
+  REJECTED_GUEST_RETENTION = 30.days
 
   # Uniquement des images réencodées par PhotoFile (voir PhotoBatch). Les fichiers sont
   # supprimés par PurgePhotoJob (config/initializers/photo_purge.rb).
@@ -77,6 +83,8 @@ class Visit < ApplicationRecord
   # Signale aux admins une visite modifiée depuis sa validation, jusqu'à leur décision.
   before_save -> { self.revised_after_approval_at = nil }, if: -> { moderated? || rejected? }
   before_save -> { self.resubmissions = 0 }, if: :moderated?
+  # Les empreintes du réseau ne servent qu'à compter les visites en attente : effacées dès la modération.
+  before_save -> { self.guest_network = self.guest_site = nil }, if: -> { moderated? || rejected? }
 
   # Une visite validée remplace pour toujours les plus anciennes. Refait quand elle cesse
   # d'être validée ou est supprimée : rien ne revient, même validée par une version de
@@ -95,6 +103,7 @@ class Visit < ApplicationRecord
       .where(id: ActiveStorage::Attachment.where(record_type: "Visit", name: "photos").select(:record_id))
   }
   scope :guest, -> { where(user_id: nil) }
+  scope :rejected_before, ->(time) { where(rejected_at: ...time) }
   scope :with_account, -> { where.not(user_id: nil) }
 
   # L'avis moyen de la fiche : pour chaque compte et chaque restaurant cité, sa dernière visite
@@ -242,7 +251,15 @@ class Visit < ApplicationRecord
     return :too_many_resubmissions if rejected? && resubmissions >= MAX_RESUBMISSIONS
     return super unless guest?
 
-    :guest_queue_full if self.class.uncached { Visit.guest.pending_moderation.count } >= MAX_PENDING_GUESTS
+    self.class.uncached do
+      pending = Visit.guest.pending_moderation
+      if pending.count >= MAX_PENDING_GUESTS
+        :guest_queue_full
+      elsif (guest_network && pending.where(guest_network:).count >= MAX_PENDING_GUESTS_PER_NETWORK) ||
+          (guest_site && pending.where(guest_site:).count >= MAX_PENDING_GUESTS_PER_SITE)
+        :guest_network_queue_full
+      end
+    end
   end
 
   # Un seul envoi sans compte à la fois : la limite de la file vaut aussi pour des envois simultanés.

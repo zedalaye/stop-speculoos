@@ -192,6 +192,153 @@ class GuestVisitsTest < ActionDispatch::IntegrationTest
     assert_select "#visit_#{visit.id}", text: /Par quelqu'un sans compte \(équipe Love Speculoos\)/
   end
 
+  test "page d'une visite sans compte : ni état ni boutons de l'auteur, connecté ou non ; sa photo se signale" do
+    visit = guest_visit("love", @restaurant)
+    photo = visit.photos_attachments.sole
+    assert_guest_visit_page(visit, photo)
+    assert_difference("PhotoReport.count") { post visit_photo_report_path(visit, photo) }
+    assert_redirected_to visit_path(visit)
+    assert_equal [ photo.id, nil ], PhotoReport.sole.values_at(:photo_id, :user_id)
+
+    sign_in_as users(:alice)
+    assert_guest_visit_page(visit, photo)
+  end
+
+  test "l'auteur d'une visite avec compte garde ses boutons, et ne signale pas sa photo" do
+    visit = visits(:bistrot_alice)
+    photo = add_photo_record(visit)
+    sign_in_as users(:alice)
+    get visit_path(visit)
+    assert_select "#visit-status"
+    assert_select "a[href=?]", edit_visit_path(visit)
+    assert_select "form[action=?]", visit_path(visit)
+    assert_select "form[action=?]", visit_photo_report_path(visit, photo), count: 0
+  end
+
+  test "en IPv6, un /48 a aussi ses limites : visites par restaurant et par jour, par heure ; un autre /48 n'est pas bloqué" do
+    require_vips
+    spots = Array.new(3) { |n| Restaurant.create!(name: "Halte #{n}", address: "#{n} rue Neuve", latitude: 1, longitude: 1, moderated: true) }
+    keys = with_recorded_store do
+      with_constant(GuestLimits, :SITE_VISITS_PER_HOUR, 4) do
+        freeze_time do
+          # Trois réseaux /64 du même /48 dans le même restaurant ; le quatrième attend demain.
+          (1..3).each { |n| assert_difference("Visit.guest.count") { post restaurant_visits_path(spots[0]), params: { visit: guest_params }, headers: ipv6(1, n) } }
+          assert_no_difference("Visit.count") { post restaurant_visits_path(spots[0]), params: { visit: guest_params }, headers: ipv6(1, 4) }
+          assert_response :too_many_requests
+          assert_select "[role=alert]", "Trop de visites sans compte depuis ton réseau en ce moment. Réessaie plus tard, ou inscris-toi\u00a0!"
+          assert_select "#rights-waiver input[type=checkbox]"
+
+          # Le refus du /48 a rendu les places du /64 : il passe ailleurs, jusqu'à la limite horaire du /48.
+          assert_difference("Visit.guest.count") { post restaurant_visits_path(spots[1]), params: { visit: guest_params }, headers: ipv6(1, 4) }
+          assert_no_difference("Visit.count") { post restaurant_visits_path(spots[2]), params: { visit: guest_params }, headers: ipv6(1, 5) }
+          assert_response :too_many_requests
+
+          assert_difference("Visit.guest.count") { post restaurant_visits_path(spots[0]), params: { visit: guest_params }, headers: ipv6(2, 1) }
+        end
+      end
+    end
+
+    keys.each do |key|
+      assert_no_match(/2001|db8/i, key)
+      assert_match(/\Aguest-visits:(hour|day:\d{4}-\d\d-\d\d:\d+|site-hour|site-day:\d{4}-\d\d-\d\d:\d+):\h{32}\z/, key)
+    end
+    assert keys.any? { |key| key.start_with?("guest-visits:site-") }
+  end
+
+  test "en IPv4, pas de compteur de site : c'est le réseau" do
+    require_vips
+    keys = with_recorded_store { post restaurant_visits_path(@restaurant), params: { visit: guest_params }, headers: network(1) }
+    assert_equal 2, keys.size
+    assert_empty keys.grep(/site/)
+  end
+
+  test "envois par /48 : au plus 30 par heure, quel que soit le /64" do
+    require_vips
+    with_rate_limit_store do
+      freeze_time do
+        30.times { |n| post restaurant_visits_path(@restaurant), params: { visit: guest_params(rights_waived: nil).compact }, headers: ipv6(1, n) }
+        assert_response :unprocessable_entity
+        post restaurant_visits_path(@restaurant), params: { visit: guest_params }, headers: ipv6(1, 99)
+        assert_response :too_many_requests
+        assert_select "[role=alert]", /depuis ton réseau/
+        post restaurant_visits_path(@restaurant), params: { visit: guest_params(rights_waived: nil).compact }, headers: ipv6(2, 1)
+        assert_response :unprocessable_entity
+      end
+    end
+  end
+
+  test "visites en attente : une part bornée par connexion et par /48, libérée par la modération" do
+    require_vips
+    spots = Array.new(4) { |n| Restaurant.create!(name: "Halte #{n}", address: "#{n} rue Neuve", latitude: 1, longitude: 1, moderated: true) }
+    with_constant(Visit, :MAX_PENDING_GUESTS_PER_NETWORK, 2) do
+      with_constant(Visit, :MAX_PENDING_GUESTS_PER_SITE, 3) do
+        2.times { |n| assert_difference("Visit.guest.count") { post restaurant_visits_path(spots[n]), params: { visit: guest_params }, headers: network(1) } }
+        assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
+          perform_enqueued_jobs(only: [ PurgePhotoJob, ActiveStorage::PurgeJob ]) { post restaurant_visits_path(spots[2]), params: { visit: guest_params }, headers: network(1) }
+        end
+        assert_response :unprocessable_entity
+        assert_select "[role=alert] li", "Trop de visites sans compte envoyées depuis ta connexion attendent la modération. Réessaie plus tard, ou inscris-toi\u00a0!"
+        assert_difference("Visit.guest.count") { post restaurant_visits_path(spots[2]), params: { visit: guest_params }, headers: network(2) }
+
+        # Empreintes seulement, effacées par la modération, acceptée ou refusée.
+        first, second = Visit.guest.where.not(guest_network: nil).order(:id).first(2)
+        assert_match(/\A\h{32}\z/, first.guest_network)
+        assert_equal first.guest_network, first.guest_site
+        first.approve!
+        second.reject!
+        assert_equal [ nil, nil ], first.reload.values_at(:guest_network, :guest_site)
+        assert_equal [ nil, nil ], second.reload.values_at(:guest_network, :guest_site)
+        assert_difference("Visit.guest.count") { post restaurant_visits_path(spots[3]), params: { visit: guest_params }, headers: network(1) }
+
+        # Par /48 : trois en attente, quel que soit le /64.
+        3.times { |n| assert_difference("Visit.guest.count") { post restaurant_visits_path(spots[0]), params: { visit: guest_params }, headers: ipv6(1, n) } }
+        assert_no_difference("Visit.count") { post restaurant_visits_path(spots[1]), params: { visit: guest_params }, headers: ipv6(1, 9) }
+        assert_response :unprocessable_entity
+        assert_select "[role=alert] li", /depuis ta connexion attendent la modération/
+        assert_not_equal *Visit.guest.where.not(guest_site: nil).last.values_at(:guest_network, :guest_site)
+      end
+    end
+  end
+
+  test "les places sont rendues, avec une durée, même si l'enregistrement lève une exception" do
+    require_vips
+    calls = []
+    memory = ActiveSupport::Cache::MemoryStore.new
+    store = ApplicationController.cache_store
+    store.define_singleton_method(:increment) do |key, amount, **options|
+      calls << [ key, amount, options[:expires_in] ] if key.start_with?("guest-visits:")
+      memory.increment(key, amount, **options)
+    end
+    original = Visit.instance_method(:submit)
+    Visit.define_method(:submit) { |**| raise "panne" }
+    assert_raises(RuntimeError) { post restaurant_visits_path(@restaurant), params: { visit: guest_params }, headers: ipv6(1, 1) }
+    Visit.define_method(:submit, original)
+
+    taken, given_back = calls.partition { |_, amount, _| amount == 1 }
+    assert_equal 4, taken.size
+    assert_equal taken.map { |key, _, expires_in| [ key, -1, expires_in ] }.sort, given_back.sort
+    assert_equal [ 1.day, 1.hour ], taken.map(&:last).uniq.sort.reverse
+    taken.each { |key, *| assert_equal 0, memory.read(key, raw: true).to_i }
+
+    # Un compteur expiré entre-temps : celui que crée la restitution expire aussi.
+    travel 2.days do
+      calls.clear
+      Visit.define_method(:submit) { |**| memory.clear; false }
+      post restaurant_visits_path(@restaurant), params: { visit: guest_params }, headers: ipv6(1, 1)
+      assert calls.select { |_, amount, _| amount == -1 }.all? { |_, _, expires_in| expires_in.present? }
+    end
+    travel 3.days + 1.minute do
+      calls.select { |_, amount, _| amount == -1 }.each { |key, *| assert_nil memory.read(key, raw: true) }
+    end
+
+    # Sans panne, la même connexion passe.
+    Visit.define_method(:submit, original)
+    assert_difference("Visit.guest.count") { post restaurant_visits_path(@restaurant), params: { visit: guest_params }, headers: ipv6(1, 1) }
+  ensure
+    Visit.define_method(:submit, original) if original
+    store.singleton_class.remove_method(:increment) if store.singleton_class.method_defined?(:increment, false)
+  end
+
   private
 
   def guest_params(**changes)
@@ -200,6 +347,21 @@ class GuestVisitsTest < ActionDispatch::IntegrationTest
 
   def network(number)
     { "REMOTE_ADDR" => "198.51.100.#{number}" }
+  end
+
+  def assert_guest_visit_page(visit, photo)
+    get visit_path(visit)
+    assert_response :success
+    assert_select "#visit-status", count: 0
+    assert_select "a[href=?]", edit_visit_path(visit), count: 0
+    assert_select "form[action=?]", visit_path(visit), count: 0
+    assert_select "main a[href=?]", visits_path, count: 0
+    assert_select "form[action=?]", visit_photo_report_path(visit, photo)
+  end
+
+  # Réseau /64 number dans le /48 site.
+  def ipv6(site, number)
+    { "REMOTE_ADDR" => "2001:db8:#{site}:#{number}::7" }
   end
 
   # Comme with_rate_limit_store, en gardant les clés écrites.

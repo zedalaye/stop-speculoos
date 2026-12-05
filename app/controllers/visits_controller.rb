@@ -24,6 +24,7 @@ class VisitsController < ApplicationController
   # réussis ou non (chaque photo se décode). Les visites enregistrées ont leur propre limite.
   rate_limit to: 60, within: 10.minutes, only: :new, by: -> { guest_network_key }, with: :too_many_searches, name: "guest-search", if: -> { !user_signed_in? && searching? }
   rate_limit to: GuestLimits::ATTEMPTS_PER_HOUR, within: 1.hour, only: :create, by: -> { guest_network_key }, with: :too_many_guest_attempts, name: "guest-attempts", unless: :user_signed_in?
+  rate_limit to: GuestLimits::SITE_ATTEMPTS_PER_HOUR, within: 1.hour, only: :create, by: -> { guest_site_key }, with: :too_many_guest_site_attempts, name: "guest-site-attempts", if: -> { !user_signed_in? && guest_ipv6_site? }
 
   # « Mes visites », quel que soit leur état.
   def index
@@ -84,19 +85,29 @@ class VisitsController < ApplicationController
   private
 
   # Visite sans compte, dans un restaurant publié : une place réservée dans les limites de
-  # GuestLimits, rendue si la visite n'est pas enregistrée.
+  # GuestLimits, rendue si la visite n'est pas enregistrée, même après une exception.
   def create_as_guest
-    @visit = Visit.new(guest_visit_params.merge(restaurant: @restaurant))
+    @visit = new_guest_visit
     refusal = reserve_guest_visit(@restaurant)
     return refuse_guest_visit(refusal) if refusal
 
-    if @visit.submit(new_photos: new_photos)
+    begin
+      saved = @visit.submit(new_photos: new_photos)
+    ensure
+      release_guest_visit unless saved
+    end
+
+    if saved
       redirect_to visit_thanks_path(restaurant_id: @restaurant.id), status: :see_other
     else
-      release_guest_visit(@restaurant)
       log_refusal
       render :new, status: :unprocessable_entity
     end
+  end
+
+  # Les empreintes du réseau et du site comptent ses visites en attente (Visit#submission_refusal).
+  def new_guest_visit
+    Visit.new(guest_visit_params.merge(restaurant: @restaurant, guest_network: guest_network_key, guest_site: guest_site_key))
   end
 
   def refuse_guest_visit(refusal)
@@ -105,8 +116,13 @@ class VisitsController < ApplicationController
   end
 
   def too_many_guest_attempts
-    @visit = Visit.new(guest_visit_params.merge(restaurant: @restaurant))
+    @visit = new_guest_visit
     refuse_guest_visit(:too_many)
+  end
+
+  def too_many_guest_site_attempts
+    @visit = new_guest_visit
+    refuse_guest_visit(:network_busy)
   end
 
   # Motifs d'un formulaire refusé (champ et clé d'erreur, jamais ce qui a été saisi) : pour
