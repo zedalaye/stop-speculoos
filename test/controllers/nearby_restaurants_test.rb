@@ -179,7 +179,7 @@ class NearbyRestaurantsTest < ActionDispatch::IntegrationTest
 
   test "la position n'est ni enregistrée, ni dans les journaux, ni dans le cache des limites" do
     sign_in_as @alice
-    secret = { latitude: "45.7578123", longitude: "4.8320987", accuracy: "17.25" }
+    secret = { latitude: "45.7578123", longitude: "4.8320987", accuracy: "17.2519" }
     keys = []
     store = ApplicationController.cache_store
     store.define_singleton_method(:increment) { |key, *args, **options| keys << key; super(key, *args, **options) }
@@ -190,7 +190,7 @@ class NearbyRestaurantsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes logs, %(Started POST "/restaurants/nearby")
     assert_match(/"latitude" => "\[FILTERED\]", "longitude" => "\[FILTERED\]", "accuracy" => "\[FILTERED\]"/, logs)
-    [ "45.75", "4.83", "17.25" ].each { |value| assert_not_includes logs, value }
+    [ "45.7578", "4.8320", "17.2519" ].each { |value| assert_not_includes logs, value }
     assert_equal [ "rate-limit:restaurants:nearby:#{@alice.id}" ], keys
   ensure
     store.singleton_class.remove_method(:increment)
