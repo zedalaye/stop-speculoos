@@ -67,7 +67,7 @@ class FormLogsTest < ActionDispatch::IntegrationTest
 
   test "« Je suis au restaurant » : ni la position ni la précision, en POST, jamais dans l'adresse demandée" do
     sign_in_as users(:alice)
-    position = { latitude: "47.1234", longitude: "-1.6543", accuracy: "37" }
+    position = { latitude: "47.8123456", longitude: "-1.9876543", accuracy: "37.4821" }
     logs = capture_logs { post nearby_restaurants_path, params: position }
     assert_response :success
     assert_filtered logs, %w[latitude longitude accuracy]
