@@ -97,7 +97,7 @@ class ReactionsControllerTest < ActionDispatch::IntegrationTest
     before = paths.map { |path| queries { get path } }
 
     [ users(:alice), users(:bob) ].each do |author|
-      3.times { Visit.create!(user: author, restaurant: @restaurant, **rated, moderated: true) }
+      3.times { |n| Visit.create!(user: author, restaurant: @restaurant, **rated, moderated: true, created_at: (n + 2).days.ago) }
     end
     @restaurant.visits.each { |visit| [ users(:bob), users(:diane) ].each { |user| Reaction.set(visit, user, "👍") } }
     assert_equal before, paths.map { |path| queries { get path } }

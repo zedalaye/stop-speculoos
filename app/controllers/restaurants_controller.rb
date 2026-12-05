@@ -8,11 +8,11 @@ class RestaurantsController < ApplicationController
   rate_limit to: 60, within: 10.minutes, only: :place, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "place"
   rate_limit to: 20, within: 10.minutes, only: :nearby, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "nearby"
 
-  # Une page de liste ou une zone de carte : les mêmes filtres (q, region, advantage). Sans
+  # Une page de liste ou une zone de carte : les mêmes filtres (q, region, biscuit). Sans
   # JavaScript, la liste et ses filtres suffisent. La zone (south, west, north, east) est
   # obligatoire pour le JSON : jamais tous les restaurants d'un coup.
   def index
-    @list = RestaurantList.new(query: text_param(params[:q]), region: text_param(params[:region]), advantage: text_param(params[:advantage]), page: text_param(params[:page]))
+    @list = RestaurantList.new(query: text_param(params[:q]), region: text_param(params[:region]), biscuit: text_param(params[:biscuit]), page: text_param(params[:page]))
 
     respond_to do |format|
       format.html
@@ -23,7 +23,7 @@ class RestaurantsController < ApplicationController
         shown = @list.zone(zone)
         render json: {
           restaurants: shown.restaurants.map { |r|
-            { id: r.id, name: r.name, address: r.address, latitude: r.latitude.to_f, longitude: r.longitude.to_f, match: helpers.match_summary(shown.matches[r.id]) }
+            { id: r.id, name: r.name, address: r.address, latitude: r.latitude.to_f, longitude: r.longitude.to_f, biscuit: (helpers.biscuit_summary(shown.biscuits[r.id]) if r.published?) }
           },
           clusters: shown.clusters
         }
@@ -33,8 +33,10 @@ class RestaurantsController < ApplicationController
 
   def show
     @restaurant = Restaurant.visible_to(current_user).find(params[:id])
-    @match = Match.for([ @restaurant ])[@restaurant.id]
-    @strong_points = StrongPoints.for([ @restaurant ]).fetch(@restaurant.id, [])
+    if @restaurant.published?
+      @biscuit = Visit.latest_biscuits([ @restaurant.id ])[@restaurant.id]
+      @review = RestaurantReview.for(@restaurant)
+    end
     @visits = @restaurant.visits.moderated.visible_to(current_user).recent.includes(:user, photos_attachments: :blob)
     @tally = Reaction::Tally.new([ @restaurant, *@visits ], current_user)
   end

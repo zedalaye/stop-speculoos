@@ -3,30 +3,42 @@ module VisitsHelper
     tag.span(t("visits.served.#{visit.accompaniment}"), class: "inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800")
   end
 
-  # Pseudo, et équipe de la visite si elle en a une.
+  # Pseudo, et équipe de la visite si elle en a une ; sans compte, l'équipe seule.
   def visit_author(visit)
+    return t("visits.guest_author", team: t("teams.names.#{visit.team}")) if visit.guest?
+
     visit.team ? t("visits.author_with_team", username: visit.user.username, team: t("teams.names.#{visit.team}")) : visit.user.username
   end
 
-  # Réponses possibles à une question, sans « Je ne sais pas ».
+  # Réponses possibles à une question, sans « Je préfère ne pas me prononcer ».
   def visit_answers
     Scoring::ANSWERS.each_with_index.to_h { |answer, value| [ value, t("visits.answers.#{answer}") ] }
   end
 
-  # Pour les admins, tout ce qui compte dans la note : libellé => valeur.
-  def visit_rating(visit)
-    answer = ->(value) { value.nil? ? t("visits.dont_know") : visit_answers.fetch(value) }
-    score = visit.score
+  # Réponse enregistrée, dans l'échelle de la visite (l'ancienne pour les plus anciennes, et
+  # toujours pour « C'était bon et soigné ? », qui n'est plus demandé).
+  OLD_ANSWERS = %i[not_really a_little a_lot hugely].freeze
 
-    rating = { t("admin.visits.team") => visit.team ? t("teams.names.#{visit.team}") : t("admin.visits.no_team") }
-    rating[t("visits.accompaniment_rating")] = answer.(visit.accompaniment_rating) if visit.accompaniment_other?
-    Scoring::QUESTIONS.each { |question| rating[t("visits.questions.#{question}.title")] = answer.(visit[question]) }
-    rating.merge(t("admin.visits.score") => score ? "#{match_score_value(score)} / #{Scoring::SCALE}" : t("admin.visits.no_score"))
+  def visit_answer(value, old: false)
+    return t("visits.no_opinion") if value.nil?
+
+    old ? t("visits.old_answers.#{OLD_ANSWERS.fetch(value)}") : t("visits.answers.#{Scoring::ANSWERS.fetch(value)}")
   end
 
-  # Un visage par réponse, de la moins à la plus enthousiaste. Le libellé reste toujours
-  # visible, et « Je ne sais pas » n'a pas de visage.
-  FACES = %w[😐 🙂 😊 🤩].freeze
+  # Pour les admins, ce qui fait les points de la visite : libellé => valeur.
+  def visit_rating(visit)
+    rating = { t("admin.visits.team") => visit.team ? t("teams.names.#{visit.team}") : t("admin.visits.no_team") }
+    rating[t("admin.visits.author")] = t("admin.visits.guest") if visit.guest?
+    rating[t("visits.accompaniment_rating")] = visit_answer(visit.accompaniment_rating, old: true) if visit.accompaniment_rating
+    old = visit.answer_scale != Scoring::ANSWER_SCALE
+    Scoring::QUESTIONS.each { |question| rating[t("visits.questions.#{question}.title")] = visit_answer(visit[question], old:) }
+    points = visit.points
+    rating.merge(t("admin.visits.points") => points ? t("admin.visits.points_value", count: points, points: points_value(points)) : t("admin.visits.no_points"))
+  end
+
+  # Un visage par réponse, de la moins bonne à la meilleure. Le libellé reste toujours
+  # visible, et « Je préfère ne pas me prononcer » n'a pas de visage.
+  FACES = %w[😕 🙂 🤩].freeze
 
   # Boutons radio d'un fieldset, chacun dans son libellé. choices : valeur => texte.
   def visit_radios(form, attribute, choices, faces: false, **options)

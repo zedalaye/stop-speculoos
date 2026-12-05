@@ -1,16 +1,20 @@
 # Visites d'avant les équipes : publiées ou en attente, mais sans équipe, réponses ni photo.
+# Une seule visite par compte, restaurant et jour : elles sont d'il y a quelques jours (les
+# tests ajoutent les leurs aujourd'hui), et les secondes de la veille de la première.
 petit_cafe_alice:
   user: alice
   restaurant: petit_cafe
   accompaniment: other
   comment: Un carré de chocolat noir, parfait.
   moderated: true
+  visited_on: <%= Date.current - 10 %>
 
 petit_cafe_bob:
   user: bob
   restaurant: petit_cafe
   accompaniment: other
   moderated: true
+  visited_on: <%= Date.current - 10 %>
 
 # Non modérée : ne doit pas compter.
 petit_cafe_en_attente:
@@ -18,6 +22,7 @@ petit_cafe_en_attente:
   restaurant: petit_cafe
   accompaniment: speculoos
   moderated: false
+  visited_on: <%= Date.current - 11 %>
 
 brasserie_alice:
   user: alice
@@ -25,21 +30,25 @@ brasserie_alice:
   accompaniment: speculoos
   comment: Le speculoos habituel.
   moderated: true
+  visited_on: <%= Date.current - 10 %>
 
 bistrot_alice:
   user: alice
   restaurant: bistrot
   accompaniment: speculoos
   moderated: true
+  visited_on: <%= Date.current - 10 %>
 
 bistrot_bob:
   user: bob
   restaurant: bistrot
   accompaniment: other
   moderated: true
+  visited_on: <%= Date.current - 10 %>
 
 bistrot_bob_encore:
   user: bob
   restaurant: bistrot
   accompaniment: other
   moderated: true
+  visited_on: <%= Date.current - 11 %>

@@ -35,9 +35,25 @@ module PagesHelper
     Scoring::TEAMS.to_h { |team| [ team.to_sym, t("teams.names.#{team}") ] }
   end
 
-  # Note d'une visite avec un speculoos et la meilleure réponse à chaque question.
-  def rules_example_score(team)
-    answers = Array.new(Scoring::QUESTIONS.size, Scoring::ANSWERS.size - 1)
-    rules_number(Scoring.score(team:, accompaniment: "speculoos", accompaniment_rating: nil, answers:))
+  # Une case du barème : « 1 + 4 = 5 », « 1 − 1 = 0 ».
+  def rules_formula(team, accompaniment)
+    visit, bonus = Scoring::POINTS[:visit], Scoring::POINTS[:biscuit].fetch(team).fetch(accompaniment)
+    "#{visit} #{bonus.negative? ? "−" : "+"} #{bonus.abs} = #{points_value(visit + bonus)}"
+  end
+
+  # Le biscuit qui coûte à une équipe (le −1 assumé), s'il y en a un.
+  def rules_penalty
+    Scoring::TEAMS.each do |team|
+      Scoring::POINTS[:biscuit].fetch(team).each { |accompaniment, points| return [ team, accompaniment, points ] if points.negative? }
+    end
+    nil
+  end
+
+  # Exemple : une visite qui a tout, chez Stop (le meilleur biscuit), et une visite sans bonus
+  # avec un speculoos chez Love.
+  def rules_example
+    stop = Scoring.visit_points(team: "stop", accompaniment: Scoring.best_biscuit("stop"), answered: Scoring::QUESTIONS.size, comment_length: Scoring::POINTS[:comment_min_length])
+    love = Scoring.visit_points(team: "love", accompaniment: "speculoos")
+    { stop_points: points_value(stop), love_points: points_value(love), stop_served: t("visits.accompaniments.#{Scoring.best_biscuit("stop")}").downcase }
   end
 end

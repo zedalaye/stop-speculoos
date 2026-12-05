@@ -1,6 +1,6 @@
-<%# locals: (match:) %>
-<%# En tête de l'accueil : toutes les visites qui comptent, tous restaurants confondus. Ni
-    restaurant ni pseudo ici. Assez compact pour tenir sur le premier écran. %>
+<%# locals: (board:) %>
+<%# En tête de l'accueil : les points de toutes les visites acceptées. Ni restaurant ni pseudo
+    ici. Assez compact pour tenir sur le premier écran. %>
 <section id="grand-match" class="box" aria-labelledby="grand-match-title">
   <div class="mx-auto max-w-xl space-y-3 text-center">
     <div>
@@ -8,10 +8,11 @@
       <p class="font-bold text-balance"><%= t("grand_match.subtitle") %></p>
     </div>
 
-    <% state = match_state(match) %>
-    <p class="grand-match-label adv adv-<%= state %> -rotate-1 text-lg sm:text-2xl"><%= render "shared/icon", name: state %><span class="text-balance"><%= grand_match_label(match) %></span></p>
+    <% state = match_state(board) %>
+    <p class="grand-match-label adv adv-<%= state %> -rotate-1 text-lg sm:text-2xl"><%= render "shared/icon", name: state %><span class="text-balance"><%= grand_match_label(board) %></span></p>
 
-    <%= render "restaurants/scene", match: match %>
-    <%= render "restaurants/team_scores", match: match, id: "grand-match-scores", global: true %>
+    <%= render "restaurants/scene", pull: rope_pull(board) %>
+    <%= render "restaurants/team_scores", board: board, id: "grand-match-scores" %>
+    <p class="text-sm"><%= link_to t("grand_match.points_link"), rules_path(anchor: "points"), class: "link" %></p>
   </div>
 </section>

@@ -7,14 +7,33 @@ class Visit < ApplicationRecord
   include Moderatable
   include Reactable
 
-  belongs_to :user
+  # Sans auteur : une visite sans compte (guest?), qui n'a que l'équipe choisie dans le formulaire.
+  belongs_to :user, optional: true
   belongs_to :restaurant
 
   # Équipe de l'auteur à la création : ni son changement d'équipe, ni une modification de la
-  # visite ne la changent. Vide pour les visites d'avant les équipes.
+  # visite ne la changent. Vide pour les visites d'avant les équipes. Sans compte : celle
+  # choisie pour cette visite.
   enum :team, Scoring::TEAMS.index_by(&:itself), prefix: true, validate: { allow_nil: true }
   attr_readonly :team
-  before_validation -> { self.team = user&.team }, on: :create
+  before_validation -> { self.team = user.team }, on: :create, if: :user
+
+  # Jour de la visite, à l'heure de Paris : une seule par compte, restaurant et jour (index
+  # unique en base, et one_a_day pour le dire dans le formulaire). Vide pour les anciennes
+  # visites de trop un même jour, qui ne rapportent rien.
+  DAY_ZONE = "Europe/Paris"
+  attr_readonly :visited_on
+  before_validation -> { self.visited_on ||= Visit.day_of(created_at || Time.current) }, on: :create
+
+  # Échelle des réponses de soin : la nouvelle pour toute visite créée ou dont les réponses
+  # changent (la base garde l'ancienne par défaut, pour l'ancienne version pendant un déploiement).
+  attribute :answer_scale, :integer, default: Scoring::ANSWER_SCALE
+
+  # Visite sans compte : la personne cède sa photo et son avis, case cochée à chaque envoi.
+  # Rien n'est enregistré de plus : sans compte, personne ne pourra la modifier ni la supprimer.
+  attribute :rights_waived, :boolean
+  validates :rights_waived, acceptance: { accept: true, allow_nil: false }, on: :create, if: :guest?
+  validate :guest_restaurant_published, on: :create, if: :guest?
 
   # Ce qui accompagnait la boisson.
   enum :accompaniment, %w[speculoos other nothing].index_by(&:itself), prefix: true, validate: true
@@ -24,6 +43,9 @@ class Visit < ApplicationRecord
 
   MAX_PHOTOS = 5
   MAX_PHOTOS_PER_USER = 100
+  # Sans compte : une photo, et un nombre borné de visites en attente, tous visiteurs confondus.
+  MAX_GUEST_PHOTOS = 1
+  MAX_PENDING_GUESTS = 50
 
   # Uniquement des images réencodées par PhotoFile (voir PhotoBatch). Les fichiers sont
   # supprimés par PurgePhotoJob (config/initializers/photo_purge.rb).
@@ -39,11 +61,13 @@ class Visit < ApplicationRecord
   validates :comment, length: { maximum: 1000 }, allow_blank: true
 
   validates :team, presence: true, on: :create
-  validates :accompaniment_rating, *Scoring::QUESTIONS, numericality: { only_integer: true, in: 0...Scoring::ANSWERS.size, message: :invalid_answer }, allow_nil: true
+  # Réponses facultatives, sur l'échelle actuelle ; celles de l'ancienne ne sont plus vérifiées.
+  validates *Scoring::QUESTIONS, numericality: { only_integer: true, in: 0...Scoring::ANSWERS.size, message: :invalid_answer }, allow_nil: true,
+    if: -> { answer_scale == Scoring::ANSWER_SCALE }
+  # « C'était bon et soigné ? » n'est plus demandé ; l'ancienne réponse reste, avec « Autre chose ».
   before_validation -> { self.accompaniment_rating = nil unless accompaniment_other? }
-  # Vérifié quand les réponses changent : une visite d'avant les notes reste modérable, et
-  # son commentaire modifiable.
-  validate :enough_answers, :accompaniment_rated, if: -> { new_record? || rating_changed? }
+
+  validate :one_a_day, on: :create, if: :user
 
   validate :acceptable_photos
 
@@ -57,25 +81,44 @@ class Visit < ApplicationRecord
   # Une visite validée remplace pour toujours les plus anciennes. Refait quand elle cesse
   # d'être validée ou est supprimée : rien ne revient, même validée par une version de
   # l'application d'avant cette règle.
-  after_save :replace_older_visits, if: -> { moderated? || moderated_before_last_save }
-  before_destroy :replace_older_visits, if: :moderated?, unless: :destroyed_by_association
+  # Seulement pour l'avis moyen de la fiche : les points, eux, comptent chaque visite.
+  after_save :replace_older_visits, if: -> { user_id && (moderated? || moderated_before_last_save) }
+  before_destroy :replace_older_visits, if: -> { user_id && moderated? }, unless: :destroyed_by_association
 
   scope :recent, -> { order(created_at: :desc) }
 
-  # Visites qui comptent dans les notes : validées, non remplacées, notées et avec au moins
-  # une photo.
-  scope :counted, -> {
-    answers = Arel::Nodes::NamedFunction.new("num_nonnulls", Scoring::QUESTIONS.map { |question| arel_table[question] })
-    moderated.where(replaced: false).where.not(team: nil).where(answers.gteq(Scoring::MIN_ANSWERS))
-      .where("visits.accompaniment <> 'other' OR visits.accompaniment_rating IS NOT NULL")
+  # Visites qui rapportent des points (Scoreboard) : acceptées, avec une équipe, un jour (une
+  # par compte, restaurant et jour), au moins une photo, dans un restaurant publié. Une photo
+  # retirée par un admin retire les points jusqu'à ce qu'une autre soit validée.
+  scope :earning, -> {
+    moderated.where.not(team: nil).where.not(visited_on: nil).where(restaurant_id: Restaurant.published.select(:id))
       .where(id: ActiveStorage::Attachment.where(record_type: "Visit", name: "photos").select(:record_id))
   }
+  scope :guest, -> { where(user_id: nil) }
+  scope :with_account, -> { where.not(user_id: nil) }
 
-  # Celles des notes, dans les restaurants cités : pour chaque personne et chaque
-  # restaurant, la dernière créée qui compte, toutes équipes confondues.
-  def self.latest_counted(restaurant_ids)
-    counted.where(restaurant_id: restaurant_ids).select("DISTINCT ON (visits.restaurant_id, visits.user_id) visits.*")
+  # L'avis moyen de la fiche : pour chaque compte et chaque restaurant cité, sa dernière visite
+  # qui rapporte, non remplacée, sur l'échelle actuelle. Ni les visites sans compte, ni
+  # l'ancienne échelle.
+  def self.latest_reviews(restaurant_ids)
+    earning.with_account.where(restaurant_id: restaurant_ids, replaced: false, answer_scale: Scoring::ANSWER_SCALE)
+      .select("DISTINCT ON (visits.restaurant_id, visits.user_id) visits.*")
       .order(:restaurant_id, :user_id, created_at: :desc, id: :desc)
+  end
+
+  # Ce qui accompagnait la boisson à la dernière visite qui rapporte de chaque restaurant cité,
+  # avec ou sans compte : identifiant de restaurant => visite (accompaniment, visited_on).
+  def self.latest_biscuits(restaurant_ids)
+    earning.where(restaurant_id: restaurant_ids).select("DISTINCT ON (visits.restaurant_id) visits.id, visits.restaurant_id, visits.accompaniment, visits.visited_on")
+      .reorder(:restaurant_id, created_at: :desc, id: :desc).index_by(&:restaurant_id)
+  end
+
+  def self.day_of(time)
+    time.in_time_zone(DAY_ZONE).to_date
+  end
+
+  def self.today
+    day_of(Time.current)
   end
 
   # Une visite validée n'est publique que si son restaurant l'est aussi.
@@ -99,16 +142,31 @@ class Visit < ApplicationRecord
 
     visits.to_h do |visit|
       others = found.values_at(*copies.values_at(*checksums[visit.id]).flatten.uniq).compact
-      [ visit.id, others.reject { |other| other.user_id == visit.user_id }.sort_by(&:id) ]
+      [ visit.id, others.reject { |other| visit.user_id && other.user_id == visit.user_id }.sort_by(&:id) ]
     end
   end
 
-  # Note sur Scoring::SCALE, non arrondie ; nil sans équipe ou sans assez de réponses.
-  def score
-    answers = Scoring::QUESTIONS.map { |question| self[question] }
-    return if team.nil? || answers.compact.size < Scoring::MIN_ANSWERS || (accompaniment_other? && accompaniment_rating.nil?)
+  def guest?
+    user_id.nil? && user.nil?
+  end
 
-    Scoring.score(team:, accompaniment:, accompaniment_rating:, answers:)
+  # Points de la visite une fois acceptée, sans la bienvenue (Scoring) ; nil sans équipe.
+  def points
+    Scoring.visit_points(team:, accompaniment:, guest: guest?, answered: answered_count, comment_length: comment.to_s.length) if team
+  end
+
+  # Réponses aux questions de soin, sans « Je préfère ne pas me prononcer ».
+  def answered_count
+    Scoring::QUESTIONS.count { |question| self[question] }
+  end
+
+  # Réponses de l'ancienne échelle : elles ne se lisent pas sur la nouvelle. Le formulaire
+  # repart de « Je préfère ne pas me prononcer » ; enregistrées, elles passent à la nouvelle.
+  def forget_old_answers
+    return if answer_scale == Scoring::ANSWER_SCALE
+
+    Scoring::QUESTIONS.each { |question| self[question] = nil }
+    self.answer_scale = Scoring::ANSWER_SCALE
   end
 
   # Personne ne réagit à sa propre visite.
@@ -127,17 +185,11 @@ class Visit < ApplicationRecord
     restaurant.user = user if restaurant&.new_record?
     return refuse_without_photo if new_photos.empty?
 
-    adopt_known_place
-    return false if invalid?
-
-    with_stored(new_photos) do |blobs|
-      adopt_known_place
-      refusal = submission_refusal
-      next refuse_submission(refusal) if refusal
-
-      self.photos = blobs
-      save_with_restaurant
-    end
+    submit_with_photos(new_photos)
+  rescue ActiveRecord::RecordNotUnique
+    # Une autre visite du même jour, enregistrée à l'instant par l'ancienne version de l'application.
+    errors.add(:base, :already_today)
+    false
   end
 
   def joined_known_restaurant?
@@ -163,6 +215,7 @@ class Visit < ApplicationRecord
 
     revised = with_stored(new_photos, kept: kept.(photos_attachments).size) do |blobs|
       with_lock do
+        forget_old_answers if (attributes.keys.map(&:to_sym) & Scoring::QUESTIONS).any?
         assign_attributes(attributes)
         remaining = kept.(photos_attachments)
         next refuse_without_photo if remaining.empty? && blobs.empty?
@@ -184,8 +237,25 @@ class Visit < ApplicationRecord
     revised
   end
 
+  # Sans compte, la file est bornée pour tous les visiteurs ensemble (verrou de with_guest_lock).
   def submission_refusal
-    rejected? && resubmissions >= MAX_RESUBMISSIONS ? :too_many_resubmissions : super
+    return :too_many_resubmissions if rejected? && resubmissions >= MAX_RESUBMISSIONS
+    return super unless guest?
+
+    :guest_queue_full if self.class.uncached { Visit.guest.pending_moderation.count } >= MAX_PENDING_GUESTS
+  end
+
+  # Un seul envoi sans compte à la fois : la limite de la file vaut aussi pour des envois simultanés.
+  def self.with_guest_lock(&)
+    transaction do
+      connection.execute("SELECT pg_advisory_xact_lock(hashtext('visits:guests'))")
+      yield
+    end
+  end
+
+  # Photos qu'une visite peut avoir.
+  def max_photos
+    guest? ? MAX_GUEST_PHOTOS : MAX_PHOTOS
   end
 
   # Dans l'ordre d'ajout.
@@ -194,6 +264,20 @@ class Visit < ApplicationRecord
   end
 
   private
+
+  def submit_with_photos(new_photos)
+    adopt_known_place
+    return false if invalid?
+
+    with_stored(new_photos) do |blobs|
+      adopt_known_place
+      refusal = submission_refusal
+      next refuse_submission(refusal) if refusal
+
+      self.photos = blobs
+      save_with_restaurant
+    end
+  end
 
   # Le lieu de Google est déjà dans l'app : la visite va au restaurant connu s'il peut le
   # choisir et s'il est à la position reçue (moins de DUPLICATE_DISTANCE). Sinon (en attente
@@ -245,16 +329,16 @@ class Visit < ApplicationRecord
     Visit.where(id: older.order(created_at: :desc, id: :desc).lock.ids).update_all(replaced: true)
   end
 
-  def rating_changed?
-    (Scoring::QUESTIONS + %i[accompaniment accompaniment_rating]).any? { |attribute| attribute_changed?(attribute) }
+  # Le compte, verrouillé, n'a encore aucune visite ce jour-là dans ce restaurant.
+  def one_a_day
+    return unless restaurant&.persisted?
+
+    errors.add(:base, :already_today) if Visit.where(user_id: user.id, restaurant_id: restaurant.id, visited_on: visited_on).exists?
   end
 
-  def enough_answers
-    errors.add(:base, :too_few_answers, count: Scoring::MIN_ANSWERS) if Scoring::QUESTIONS.count { |question| self[question] } < Scoring::MIN_ANSWERS
-  end
-
-  def accompaniment_rated
-    errors.add(:base, :accompaniment_not_rated) if accompaniment_other? && accompaniment_rating.nil?
+  # Sans compte, seulement dans un restaurant publié : pas de restaurant nouveau.
+  def guest_restaurant_published
+    errors.add(:restaurant, :not_published) unless restaurant&.persisted? && restaurant.published?
   end
 
   def refuse_submission(key, count: key == :too_many_resubmissions ? MAX_RESUBMISSIONS : MAX_PENDING)
@@ -282,7 +366,7 @@ class Visit < ApplicationRecord
       return false
     end
 
-    saved = user.with_lock { save.call(batch.blobs) }
+    saved = user ? user.with_lock { save.call(batch.blobs) } : self.class.with_guest_lock { save.call(batch.blobs) }
   ensure
     batch.discard unless saved
   end
@@ -306,19 +390,21 @@ class Visit < ApplicationRecord
     add_photo_error(:already_used) if other_photos.joins(:blob).exists?(active_storage_blobs: { checksum: added })
   end
 
-  # Photos des autres visites du compte.
+  # Photos des autres visites du compte ; aucune sans compte.
   def other_photos
+    return ActiveStorage::Attachment.none if guest?
+
     ActiveStorage::Attachment.where(record_type: "Visit", record_id: user.visits.where.not(id: id).select(:id))
   end
 
   # Clé d'erreur si la visite ne peut pas avoir autant de photos.
   def limit_exceeded(count)
-    return :too_many if count > MAX_PHOTOS
+    return :too_many if count > max_photos
 
     :quota if other_photos.count + count > MAX_PHOTOS_PER_USER
   end
 
   def add_photo_error(key, **details)
-    errors.add(:photos, key, count: key == :quota ? MAX_PHOTOS_PER_USER : MAX_PHOTOS, **details)
+    errors.add(:photos, key, count: key == :quota ? MAX_PHOTOS_PER_USER : max_photos, **details)
   end
 end

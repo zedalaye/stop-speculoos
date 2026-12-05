@@ -1,6 +1,7 @@
 require "test_helper"
 
 class VisitTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   def new_visit(**attributes)
     Visit.new({ user: users(:alice), restaurant: restaurants(:nouveau), **rated }.merge(attributes))
   end
@@ -17,31 +18,30 @@ class VisitTest < ActiveSupport::TestCase
     end
   end
 
-  test "au moins 3 réponses autres que « Je ne sais pas »" do
-    assert new_visit(enthusiasm: "0", welcome: "", ending: "3", atmosphere: "1").valid?
-    visit = new_visit(enthusiasm: "0", welcome: "", ending: "3")
-    assert_not visit.valid?
-    assert_equal [ "Réponds à au moins 3 questions." ], visit.errors.full_messages
+  test "les questions sont facultatives : aucune, une ou toutes" do
+    assert new_visit(enthusiasm: nil, welcome: nil, ending: nil).valid?
+    assert new_visit(enthusiasm: "0", welcome: "", ending: "2", atmosphere: "1", attentiveness: "2").valid?
   end
 
-  test "une réponse vaut de 0 à 3" do
-    [ 4, -1, "abc", "1.5", 10**30 ].each do |answer|
-      visit = new_visit(attentiveness: answer, accompaniment: "other", accompaniment_rating: answer)
+  test "une réponse vaut de 0 à 2, sur la nouvelle échelle" do
+    [ 3, -1, "abc", "1.5", 10**30 ].each do |answer|
+      visit = new_visit(attentiveness: answer)
       assert_not visit.valid?
-      assert_equal [ "Accompagnement n'a pas une réponse valable", "Les petits soins n'a pas une réponse valable" ], visit.errors.full_messages, answer.inspect
+      assert_equal [ "Les petits soins n'a pas une réponse valable" ], visit.errors.full_messages, answer.inspect
     end
+    assert_equal Scoring::ANSWER_SCALE, new_visit.answer_scale
   end
 
-  test "autre chose demande si c'était bon, et seulement autre chose" do
-    visit = new_visit(accompaniment: "other")
-    assert_not visit.valid?
-    assert visit.errors.of_kind?(:base, :accompaniment_not_rated)
+  test "l'ancienne échelle : ses réponses restent, sans être revérifiées ; en répondre efface les anciennes" do
+    visit = counted_visit(users(:alice), restaurants(:nouveau))
+    visit.update_columns(answer_scale: 1, enthusiasm: 3, welcome: 3, ending: 0, atmosphere: nil, attentiveness: nil)
+    assert visit.reload.valid?
 
-    visit.accompaniment_rating = 0
-    assert visit.valid?
-    visit.accompaniment = "nothing"
-    assert visit.valid?
-    assert_nil visit.accompaniment_rating
+    assert visit.revise({ comment: "Précision" }) # sans réponse : les anciennes restent
+    assert_equal [ 1, 3 ], visit.reload.values_at(:answer_scale, :enthusiasm)
+
+    assert visit.revise({ welcome: 2 }) # une réponse : la nouvelle échelle, les autres questions à refaire
+    assert_equal [ 2, nil, 2, nil ], visit.reload.values_at(:answer_scale, :enthusiasm, :welcome, :ending)
   end
 
   test "la visite garde l'équipe de son auteur à sa création" do
@@ -50,7 +50,7 @@ class VisitTest < ActiveSupport::TestCase
     assert_equal "stop", stop.team
 
     users(:alice).update_columns(team: "love")
-    love = new_visit(user: users(:alice).reload)
+    love = new_visit(user: users(:alice).reload, restaurant: restaurants(:bistrot))
     love.save!
     add_photo_record(stop)
     assert stop.revise({ comment: "Autre chose" })
@@ -63,16 +63,17 @@ class VisitTest < ActiveSupport::TestCase
     assert_not new_visit.valid?
   end
 
-  test "une ancienne visite, sans réponses, se modère et se modifie ; ses réponses sont vérifiées si on en donne" do
+  test "une ancienne visite, sans réponses ni équipe, se modère et se modifie" do
     visit = visits(:petit_cafe_en_attente)
     visit.approve!
     visit.reject!
     add_photo_record(visit)
     assert visit.revise({ comment: "Précision" })
-    assert_not visit.revise({ comment: "Précision", enthusiasm: 2 })
-    assert visit.errors.of_kind?(:base, :too_few_answers)
-    assert visit.reload.revise(rated)
+    assert_not visit.revise({ comment: "Précision", enthusiasm: 5 })
+    assert_equal [ "L'envie n'a pas une réponse valable" ], visit.errors.full_messages
+    assert visit.reload.revise(rated), -> { visit.errors.full_messages.inspect }
     assert_nil visit.reload.team
+    assert_equal Scoring::ANSWER_SCALE, visit.answer_scale
   end
 
   test "une photo au moins : à la création, et après modification" do
@@ -104,18 +105,23 @@ class VisitTest < ActiveSupport::TestCase
     assert_equal [ last ], visit.reload.ordered_photos
   end
 
-  test "counted : validée, non remplacée, notée et avec une photo" do
+  test "earning : validée, avec une équipe, un jour, une photo, dans un restaurant publié ; remplacée ou non" do
     visit = counted_visit(users(:alice), restaurants(:nouveau))
-    assert_equal [ visit ], Visit.counted
-    { moderated: false, replaced: true, team: nil, welcome: nil, accompaniment: "other" }.each do |attribute, value|
+    assert_equal [ visit ], Visit.earning
+    Visit.where(id: visit.id).update_all(replaced: true, enthusiasm: nil)
+    assert_equal [ visit ], Visit.earning
+    { moderated: false, team: nil, visited_on: nil }.each do |attribute, value|
       Visit.transaction(requires_new: true) do
         Visit.where(id: visit.id).update_all(attribute => value)
-        assert_empty Visit.counted, attribute
+        assert_empty Visit.earning, attribute
         raise ActiveRecord::Rollback
       end
     end
+    restaurants(:nouveau).update_columns(moderated: false)
+    assert_empty Visit.earning
+    restaurants(:nouveau).update_columns(moderated: true)
     visit.ordered_photos.sole.destroy!
-    assert_empty Visit.counted
+    assert_empty Visit.earning
     assert visit.reload.moderated?
   end
 
@@ -166,10 +172,41 @@ class VisitTest < ActiveSupport::TestCase
     assert new_visit(comment: "a\r\n" * 499 + "b").valid?
   end
 
-  test "une personne peut faire plusieurs visites dans un restaurant" do
-    assert_difference -> { users(:alice).visits.where(restaurant: restaurants(:bistrot)).count }, 2 do
-      2.times { new_visit(restaurant: restaurants(:bistrot)).save! }
+  test "une visite par personne, restaurant et jour : refusée clairement, et garantie par la base" do
+    first = new_visit(restaurant: restaurants(:bistrot))
+    first.save!
+    assert_equal Visit.today, first.visited_on
+
+    again = new_visit(restaurant: restaurants(:bistrot))
+    assert_not again.valid?
+    assert_equal [ "Tu as déjà ajouté une visite ici aujourd'hui : une seule compte par jour et par restaurant. Modifie plutôt celle-là, depuis «\u00a0Mes visites\u00a0»." ], again.errors.full_messages
+    assert_raises(ActiveRecord::RecordNotUnique) { again.save!(validate: false) }
+
+    assert new_visit(restaurant: restaurants(:nouveau)).valid?
+    travel 1.day { assert new_visit(restaurant: restaurants(:bistrot)).valid? }
+    assert_raises(ActiveRecord::ReadonlyAttributeError) { first.visited_on = Date.tomorrow }
+  end
+
+  test "le jour d'une visite est celui de Paris" do
+    travel_to Time.utc(2026, 12, 5, 23, 30) do # 0 h 30 à Paris
+      assert_equal Date.new(2026, 12, 6), Visit.today
+      visit = new_visit
+      visit.save!
+      assert_equal Date.new(2026, 12, 6), visit.visited_on
     end
+  end
+
+  test "submit : la seconde visite du jour, passée entre la vérification et l'écriture, est refusée sans erreur" do
+    require_vips
+    visit = new_visit(restaurant: restaurants(:bistrot))
+    with_method(Visit, :one_a_day, -> { }) do
+      Visit.create!(user: users(:alice), restaurant: restaurants(:bistrot), **rated)
+      assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
+        perform_enqueued_jobs(only: [ PurgePhotoJob, ActiveStorage::PurgeJob ]) { assert_not visit.submit(new_photos: [ upload ]) }
+      end
+    end
+    assert_equal [ :already_today ], visit.errors.details[:base].pluck(:error)
+    assert visit.new_record?
   end
 
   test "visible_to : visites validées pour tous, les siennes pour l'auteur, tout pour un admin" do

@@ -282,20 +282,25 @@ ajoutent peu (colonne stockée). Au-delà de quelques dizaines de milliers de re
 nom + adresse avec le même index trigramme rendrait aussi le niveau 0 indexable.
 
 **Méthodes clés:**
-- `Match.for(restaurants)`: notes et avantage des restaurants publiés (voir Notes)
+- `Visit.latest_biscuits(ids)` : le dernier biscuit vu de chaque restaurant ; `RestaurantReview.for(restaurant)` :
+  l'avis moyen de la fiche (voir Points)
 
 ### Visit
 ```ruby
-- user_id: references
+- user_id: references (vide : visite sans compte)
 - restaurant_id: references
-- team: string (équipe de l'auteur à la création, jamais modifiée ; vide pour les anciennes visites)
+- team: string (équipe de l'auteur à la création, jamais modifiée ; choisie dans le formulaire sans compte ;
+  vide pour les anciennes visites. Contrainte : une visite sans compte a une équipe)
+- visited_on: date (jour de Paris de la création, jamais modifié ; défaut calculé par PostgreSQL)
 - accompaniment: string (speculoos, other ou nothing)
-- accompaniment_rating: integer (0 à 3, si other)
-- enthusiasm, atmosphere, welcome, attentiveness, ending: integer (0 à 3, vide : « Je ne sais pas »)
+- accompaniment_rating: integer (ancienne question, plus demandée ; montrée aux admins si elle existe)
+- enthusiasm, atmosphere, welcome, attentiveness, ending: integer (voir answer_scale ; vide : « Je préfère ne pas me prononcer »)
+- answer_scale: integer (2 : 0 à 2, par rapport à ce qu'on attendait ; 1 : l'ancienne échelle, 0 à 3, gardée
+  telle quelle et hors de l'avis moyen ; défaut 1 en base pour l'ancienne version pendant un déploiement)
 - comment: text (max 1000 chars)
 - moderated: boolean (default: false)
 - rejected_at: datetime (visite refusée, conservée mais non publiée)
-- replaced: boolean (une visite plus récente de la même personne dans le même restaurant a été validée : ne compte plus)
+- replaced: boolean (une visite plus récente de la même personne dans le même restaurant a été validée : hors de l'avis moyen, mais rapporte toujours ses points)
 - resubmissions: integer (renvois en modération après un refus, depuis la dernière validation)
 - revised_after_approval_at: datetime (dernière modification depuis la validation, effacée à la décision suivante)
 ```
@@ -305,13 +310,25 @@ nom + adresse avec le même index trigramme rendrait aussi le niveau 0 indexable
 admins, et à eux seuls, les réponses, la note et si la visite a été modifiée après validation.
 
 **Relations:**
-- `belongs_to :user`
+- `belongs_to :user, optional: true`
 - `belongs_to :restaurant`
 - `has_many :reactions` (polymorphic)
-- `has_many_attached :photos` (1 à 5 par visite, 100 par compte)
+- `has_many_attached :photos` (1 à 5 par visite, 100 par compte ; une seule sans compte)
 
-**Réponses :** au moins 3 questions sur 5, vérifiées à la création et quand elles changent :
-une visite d'avant les notes reste modérable.
+**Réponses :** facultatives. Vérifiées sur la nouvelle échelle seulement. Modifier une réponse
+d'une visite de l'ancienne échelle (`forget_old_answers`, aussi à l'ouverture du formulaire)
+efface les anciennes et passe à la nouvelle.
+
+**Une visite par jour :** une seule par compte, restaurant et jour de Paris (`visited_on`) :
+validation sous le verrou du compte, et index unique partiel en base (les visites sans compte
+n'y sont pas). Une collision en base devient la même erreur (`already_today`). Le formulaire
+le dit dès l'ouverture, avec un lien vers la visite du jour.
+
+**Sans compte :** pas d'auteur, l'équipe choisie dans le formulaire, une photo, la case de
+cession (`rights_waived`, attribut non stocké, vérifié à la création) ; seulement dans un
+restaurant publié. Une seule file pour tous les visiteurs sans compte
+(`Visit::MAX_PENDING_GUESTS`), sous un verrou consultatif PostgreSQL (`with_guest_lock`). Les
+limites par connexion sont dans `GuestLimits` (voir Routes).
 
 **Photo obligatoire :** une au moins à la création et après chaque modification, vérifiée par
 `submit` et `revise` (une ancienne visite sans photo en demande donc une pour être modifiée).
@@ -375,38 +392,40 @@ par heure au plus, et le menu leur montre combien de contenus attendent une déc
   supprimées en cas d'échec, comme toujours). La visite et son restaurant prennent alors deux places
   dans la file (`pending_slots`)
 - `with_new_restaurant?`: restaurant en attente, proposé par l'auteur de la visite
+- `points` : les points de la visite si elle est acceptée, sans la bienvenue (affichés aux admins)
 - `revise(attributes, new_photos:, removed_photo_ids:)`: modification par l'auteur, garde les autres photos et renvoie la visite en modération si elle change
 
-### Notes (`Scoring` et `Match`)
-- **Réglages** : échelle, questions, barème, poids et seuils sont tous dans `app/models/scoring.rb`.
-- **Page des règles** (`/regles`) : elle lit ces réglages et `User::TEAM_CHANGE_DELAY`. Aucun
-  chiffre dans les clés `rules.*` ni dans la légende de la fiche (`match.legend`), vérifié par
-  `test/controllers/pages_controller_test.rb`. La légende (« plus que tout le reste ») suppose
-  que le biscuit pèse plus de la moitié, vérifié par un test.
-- **Note d'une visite** sur 10, selon son équipe : 60 % de biscuit (barème), 40 % de soin
-  (moyenne des réponses, « Je ne sais pas » exclu).
-- **Visites qui comptent** (`Visit.counted`) : validées, non remplacées, notées, avec une équipe et
-  au moins une photo. Pour chaque personne et chaque restaurant, la dernière créée, toutes équipes
-  confondues. Les visites d'avant les équipes ne comptent pas, même modifiées depuis.
-- **Visite remplacée** (`replaced`) : valider une visite remplace pour toujours les plus anciennes
-  (date de création) de la même personne dans le même restaurant, quel que soit leur état.
-  Supprimer, modifier ou refuser la plus récente ne les fait pas revenir ; validées ensuite, elles
-  sont publiées mais ne comptent pas. Tant que la plus récente attend sa validation, l'ancienne
-  compte. `updated_at` ne change pas : leur modération n'est pas gênée. Le tri de
-  `Visit.latest_counted` reste nécessaire pour une visite validée pendant un déploiement.
-- **Note d'une équipe** : moyenne de ces visites, à partir de 3 personnes (`Scoring::MIN_PEOPLE`).
-- **Avantage** : quand les deux notes existent ; match nul si l'écart est inférieur à 0,5.
-  Calcul en fractions exactes, l'arrondi à une décimale n'est fait qu'à l'affichage.
-- **Grand match** (en tête de l'accueil) : `Match.global`, la moyenne simple de toutes les
-  visites qui comptent dans les restaurants publiés (la dernière de chaque personne par
-  restaurant), et non une moyenne des notes des restaurants. Le seuil est le même, en personnes
-  différentes et non en avis : trois avis d'une seule personne ne font pas une note. Même match nul.
-  Une requête, sans cache ; aucun restaurant ni pseudo dans ce bloc. La scène est celle de
-  la fiche (`restaurants/_scene`, même glissement).
-- `Match.for` fait une seule requête pour toute la liste. `MatchesHelper` donne les mêmes textes
-  à la carte (JSON), à la liste et à la fiche. Les notes d'un restaurant ne se montrent que sur la fiche : la
-  liste et la carte donnent l'avantage seul. Le JSON n'a ni note, ni pseudo, ni réponse
-  individuelle.
+### Points (`Scoring`, `Scoreboard`, `RestaurantReview`)
+- **Réglages** : le barème est dans une seule constante, `Scoring::POINTS` (visite, biscuit selon
+  l'équipe, bonus et leurs seuils, bienvenue, visite sans compte) ; questions et réponses aussi
+  dans `app/models/scoring.rb`.
+- **Page des règles** (`/regles`) : elle lit ces réglages, `GuestLimits` et `User::TEAM_CHANGE_DELAY`.
+  Aucun chiffre dans les clés `rules.*`, `grand_match.*`, `visits.guest.*` ni `visits.review.*`,
+  vérifié par `test/controllers/pages_controller_test.rb`.
+- **Points d'une visite acceptée** (`Scoring.visit_points`) : la visite, plus le biscuit selon
+  l'équipe (il peut être négatif), plus un bonus si au moins `answers_min` réponses (hors « Je
+  préfère ne pas me prononcer », toutes échelles), plus un bonus pour un avis écrit assez long
+  (en caractères). Sans compte : `guest_visit` seulement.
+- **Bienvenue** : une fois par compte, à l'équipe de sa première visite acceptée (date de
+  création). Elle disparaît si cette visite ne compte plus et qu'il n'en reste aucune ; sinon elle
+  passe à la suivante.
+- **Visites qui rapportent** (`Visit.earning`) : validées, avec une équipe, un jour, au moins une
+  photo, dans un restaurant publié. Une visite remplacée rapporte toujours : chaque jour compte.
+  Refusée, supprimée ou sans photo : plus rien.
+- **Rien n'est stocké** : `Scoreboard` recalcule les totaux depuis les visites, en deux requêtes
+  (visites groupées par équipe, compte, biscuit, nombre de réponses et longueur de l'avis bornés ;
+  premières visites pour la bienvenue). Changer le barème change tout l'historique. Un total peut
+  être négatif.
+- **Grand match** (en tête de l'accueil) : `Scoreboard.global`, les totaux, l'équipe en tête et
+  son avance, et les points des 7 derniers jours (`TREND_PERIOD`). Aucun restaurant ni pseudo.
+  La corde (`restaurants/_scene`) glisse selon la part de l'écart dans les points.
+  `Scoreboard.for_user(user)` : les points d'une personne, sur « Mon compte ».
+- **Fiche d'un restaurant** : le dernier biscuit vu (`Visit.latest_biscuits`, toutes visites qui
+  rapportent, avec ou sans compte) et l'avis moyen (`RestaurantReview`) : pour chaque question,
+  la réponse la plus proche de la moyenne, sur la dernière visite de chaque personne avec un
+  compte, nouvelle échelle seulement. Une requête chacun. Pas de jauge par restaurant.
+- La liste et la carte donnent le dernier biscuit seul (`MatchesHelper#biscuit_summary`). Le JSON
+  n'a ni pseudo, ni réponse individuelle.
 
 ### Reaction
 ```ruby
@@ -453,14 +472,15 @@ purgées chaque jour (`Reaction.orphaned`).
 - `GET /restaurants` → Restaurants#index : la page « Restaurants » (recherche, filtres, liste paginée, carte ;
   voir « Page Restaurants »). `GET /restaurants.json?south=…&west=…&north=…&east=…` : le JSON de la carte pour
   une zone, 400 sans zone valide
-- `GET /restaurants/:id` → Restaurants#show (match et visites validées)
+- `GET /restaurants/:id` → Restaurants#show (dernier biscuit vu, avis moyen et visites validées)
 - `resources :restaurants` : index, show (ni ajout seul, ni modification, ni suppression par le web), avec nested visits et reaction
 - `GET /restaurants/new` → 301 vers `/visits/new`
 - `POST /restaurants/place` (`google_place_id`, `latitude`, `longitude` dans le corps) → Restaurants#place (JSON : le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le choisir ; sinon 404 ; sans connexion, 401)
 - `POST /restaurants/nearby` (`latitude`, `longitude`, `accuracy`) → Restaurants#nearby (JSON : « Je suis au restaurant » ; sans connexion, 401)
-- `GET /visits/new` → Visits#new sans restaurant : « Quel restaurant ? » (recherche `q`, `page`), puis « Pas dans la liste ? » et le formulaire d'un restaurant nouveau avec la visite
-- `POST /visits` → Visits#create : restaurant nouveau (`restaurant[…]`) et visite (`visit[…]`) ensemble
-- `GET|POST /restaurants/:id/visits…` → Visits#new, create, restaurant déjà choisi (depuis sa fiche ou la recherche) (comptes connectés, 10 créations par heure et par personne)
+- `GET /visits/new` → Visits#new sans restaurant : « Quel restaurant ? » (recherche `q`, `page`), puis « Pas dans la liste ? » et le formulaire d'un restaurant nouveau avec la visite (sans compte : la recherche seule)
+- `POST /visits` → Visits#create : restaurant nouveau (`restaurant[…]`) et visite (`visit[…]`) ensemble (compte obligatoire)
+- `GET|POST /restaurants/:id/visits…` → Visits#new, create, restaurant déjà choisi (depuis sa fiche ou la recherche) (comptes connectés, 10 créations par heure et par personne). Sans compte, dans un restaurant publié : la visite sans compte, avec les limites de `GuestLimits` par connexion (envois par heure, visites par heure, une par restaurant et par jour), dont les clés de cache sont une empreinte HMAC du réseau, jamais l'adresse
+- `GET /visits/merci` → Visits#thanks : après une visite sans compte, l'invitation à s'inscrire
 - `GET /visits` → Visits#index (« mes visites »)
 - `GET /visits/:id` → Visits#show (visite validée, ou la sienne, ou admin)
 - `/visits/:id` → Visits#edit, update, destroy (auteur seulement, sinon 404)
@@ -622,7 +642,7 @@ port: 5432
    - API d'IA pour modération auto (OpenAI/Claude)
 
 4. **Cache & Performance**
-   - Cache des notes (`Match.for`)
+   - Cache des totaux (`Scoreboard`)
    - Fragment caching pour la carte
    - Optimisation des requêtes N+1
 
@@ -676,11 +696,9 @@ port: 5432
   sobres. La navigation, commune, l'a toujours.
 - La couleur d'une équipe va toujours avec son icône (`shared/_icon`) et son libellé ; ni
   rouge ni vert pour dire une note. La tasse et le speculoos sont dans `shared/_mascot`.
-- Sur la fiche, `restaurants/_scene` (décorative, masquée aux lecteurs d'écran) : la corde
+- Sur l'accueil, `restaurants/_scene` (décorative, masquée aux lecteurs d'écran) : la corde
   glisse vers l'équipe en tête (`MatchesHelper#rope_pull`, proportionnel et plafonné),
   animée par le contrôleur `rope` sauf si les animations sont réduites.
-- Points forts (`StrongPoints`) : question avec au moins 3 réponses et 7/10 ou plus, les
-  deux meilleures, sur les mêmes visites que `Match`, en une requête.
 - Contrastes AA : texte encre `#241b45` sur les fonds clairs, orange et rose ; blanc sur le
   bleu Stop `#2f57e6`. Ne pas mettre de blanc sur l'orange ou le rose.
 
@@ -842,8 +860,8 @@ lancer `bin/jobs` dans un processus à part.
   c'est changer son nom, dans `ShareHelper::IMAGES`). Générées par `script/share_images.rb`
   (Chromium et ImageMagick, mascottes de `shared/_mascot`, Lilita One). Aucun texte à traduire.
 - **Pages d'équipe** `/equipes/stop` et `/equipes/love` (`TeamPagesController`, route contrainte à
-  ces deux valeurs, sans compte, tout navigateur) : slogan, mascotte, note de l'équipe lue dans
-  `Match.global` (seuil de personnes respecté, ni pseudo ni donnée personnelle), « Rejoindre
+  ces deux valeurs, sans compte, tout navigateur) : slogan, mascotte, points de l'équipe lus dans
+  `Scoreboard.global` (ni pseudo ni donnée personnelle), « Rejoindre
   l'équipe ». Ce bouton mène à `/sign_up?team=love` : une valeur valide est gardée dans
   `session[:proposed_team]` (cookie de session existant), toute autre est ignorée. L'activation
   (`ActivationsController#edit`) la coche d'avance ; rien n'est enregistré avant le formulaire, et
@@ -894,17 +912,17 @@ restaurants » sous la galerie y mène aussi.
 - **Seulement les restaurants publiés** (`Restaurant.published`), pour tout le monde : ni le
   restaurant en attente de son auteur, ni celui d'un admin ; leurs fiches restent ouvertes à
   l'auteur et aux admins. Rien d'un restaurant non publié n'est dans le JSON.
-- **Filtres** : `q` (nom ou ville), `region` (clé de `Region`), `advantage` (`stop`, `love`, `draw`,
-  `none` = le match n'a pas commencé). Une valeur inconnue ou qui n'est pas du texte est ignorée.
+- **Filtres** : `q` (nom ou ville), `region` (clé de `Region`), `biscuit` (dernier biscuit vu :
+  `speculoos`, `other`, `nothing`, ou `none` = pas encore de tasse). Une valeur inconnue ou qui n'est pas du texte est ignorée.
   `q` utilise `Restaurant.matching`, la même logique que la recherche du formulaire de visite
   (sans accents ni casse, chaque mot, 6 mots, 100 caractères) ; une requête sans mot à chercher
   (une lettre seule) ne trouve rien et le dit.
 - **Liste** : 24 par page (`PAGE_SIZE`), par nom, au plus 200 pages ; liens « Restaurants
-  suivants » et « précédents » qui gardent les filtres. Avantage seul sur les cartes, jamais de note.
-  Requêtes : restaurants (une ligne de plus que la page, pour savoir s'il y a une suite) et avantages
-  (`Match.for`), plus les régions proposées ; avec `advantage`, l'avantage est d'abord calculé pour
-  tous les restaurants que les autres filtres retiennent (une requête groupée), puis la page est
-  lue : à des dizaines de milliers de restaurants, il faudrait garder l'avantage en base.
+  suivants » et « précédents » qui gardent les filtres. Dernier biscuit vu seul sur les cartes, jamais de note.
+  Requêtes : restaurants (une ligne de plus que la page, pour savoir s'il y a une suite) et derniers
+  biscuits (`Visit.latest_biscuits`), plus les régions proposées ; avec `biscuit`, le dernier biscuit est
+  d'abord lu pour tous les restaurants que les autres filtres retiennent (une requête), puis la page est
+  lue : à des dizaines de milliers de restaurants, il faudrait le garder en base.
 - **Carte** : le contrôleur Stimulus charge `GET /restaurants.json` pour la zone affichée, 300 ms
   après chaque déplacement (la requête précédente est annulée ; les marqueurs qui restent dans la
   zone sont gardés, avec leur bulle ouverte). Elle suit les filtres (adresse du JSON dans

@@ -11,12 +11,13 @@
       <p id="presentation" class="max-w-3xl sm:text-lg"><%= t("home.presentation") %></p>
       <div class="flex flex-wrap gap-3 pt-1">
         <%= link_to t("home.pick_team"), sign_up_path, class: "btn" %>
+        <%= add_visit_link class: "btn btn-plain", id: "home-add-visit" %>
         <%= link_to t("nav.rules"), rules_path, class: "btn btn-plain" %>
       </div>
     <% end %>
   </div>
 
-  <%= render "restaurants/grand_match", match: @grand_match %>
+  <%= render "restaurants/grand_match", board: @grand_match %>
 
   <%= render "gallery", gallery: @gallery %>
 

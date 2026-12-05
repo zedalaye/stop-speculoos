@@ -56,7 +56,7 @@ class AccountDeletionRaceTest < ActiveSupport::TestCase
   test "plusieurs visites du même restaurant, verrouillées ailleurs de la plus récente à la plus ancienne" do
     visits = [ 3, 2, 1 ].map { |days| Visit.create!(user: @alice, restaurant: restaurants(:nouveau), created_at: days.days.ago, **rated) }
     # Même date : l'identifiant départage.
-    visits << Visit.create!(user: @alice, restaurant: restaurants(:nouveau), created_at: visits.last.created_at, **rated)
+    visits << Visit.create!(user: @alice, restaurant: restaurants(:nouveau), created_at: visits.last.created_at, visited_on: 30.days.ago, **rated)
     locked = Queue.new
     lock_newest_first = -> {
       Visit.transaction do
@@ -99,8 +99,8 @@ class AccountDeletionRaceTest < ActiveSupport::TestCase
   end
 
   test "deux comptes qui ont réagi l'un à l'autre, supprimés ensemble" do
-    5.times { |n| counted_visit(@alice, restaurants(:nouveau), comment: n.to_s).then { |visit| Reaction.set(visit, users(:bob), "👍") } }
-    5.times { |n| counted_visit(users(:bob), restaurants(:nouveau), comment: n.to_s).then { |visit| Reaction.set(visit, @alice, "👍") } }
+    5.times { |n| counted_visit(@alice, restaurants(:nouveau), comment: n.to_s, created_at: (n + 2).days.ago).then { |visit| Reaction.set(visit, users(:bob), "👍") } }
+    5.times { |n| counted_visit(users(:bob), restaurants(:nouveau), comment: n.to_s, created_at: (n + 2).days.ago).then { |visit| Reaction.set(visit, @alice, "👍") } }
     results = at_once(*[ @alice, users(:bob) ].map { |user| -> { User.find(user.id).delete_account! } })
     assert results.none?(Exception), results.inspect
     assert_empty Reaction.where(user_id: [ @alice.id, users(:bob).id ])

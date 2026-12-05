@@ -2,17 +2,18 @@
 # Seulement les restaurants publiés, jamais celui d'un compte en attente, même le sien.
 #
 # Filtres : q (nom ou ville, comme la recherche d'une visite : Restaurant.matching), region,
-# advantage (stop, love, draw, none = le match n'a pas commencé). Une valeur inconnue est
-# ignorée. Une requête qui n'a aucun mot à chercher (une lettre seule) ne trouve rien.
+# biscuit (ce qui accompagnait la boisson à la dernière visite : speculoos, other, nothing, ou
+# none = pas encore de visite). Une valeur inconnue est ignorée. Une requête qui n'a aucun mot
+# à chercher (une lettre seule) ne trouve rien.
 #
-# Requêtes constantes : une page de liste en coûte deux (restaurants, avantages), trois avec
-# le filtre d'avantage ; une zone de carte, deux ou trois. L'avantage se calcule pour tous les
-# restaurants que les autres filtres retiennent, en une requête groupée : à des dizaines de
-# milliers de restaurants, il faudrait le garder en base.
+# Requêtes constantes : une page de liste en coûte deux (restaurants, biscuits), trois avec
+# le filtre du biscuit ; une zone de carte, deux ou trois. Le biscuit se cherche pour tous les
+# restaurants que les autres filtres retiennent, en une requête : à des dizaines de milliers de
+# restaurants, il faudrait le garder en base.
 class RestaurantList
   PAGE_SIZE = 24
   MAX_PAGE = 200
-  ADVANTAGES = %w[stop love draw none].freeze
+  BISCUITS = %w[speculoos other nothing none].freeze
 
   # Au-delà de ce nombre de restaurants dans la zone, la carte reçoit des groupes (une grille
   # de GRID x GRID cases) plutôt que des marqueurs. Une zone plus étroite que MIN_SPAN
@@ -39,18 +40,18 @@ class RestaurantList
     end
   end
 
-  attr_reader :query, :region, :advantage, :page
+  attr_reader :query, :region, :biscuit, :page
 
-  def initialize(query: nil, region: nil, advantage: nil, page: 1)
+  def initialize(query: nil, region: nil, biscuit: nil, page: 1)
     @query = query.to_s.squish.first(Restaurant::SEARCH_MAX_LENGTH)
     @region = region if Region::ALL.include?(region)
-    @advantage = advantage if ADVANTAGES.include?(advantage)
+    @biscuit = biscuit if BISCUITS.include?(biscuit)
     @page = page.to_s.match?(/\A\d{1,4}\z/) ? page.to_i.clamp(1, MAX_PAGE) : 1
   end
 
   # Les filtres en vigueur, pour les adresses de la page et de la carte.
   def filters
-    { q: query.presence, region:, advantage: }.compact
+    { q: query.presence, region:, biscuit: }.compact
   end
 
   def filtered?
@@ -75,10 +76,10 @@ class RestaurantList
     page > 1
   end
 
-  # Avantage de chaque restaurant de la page, par identifiant.
-  def matches
-    load_page # fixe déjà les avantages quand on filtre par avantage
-    @matches ||= Match.for(restaurants)
+  # Dernière visite de chaque restaurant de la page qui en a une, par identifiant.
+  def biscuits
+    load_page # fixe déjà les biscuits quand on filtre par biscuit
+    @biscuits ||= Visit.latest_biscuits(restaurants.map(&:id))
   end
 
   # Clés des régions qui ont un restaurant publié, quels que soient les filtres.
@@ -94,9 +95,9 @@ class RestaurantList
     [ [ south.to_f, west.to_f ], [ north.to_f, east.to_f ] ] if south
   end
 
-  # Ce que la carte montre dans la zone : des restaurants (avec leur avantage), ou des groupes
-  # s'il y en a trop. Un groupe a sa position moyenne, son nombre et la zone qu'il couvre.
-  Shown = Struct.new(:restaurants, :matches, :clusters)
+  # Ce que la carte montre dans la zone : des restaurants (avec leur dernier biscuit), ou des
+  # groupes s'il y en a trop. Un groupe a sa position moyenne, son nombre et la zone qu'il couvre.
+  Shown = Struct.new(:restaurants, :biscuits, :clusters)
 
   def zone(zone)
     inside = selection.where(latitude: zone.south..zone.north, longitude: zone.west..zone.east)
@@ -104,7 +105,7 @@ class RestaurantList
       Shown.new([], {}, clusters(inside, zone))
     else
       found = inside.order(:id).limit(MARKER_LIMIT).to_a
-      Shown.new(found, Match.for(found), [])
+      Shown.new(found, Visit.latest_biscuits(found.map(&:id)), [])
     end
   end
 
@@ -116,20 +117,21 @@ class RestaurantList
       found = Restaurant.published
       found = found.where(region:) if region
       found = Restaurant.matching(query, found) || found.none if query.present?
-      found = found.where(id: ids_with_advantage(found)) if advantage
+      found = with_biscuit(found) if biscuit
       found
     end
   end
 
-  def ids_with_advantage(found)
-    @all_matches = Match.for(found.select(:id, :moderated))
-    @all_matches.select { |_, match| advantage == "none" ? !match.started? : match.advantage == advantage }.keys
+  def with_biscuit(found)
+    @all_biscuits = Visit.latest_biscuits(found.select(:id))
+    ids = @all_biscuits.select { |_, visit| visit.accompaniment == biscuit }.keys
+    biscuit == "none" ? found.where.not(id: @all_biscuits.keys) : found.where(id: ids)
   end
 
   def load_page
     @loaded ||= begin
       found = selection.best_first(query).offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE + 1).to_a
-      @matches = @all_matches.slice(*found.first(PAGE_SIZE).map(&:id)) if @all_matches
+      @biscuits = @all_biscuits.slice(*found.first(PAGE_SIZE).map(&:id)) if @all_biscuits
       [ found.first(PAGE_SIZE), found.size > PAGE_SIZE ]
     end
   end

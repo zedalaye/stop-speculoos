@@ -11,13 +11,15 @@
       <p id="restaurant-status"><%= status_badge(@restaurant) %></p>
     <% end %>
 
-    <% if @match %>
-      <%= render "match_board", match: @match, strong_points: @strong_points %>
+    <% if @review %>
+      <%= render "review_board", biscuit: @biscuit, review: @review %>
     <% end %>
 
-    <% if user_signed_in? && !@restaurant.rejected? %>
-      <p><%= link_to t("visits.add_visit"), new_restaurant_visit_path(@restaurant), class: "btn" %></p>
-    <% elsif !user_signed_in? %>
+    <%# Sans compte : une visite sans compte, dans un restaurant publié seulement. %>
+    <% if user_signed_in? ? !@restaurant.rejected? : @restaurant.published? %>
+      <p><%= link_to t("visits.add_visit"), new_restaurant_visit_path(@restaurant), class: "btn", id: "add-visit" %></p>
+    <% end %>
+    <% unless user_signed_in? %>
       <p><%= link_to t("restaurants.sign_in_to_add_visit"), sign_in_path, class: "link" %></p>
     <% end %>
 

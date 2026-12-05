@@ -9,17 +9,18 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   # Accès
 
-  test "sans connexion, seules les visites validées sont lisibles" do
+  test "sans connexion, seules les visites validées sont lisibles ; le formulaire sans compte, rien d'autre" do
     get visits_path
     assert_redirected_to sign_in_path
     get new_restaurant_visit_path(@restaurant)
-    assert_redirected_to sign_in_path
+    assert_response :success
+    assert_select "#guest-intro"
     get edit_visit_path(@approved)
     assert_redirected_to sign_in_path
 
     assert_no_difference -> { Visit.count } do
       post restaurant_visits_path(@restaurant), params: { visit: visit_params }
-      assert_redirected_to sign_in_path
+      assert_response :unprocessable_entity
       delete visit_path(@approved)
       assert_redirected_to sign_in_path
     end
@@ -86,7 +87,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     get visit_path(@approved)
     assert_select "#visit-status", "Validée"
     assert_select "a[href=?]", edit_visit_path(@approved)
-    assert_select "form[action=?][data-turbo-confirm='Tu confirmes ? Une ancienne visite remplacée ne compte plus.'] input[name=_method][value=delete]", visit_path(@approved)
+    assert_select "form[action=?][data-turbo-confirm='Tu confirmes ? Ses points seront retirés à ton équipe.'] input[name=_method][value=delete]", visit_path(@approved)
     assert_select "form[action=?]", reject_admin_visit_path(@approved), count: 0
     delete sign_out_path
 
@@ -148,18 +149,17 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   # Création
 
-  test "un visage et son libellé par réponse, aucun pour « Je ne sais pas »" do
+  test "un visage et son libellé par réponse, aucun pour « Je préfère ne pas me prononcer »" do
     sign_in_as users(:alice)
-    { "fr" => [ "Pas vraiment", "Un peu", "Beaucoup", "Énormément", "Je ne sais pas" ],
-      "en" => [ "Not really", "A little", "A lot", "Hugely", "I don't know" ] }.each do |locale, texts|
+    { "fr" => [ "Moins bien que ce que j'attendais", "Comme je m'y attendais", "Mieux que ce que j'attendais", "Je préfère ne pas me prononcer" ],
+      "en" => [ "Worse than I expected", "As I expected", "Better than I expected", "I'd rather not say" ] }.each do |locale, texts|
       get new_restaurant_visit_path(@restaurant), headers: { "Accept-Language" => locale }
-      [ "accompaniment-rating", *Scoring::QUESTIONS ].each do |id|
+      Scoring::QUESTIONS.each do |id|
         labels = css_select("fieldset##{id} label")
-        expected = [ "😐 #{texts[0]}", "🙂 #{texts[1]}", "😊 #{texts[2]}", "🤩 #{texts[3]}" ]
-        expected << texts[4] unless id == "accompaniment-rating"
-        assert_equal expected, labels.map { |label| label.text.squish }
-        assert_equal 4, css_select("fieldset##{id} label span[aria-hidden=true]").size
+        assert_equal [ "😕 #{texts[0]}", "🙂 #{texts[1]}", "🤩 #{texts[2]}", texts[3] ], labels.map { |label| label.text.squish }
+        assert_equal 3, css_select("fieldset##{id} label span[aria-hidden=true]").size
       end
+      assert_select "#accompaniment-rating", count: 0
       assert_select "fieldset#accompaniment span[aria-hidden]", count: 0
     end
   end
@@ -190,19 +190,19 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#visit-team", count: 0
   end
 
-  test "le formulaire ne présélectionne que « Je ne sais pas », demande une photo, jamais l'état" do
+  test "le formulaire ne présélectionne que « Je préfère ne pas me prononcer », demande une photo, jamais l'état" do
     sign_in_as users(:alice)
     get new_restaurant_visit_path(@restaurant)
     assert_response :success
     assert_select "form[action=?]", restaurant_visits_path(@restaurant) do
       assert_select "fieldset#accompaniment legend", "Qu'est-ce qui accompagnait ta boisson chaude ?"
       assert_select "input[type=radio][name='visit[accompaniment]'][required]", count: 3
-      assert_select "fieldset#accompaniment-rating.hidden input[type=radio][name='visit[accompaniment_rating]']", count: 4
+      assert_select "[name='visit[accompaniment_rating]'], [name='visit[rights_waived]'], #guest-team", count: 0
       assert_select "legend", "Photo de ta boisson chaude (obligatoire)"
       assert_select "#photos-help", /Montre la tasse et ce qui l'accompagne\./
       Scoring::QUESTIONS.each do |question|
         assert_select "fieldset##{question} legend"
-        assert_select "fieldset##{question} label input[type=radio][name='visit[#{question}]']", count: 5
+        assert_select "#review fieldset##{question} label input[type=radio][name='visit[#{question}]']:not([required])", count: 4
         assert_select "fieldset##{question} input[value=''][checked]", count: 1
       end
       assert_select "input[type=radio][checked]", count: Scoring::QUESTIONS.size
@@ -233,17 +233,35 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     visit = users(:alice).visits.recent.first
     assert_redirected_to visit_path(visit)
     assert_equal :pending, visit.status
-    assert_equal [ "nothing", "stop", 3, nil ], visit.values_at(:accompaniment, :team, :enthusiasm, :atmosphere)
+    assert_equal [ "nothing", "stop", 2, nil, 2 ], visit.values_at(:accompaniment, :team, :enthusiasm, :atmosphere, :answer_scale)
+    assert_equal Visit.today, visit.visited_on
     assert_equal "Un carré de chocolat", visit.comment
 
     follow_redirect!
     assert_select "#visit-status", "En attente de modération"
   end
 
-  test "création : plusieurs visites dans le même restaurant" do
+  test "création : une visite par restaurant et par jour, un message clair ; un autre jour ou ailleurs, oui" do
     sign_in_as users(:alice)
-    assert_difference -> { users(:alice).visits.where(restaurant: @restaurant).count }, 2 do
+    assert_difference -> { users(:alice).visits.where(restaurant: @restaurant).count }, 1 do
       2.times { post restaurant_visits_path(@restaurant), params: { visit: new_visit_params } }
+    end
+    today = users(:alice).visits.where(restaurant: @restaurant).sole
+    assert_response :unprocessable_entity
+    assert_select "[role=alert] li", "Tu as déjà ajouté une visite ici aujourd'hui : une seule compte par jour et par restaurant. Modifie plutôt celle-là, depuis «\u00a0Mes visites\u00a0»."
+    assert_select "textarea[name='visit[comment]']", "Un carré de chocolat"
+
+    # Le formulaire le dit dès l'ouverture, avec un lien vers la visite du jour.
+    get new_restaurant_visit_path(@restaurant)
+    assert_select "#visited-today", text: /Une seule compte par jour et par restaurant/
+    assert_select "#visited-today a[href=?]", edit_visit_path(today), "Modifier ma visite du jour"
+    get new_restaurant_visit_path(restaurants(:brasserie))
+    assert_select "#visited-today", count: 0
+
+    assert_difference("Visit.count") { post restaurant_visits_path(restaurants(:brasserie)), params: { visit: new_visit_params } }
+    travel 1.day do
+      assert_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: new_visit_params } }
+      assert_equal Visit.today, users(:alice).visits.order(:id).last.visited_on
     end
   end
 
@@ -282,7 +300,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
     too_heavy = heavy + "\0" * (16.megabytes - heavy.bytesize)
     assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
-      post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(too_heavy) ]) }
+      post restaurant_visits_path(restaurants(:brasserie)), params: { visit: visit_params.merge(new_photos: [ upload(too_heavy) ]) }
     end
     assert_response :unprocessable_entity
     assert_select "[role=alert] li", /faire 15 Mo au plus chacune : l'une d'elles en fait 16\. Choisis-en une plus légère/
@@ -319,7 +337,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     require_vips
     bytes = different_image
     sign_in_as users(:alice)
-    post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(bytes) ]) }
+    post restaurant_visits_path(restaurants(:brasserie)), params: { visit: visit_params.merge(new_photos: [ upload(bytes) ]) }
     existing = users(:alice).visits.recent.first
     assert_redirected_to visit_path(existing)
 
@@ -346,6 +364,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
     sign_in_as users(:alice)
     pages = [ bytes, different_image ].map do |photo|
+      users(:alice).visits.where(restaurant: @restaurant).destroy_all # une visite par jour
       post restaurant_visits_path(@restaurant), params: { visit: visit_params.merge(new_photos: [ upload(photo) ]) }
       visit = users(:alice).visits.order(:id).last
       assert_redirected_to visit_path(visit)
@@ -425,8 +444,8 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   test "création invalide : formulaire réaffiché en français et en anglais" do
     sign_in_as users(:alice)
-    { "fr" => [ "Choisis ce qui accompagnait ta boisson.", "Commentaire est trop long (maximum 1000 caractères)", "Réponds à au moins 3 questions.", "Ajoute au moins une photo de ta boisson." ],
-      "en" => [ "Choose what came with your drink.", "Comment is too long (maximum is 1000 characters)", "Answer at least 3 questions.", "Add at least one photo of your drink." ] }.each do |locale, messages|
+    { "fr" => [ "Choisis ce qui accompagnait ta boisson.", "Commentaire est trop long (maximum 1000 caractères)", "Ajoute au moins une photo de ta boisson." ],
+      "en" => [ "Choose what came with your drink.", "Comment is too long (maximum is 1000 characters)", "Add at least one photo of your drink." ] }.each do |locale, messages|
       assert_no_difference -> { Visit.count } do
         post restaurant_visits_path(@restaurant), params: { visit: { comment: "a" * 1001 } }, headers: { "Accept-Language" => locale }
       end
@@ -436,16 +455,15 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "création sans photo, ou réponses insuffisantes : refus, saisie conservée" do
+  test "création sans photo : refus, saisie conservée ; les questions sont facultatives" do
     sign_in_as users(:alice)
     { visit_params => "Ajoute au moins une photo de ta boisson.",
-      visit_params.merge(welcome: "") => "Réponds à au moins 3 questions.",
-      visit_params.merge(accompaniment: "other") => "Dis si ce qui accompagnait ta boisson était bon et soigné." }.each do |params, message|
+      visit_params.merge(welcome: "", accompaniment: "other") => "Ajoute au moins une photo de ta boisson." }.each do |params, message|
       assert_no_difference("Visit.count") { post restaurant_visits_path(@restaurant), params: { visit: params } }
       assert_response :unprocessable_entity
       assert_includes css_select("[role=alert] li").map(&:text), message
       assert_select "input[name='visit[accompaniment]'][value=#{params[:accompaniment]}][checked]"
-      assert_select "input[name='visit[enthusiasm]'][value='3'][checked]"
+      assert_select "input[name='visit[enthusiasm]'][value='2'][checked]"
       assert_select "input[name='visit[atmosphere]'][value=''][checked]"
       assert_select "textarea", "Un carré de chocolat"
       assert_select "form", text: /choisis-les à nouveau/
@@ -509,12 +527,12 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
   test "création limitée à 10 par heure et par personne" do
     restaurants(:en_attente).approve! # dix contenus en attente au plus
+    spots = Array.new(12) { |n| Restaurant.create!(name: "Halte #{n}", address: "#{n} rue Neuve", latitude: 1, longitude: 1, moderated: true) }
     with_rate_limit_store do
       freeze_time do
         sign_in_as users(:alice)
         assert_difference -> { users(:alice).visits.count }, 10 do
-          10.times { post restaurant_visits_path(@restaurant), params: { visit: new_visit_params } }
-          post restaurant_visits_path(@restaurant), params: { visit: new_visit_params }
+          spots.first(11).each { |spot| post restaurant_visits_path(spot), params: { visit: new_visit_params } } # une par restaurant et par jour
         end
         assert_response :too_many_requests
         assert_select "textarea[name='visit[comment]']", "Un carré de chocolat"
@@ -532,7 +550,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
         users(:alice).visits.pending_moderation.each(&:approve!)
         sign_in_as users(:alice)
         assert_difference -> { users(:alice).visits.count } do
-          post restaurant_visits_path(@restaurant), params: { visit: new_visit_params }
+          post restaurant_visits_path(spots.last), params: { visit: new_visit_params }
         end
       end
     end

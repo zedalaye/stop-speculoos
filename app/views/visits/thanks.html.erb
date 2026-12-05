@@ -1,0 +1,16 @@
+<% content_for :title, t("visits.guest.thanks.title") %>
+<% content_for :theme, "kermesse" %>
+<%# Après une visite sans compte. Rien de la visite ici : elle attend la modération. %>
+<div class="box max-w-2xl mx-auto space-y-4 text-center">
+  <h1 class="title text-3xl sm:text-4xl"><%= t("visits.guest.thanks.title") %></h1>
+  <p class="text-lg font-bold"><%= t("visits.guest.thanks.moderation", count: Scoring::POINTS[:guest_visit]) %></p>
+  <p id="sign-up-invite" class="text-xl font-extrabold text-balance"><%= t("visits.guest.thanks.sign_up", max: Scoring.max_visit_points, welcome: Scoring::POINTS[:welcome]) %></p>
+  <p class="flex flex-wrap justify-center gap-3">
+    <%= link_to t("auth.sign_up"), sign_up_path, class: "btn" %>
+    <% if @restaurant %>
+      <%= link_to t("visits.guest.thanks.back", name: @restaurant.name), @restaurant, class: "btn btn-plain" %>
+    <% else %>
+      <%= link_to t("nav.home"), root_path, class: "btn btn-plain" %>
+    <% end %>
+  </p>
+</div>

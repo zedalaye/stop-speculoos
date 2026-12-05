@@ -106,29 +106,38 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "la file et la page de la visite montrent à l'admin tout ce qui fait la note" do
+  test "la file et la page de la visite montrent à l'admin tout ce qui fait les points" do
     visit = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau),
-      accompaniment: "other", accompaniment_rating: 2, enthusiasm: 3, atmosphere: 0, welcome: 1, ending: 2)
-    expected = { "Équipe de la visite" => "Stop Speculoos", "C'était bon et soigné ?" => "Beaucoup", "L'envie" => "Énormément",
-      "L'équipe" => "Pas vraiment", "L'accueil" => "Un peu", "Les petits soins" => "Je ne sais pas", "La fin de repas" => "Beaucoup",
-      "Note de la visite" => "6,8 / 10" } # 0,6 × 8 + 0,4 × 5
+      accompaniment: "other", enthusiasm: 2, atmosphere: 0, welcome: 1, ending: nil, comment: "Un carré de chocolat noir, servi avec le sourire.")
+    expected = { "Équipe de la visite" => "Stop Speculoos", "L'envie" => "Mieux que ce que j'attendais",
+      "L'équipe" => "Moins bien que ce que j'attendais", "L'accueil" => "Comme je m'y attendais", "Les petits soins" => "Je préfère ne pas me prononcer",
+      "La fin de repas" => "Je préfère ne pas me prononcer", "Points si validée" => "9 points (sans la bienvenue)" } # 1 + 6 + 1 + 1
 
     sign_in_as users(:diane)
     [ admin_visits_path, visit_path(visit) ].each do |path|
       get path
       assert_equal expected, shown_rating(visit), path
       get path, headers: { "Accept-Language" => "en" }
-      assert_select "#rating_visit_#{visit.id}", text: /Score of the visit\s+6[.]8/
+      assert_select "#rating_visit_#{visit.id}", text: /Points if approved\s+9 points/
       assert_no_match(/translation[ _]missing/i, response.body)
     end
   end
 
-  test "changer une seule réponse change ce que montre la file" do
-    visit = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), accompaniment: "other", accompaniment_rating: 2,
-      **Scoring::QUESTIONS.index_with(1))
+  test "une ancienne visite garde ses réponses, sur l'ancienne échelle" do
+    visit = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), accompaniment: "nothing")
+    visit.update_columns(answer_scale: 1, accompaniment: "other", accompaniment_rating: 2, enthusiasm: 3, welcome: 0)
     sign_in_as users(:diane)
-    shown = [ :accompaniment_rating, *Scoring::QUESTIONS ].map do |attribute|
-      visit.update!(attribute => 3)
+    get admin_visits_path
+    shown = shown_rating(visit)
+    assert_equal [ "Beaucoup (ancienne échelle)", "Énormément (ancienne échelle)", "Pas vraiment (ancienne échelle)", "Je préfère ne pas me prononcer" ],
+      shown.values_at("C'était bon et soigné ?", "L'envie", "L'accueil", "La fin de repas")
+  end
+
+  test "changer une seule réponse change ce que montre la file" do
+    visit = Visit.create!(user: users(:alice), restaurant: restaurants(:nouveau), accompaniment: "other", **Scoring::QUESTIONS.index_with(1))
+    sign_in_as users(:diane)
+    shown = Scoring::QUESTIONS.map do |attribute|
+      visit.update!(attribute => 2)
       get admin_visits_path
       shown_rating(visit)
     end
@@ -136,11 +145,25 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_not shown.first.value?(nil)
   end
 
-  test "une visite d'avant les équipes est signalée sans note" do
+  test "une visite d'avant les équipes est signalée sans points" do
     sign_in_as users(:diane)
     get admin_visits_path
     assert_equal "Aucune (visite d'avant les équipes)", shown_rating(@visit)["Équipe de la visite"]
-    assert_equal "Pas de note", shown_rating(@visit)["Note de la visite"]
+    assert_equal "Aucun (visite sans équipe)", shown_rating(@visit)["Points si validée"]
+  end
+
+  test "une visite sans compte est signalée dans la file, avec son point" do
+    visit = guest_visit("love", restaurants(:petit_cafe), moderated: false, accompaniment: "speculoos")
+    sign_in_as users(:diane)
+    get admin_visits_path
+    assert_select "#moderation_visit_#{visit.id} .guest-badge", "Visite sans compte"
+    assert_select "#moderation_visit_#{visit.id} .guest-check", /sans personne visible/
+    assert_select "#moderation_visit_#{visit.id}", text: /quelqu'un sans compte \(équipe Love Speculoos\)/
+    assert_equal [ "Love Speculoos", "Visite sans compte", "1 point (sans la bienvenue)" ], shown_rating(visit).values_at("Équipe de la visite", "Auteur", "Points si validée")
+
+    patch approve_admin_visit_path(visit), params: { version: visit.review_version }
+    assert visit.reload.moderated?
+    assert_equal 1, Scoreboard.global.total("love")
   end
 
   test "une visite modifiée après validation est signalée jusqu'à la décision" do
@@ -153,7 +176,7 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
       get visit_path(visit)
       assert_no_match "Modifiée après validation", response.body
 
-      assert visit.revise({ ending: visit.ending.zero? ? 3 : 0 })
+      assert visit.revise({ ending: visit.ending.zero? ? 2 : 0 })
       assert visit.revise({ comment: "Encore #{decision}" })
       [ admin_visits_path, visit_path(visit) ].each do |path|
         get path
@@ -182,7 +205,7 @@ class Admin::VisitsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#rating_visit_#{visit.id}", count: 0
     delete sign_out_path
 
-    assert visit.revise({ ending: 3 })
+    assert visit.revise({ ending: 2 })
     sign_in_as users(:alice)
     [ visit_path(visit), visits_path ].each do |path|
       get path

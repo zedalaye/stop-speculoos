@@ -3,6 +3,7 @@
 <div class="max-w-xl mx-auto space-y-6">
   <h1 class="title text-3xl"><%= t("accounts.title") %></h1>
 
+  <%= render "accounts/points", board: Scoreboard.for_user(current_user) %>
   <%= render "accounts/team" %>
   <%= render "accounts/password" %>
   <%= render "accounts/sessions" %>

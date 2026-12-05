@@ -97,6 +97,9 @@
   .adv-stop { background: var(--color-stop); color: #fff; }
   .adv-love { background: var(--color-love); }
   .adv-draw { background: var(--color-sun); }
+  /* Dernier biscuit vu : le speculoos aux couleurs de Love, le reste à celles de Stop. */
+  .adv-speculoos { background: var(--color-love); }
+  .adv-other, .adv-nothing { background: var(--color-stop); color: #fff; }
 
   .team-panel { min-width: 0; border: 3px solid var(--color-ink); border-radius: 14px; padding: 0.75rem; }
   .team-panel .icon { width: 1.5rem; height: 1.5rem; flex-shrink: 0; }
@@ -184,6 +187,8 @@
 .map-pin-stop { background: #2f57e6; color: #fff; }
 .map-pin-love { background: #f5a63c; }
 .map-pin-draw { background: #ffd84d; }
+.map-pin-speculoos { background: #f5a63c; }
+.map-pin-other, .map-pin-nothing { background: #2f57e6; color: #fff; }
 .map-pin-hidden { border-style: dashed; }
 /* Groupe de restaurants : le nombre, dans un rond. */
 .map-cluster { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 3px solid #241b45; border-radius: 50%; background: #ffd84d; color: #241b45; font-weight: 800; box-shadow: 0 2px 0 rgb(36 27 69 / 0.35); }
@@ -192,4 +197,4 @@
 .kermesse .leaflet-popup-content-wrapper { color: #241b45; border: 3px solid #241b45; border-radius: 14px; }
 .kermesse .leaflet-popup-content a, .kermesse .leaflet-container a.leaflet-popup-close-button { color: #241b45; }
 .kermesse .leaflet-popup-content .adv { font-size: 0.95rem; border-width: 2px; }
-.kermesse .leaflet-popup-content .adv-stop { color: #fff; }
+.kermesse .leaflet-popup-content :is(.adv-stop, .adv-other, .adv-nothing) { color: #fff; }

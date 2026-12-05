@@ -147,10 +147,10 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "après connexion, retour à la page demandée, une seule fois" do
-    get new_restaurant_visit_path(restaurants(:bistrot), depuis: "carte")
+    get visits_path(depuis: "carte")
     assert_redirected_to sign_in_path
     sign_in_as users(:alice)
-    assert_redirected_to new_restaurant_visit_path(restaurants(:bistrot), depuis: "carte")
+    assert_redirected_to visits_path(depuis: "carte")
 
     delete sign_out_path
     sign_in_as users(:alice)
@@ -161,8 +161,8 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     [ -> { get visits_path(x: "a" * 600) },
       -> { get sign_in_path(return_to: "https://exemple.test/") },
       -> { post sign_in_path, params: { email: "x", password: "x", return_to: "//exemple.test" } },
-      -> { post restaurant_visits_path(restaurants(:bistrot)) },
-      -> { get new_visit_path, headers: { "Turbo-Frame" => "modal" } } ].each do |request|
+      -> { post visits_path },
+      -> { get visits_path, headers: { "Turbo-Frame" => "modal" } } ].each do |request|
       request.call
       sign_in_as users(:alice)
       assert_redirected_to root_path

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -297,7 +297,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.boolean "moderated", default: false, null: false
     t.bigint "restaurant_id", null: false
     t.datetime "updated_at", null: false
-    t.bigint "user_id", null: false
+    t.bigint "user_id"
     t.datetime "rejected_at"
     t.string "team"
     t.string "accompaniment", null: false
@@ -310,9 +310,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_100000) do
     t.datetime "revised_after_approval_at"
     t.integer "resubmissions", limit: 2, default: 0, null: false
     t.boolean "replaced", default: false, null: false
+    t.date "visited_on", default: -> { "((CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Paris'::text))::date" }
+    t.integer "answer_scale", limit: 2, default: 1, null: false
     t.index ["restaurant_id", "created_at"], name: "index_visits_on_restaurant_id_and_created_at"
     t.index ["restaurant_id"], name: "index_visits_on_restaurant_id"
+    t.index ["user_id", "restaurant_id", "visited_on"], name: "index_visits_one_per_user_restaurant_and_day", unique: true, where: "((user_id IS NOT NULL) AND (visited_on IS NOT NULL))"
     t.index ["user_id"], name: "index_visits_on_user_id"
+    t.check_constraint "user_id IS NOT NULL OR team IS NOT NULL", name: "visits_team_without_user"
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

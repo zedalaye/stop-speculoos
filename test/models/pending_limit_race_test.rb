@@ -19,7 +19,7 @@ class PendingLimitRaceTest < ActiveSupport::TestCase
     require_vips
     visits = @alice.visits.moderated.first(2).each { |visit| add_photo_record(visit) }
     missing = Moderatable::MAX_PENDING - 2 - @alice.pending_submissions_count
-    missing.times { Visit.create!(user: @alice, restaurant: restaurants(:nouveau), **rated) }
+    missing.times { |n| Visit.create!(user: @alice, restaurant: restaurants(:nouveau), created_at: (n + 2).days.ago, **rated) }
 
     # Deux places libres : un restaurant et sa visite, ou les deux visites modifiées.
     photos = Array.new(2) { upload }

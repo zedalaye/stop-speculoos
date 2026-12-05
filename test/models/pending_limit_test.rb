@@ -112,6 +112,8 @@ class PendingLimitTest < ActiveSupport::TestCase
   end
 
   def fill_queue(count)
-    count.times { Visit.create!(user: User.find(@alice.id), restaurant: restaurants(:nouveau), **rated) }
+    # Une visite par jour et par restaurant : chacune un jour plus tôt.
+    @days ||= 1
+    count.times { Visit.create!(user: User.find(@alice.id), restaurant: restaurants(:nouveau), created_at: (@days += 1).days.ago, **rated) }
   end
 end

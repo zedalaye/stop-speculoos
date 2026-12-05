@@ -1,18 +1,12 @@
-<%# locals: (match:, id:, global: false) %>
-<%# Les deux équipes côte à côte : sa note, ou ce qui lui manque. Dans le grand match
-    (global), une personne peut avoir plusieurs avis : il manque des personnes. %>
-<ul id="<%= id %>" class="grid grid-cols-2 gap-3 text-left">
-  <% Scoring::TEAMS.each do |team| %>
-    <% score = match.score(team) %>
+<%# locals: (board:, id:, teams: Scoring::TEAMS) %>
+<%# Le total de chaque équipe, et ce qu'elle a gagné ces derniers jours. %>
+<ul id="<%= id %>" class="grid <%= teams.many? ? "grid-cols-2" : "grid-cols-1" %> gap-3 text-left">
+  <% teams.each do |team| %>
     <li class="team-panel team-<%= team %>" data-team="<%= team %>">
       <p class="flex flex-wrap items-center gap-x-1.5 font-extrabold"><%= render "shared/icon", name: team %><span><%= t("teams.names.#{team}") %></span></p>
-      <% if score %>
-        <p class="title text-4xl tabular-nums"><span class="score-value"><%= match_score_value(score) %></span><span class="text-lg">/10</span></p>
-        <% if global %>
-          <p class="review-count font-bold tabular-nums"><%= t("grand_match.reviews", count: match.count(team)) %></p>
-        <% end %>
-      <% else %>
-        <p class="score-missing mt-1 font-bold"><%= t(global ? "grand_match.waiting" : "match.waiting", count: match.missing(team)) %></p>
+      <p class="title text-4xl tabular-nums"><span class="score-value"><%= points_value(board.total(team)) %></span> <span class="text-lg"><%= t("grand_match.points", count: board.total(team)) %></span></p>
+      <% if board.trend? %>
+        <p class="recent-points font-bold tabular-nums"><%= t("grand_match.recent", points: points_value(board.recent(team)), count: Scoreboard::TREND_PERIOD.in_days.to_i) %></p>
       <% end %>
     </li>
   <% end %>

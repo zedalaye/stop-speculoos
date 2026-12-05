@@ -6,7 +6,7 @@
       <% others.each do |other| %>
         <li>
           <%= link_to other.restaurant.name, other, class: "font-medium text-indigo-600 hover:text-indigo-500" %>
-          <%= t("visits.by_on", username: other.user.username, date: l(other.created_at.to_date, format: :visit)) %>
+          <%= t("visits.by_on", username: visit_author(other), date: l(other.created_at.to_date, format: :visit)) %>
         </li>
       <% end %>
     </ul>

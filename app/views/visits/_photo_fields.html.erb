@@ -1,8 +1,9 @@
 <% photos = visit.ordered_photos %>
+<% max = visit.max_photos %>
 <%= tag.div class: "space-y-6", data: {
       controller: "photo-input",
-      photo_input_max_count_value: Visit::MAX_PHOTOS, photo_input_max_bytes_value: Visit::PhotoFile::MAX_BYTES,
-      photo_input_count_message_value: t("visits.photos.too_many", count: Visit::MAX_PHOTOS),
+      photo_input_max_count_value: max, photo_input_max_bytes_value: Visit::PhotoFile::MAX_BYTES,
+      photo_input_count_message_value: t("visits.photos.too_many", count: max),
       photo_input_size_message_value: t("visits.photos.too_large", name: "{name}", size: "{size}", limit: "{limit}"),
       photo_input_max_pixels_jpeg_value: Visit::PhotoFile::MAX_PIXELS_JPEG, photo_input_max_pixels_other_value: Visit::PhotoFile::MAX_PIXELS_OTHER,
       photo_input_pixels_message_value: t("visits.photos.too_many_pixels", name: "{name}", size: "{size}", limit: "{limit}"),
@@ -43,12 +44,12 @@
       </label>
       <label class="photo-pick block">
         <span class="block font-bold mb-1"><span class="pointer-coarse:hidden"><%= t("visits.photos.choose") %></span><span class="hidden pointer-coarse:inline"><%= t("visits.photos.gallery") %></span></span>
-        <%= f.file_field :new_photos, **field, multiple: true, required: photos.empty? %>
+        <%= f.file_field :new_photos, **field, multiple: max > 1, required: photos.empty? %>
       </label>
     </div>
     <p data-photo-input-target="chosen" class="mt-2 text-sm break-words" hidden></p>
     <p data-photo-input-target="status" role="status" class="mt-1 text-sm font-bold"></p>
-    <p id="photos-help" class="mt-1 text-sm"><%= t("visits.photos.advice") %> <%= t("visits.photos.help", count: Visit::MAX_PHOTOS) %></p>
+    <p id="photos-help" class="mt-1 text-sm"><%= t(visit.guest? ? "visits.photos.guest_advice" : "visits.photos.advice") %> <%= t("visits.photos.help", count: max) %></p>
     <% unless request.get? %>
       <p class="mt-1 text-sm font-bold"><%= t("visits.photos.choose_again") %></p>
     <% end %>

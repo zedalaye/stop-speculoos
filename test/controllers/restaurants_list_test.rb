@@ -76,29 +76,26 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
     assert_select "#region option[selected][value=ile-de-france]", "Île-de-France"
   end
 
-  test "filtre d'avantage : Stop, Love, match nul, pas commencé" do
+  test "filtre du dernier biscuit vu : speculoos, autre chose, rien, pas encore de tasse" do
     Visit.delete_all
-    play(@bistrot, stop: 3, love: 3) # Stop 4,8 contre Love 1,8
-    play(@petit_cafe, stop: 3)
-    play(@petit_cafe, love: 3, accompaniment: "speculoos", enthusiasm: 3, welcome: 3, ending: 3) # Love 10
-    play(@nouveau, stop: 3, love: 3)
-    play(@nouveau, love: 3, accompaniment: "speculoos") # Love 4,8 : match nul
-    play(@brasserie, stop: 1) # pas assez d'avis : le match commence
+    play(@bistrot, love: 1, accompaniment: "speculoos", created_at: 2.days.ago)
+    play(@bistrot, stop: 1, accompaniment: "other", created_at: 1.day.ago) # la dernière compte
+    play(@petit_cafe, love: 1, accompaniment: "speculoos")
+    play(@nouveau, stop: 1, accompaniment: "nothing")
+    counted_visit(member("stop", "attente"), @brasserie, accompaniment: "other", moderated: false) # en attente : pas encore vue
 
-    assert_listed_with({ advantage: "stop" }, @bistrot)
-    assert_listed_with({ advantage: "love" }, @petit_cafe)
-    assert_listed_with({ advantage: "draw" }, @nouveau)
-    assert_listed_with({ advantage: "none" }) # la brasserie a commencé, sans avantage encore
-    @brasserie.visits.destroy_all
-    assert_listed_with({ advantage: "none" }, @brasserie)
-    assert_listed_with({ advantage: "stop", q: "paris" }, @bistrot)
-    assert_listed_with({ advantage: "stop", region: "nouvelle-aquitaine" })
-    assert_listed_with({ advantage: "inconnu" }, @bistrot, @brasserie, @nouveau, @petit_cafe)
+    assert_listed_with({ biscuit: "other" }, @bistrot)
+    assert_listed_with({ biscuit: "speculoos" }, @petit_cafe)
+    assert_listed_with({ biscuit: "nothing" }, @nouveau)
+    assert_listed_with({ biscuit: "none" }, @brasserie)
+    assert_listed_with({ biscuit: "other", q: "paris" }, @bistrot)
+    assert_listed_with({ biscuit: "other", region: "nouvelle-aquitaine" })
+    assert_listed_with({ biscuit: "inconnu" }, @bistrot, @brasserie, @nouveau, @petit_cafe)
 
-    get restaurants_path(advantage: "love")
-    assert_select "#restaurant_#{@petit_cafe.id} p.adv.adv-love span", "Avantage Love Speculoos"
-    assert_select "input[name=advantage][value=love][checked]"
-    assert_select "input[name=advantage][type=radio]", count: 5
+    get restaurants_path(biscuit: "speculoos")
+    assert_select "#restaurant_#{@petit_cafe.id} p.adv.adv-speculoos span", "Dernière tasse : avec un speculoos"
+    assert_select "input[name=biscuit][value=speculoos][checked]"
+    assert_select "input[name=biscuit][type=radio]", count: 5
     assert_no_match(/\d,\d|\d\.\d/, css_select("#restaurants-list").text) # pas de note brute
   end
 
@@ -130,8 +127,8 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
 
   test "nombre de requêtes constant, avec ou sans filtre, pour la liste comme pour la zone" do
     play(@bistrot, stop: 3, love: 3)
-    paths = [ restaurants_path, restaurants_path(q: "café"), restaurants_path(region: "ile-de-france"), restaurants_path(advantage: "stop"), restaurants_path(advantage: "none", q: "a b"),
-              restaurants_path(format: :json, **WORLD), restaurants_path(format: :json, advantage: "stop", **WORLD), restaurants_path(format: :json, q: "bordeaux", **WORLD) ]
+    paths = [ restaurants_path, restaurants_path(q: "café"), restaurants_path(region: "ile-de-france"), restaurants_path(biscuit: "other"), restaurants_path(biscuit: "none", q: "a b"),
+              restaurants_path(format: :json, **WORLD), restaurants_path(format: :json, biscuit: "other", **WORLD), restaurants_path(format: :json, q: "bordeaux", **WORLD) ]
     paths.each { |path| get path }
     before = paths.map { |path| queries { get path } }
 
@@ -154,9 +151,9 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
   end
 
   test "la carte suit les filtres : l'adresse du JSON, et le cadre des restaurants retenus" do
-    get restaurants_path(q: "bordeaux", region: "nouvelle-aquitaine", advantage: "none", page: 2)
+    get restaurants_path(q: "bordeaux", region: "nouvelle-aquitaine", biscuit: "none", page: 2)
     url = css_select("[data-controller=map]").first["data-map-url-value"]
-    assert_equal restaurants_path(format: :json, q: "bordeaux", region: "nouvelle-aquitaine", advantage: "none"), url
+    assert_equal restaurants_path(format: :json, q: "bordeaux", region: "nouvelle-aquitaine", biscuit: "none"), url
     extent = JSON.parse(css_select("[data-controller=map]").first["data-map-extent-value"])
     assert_in_delta 44.826, extent[0][0], 0.0001
     assert_in_delta(-0.571, extent[0][1], 0.0001)
@@ -180,7 +177,7 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
     get restaurants_path, headers: { "Accept-Language" => "en" }
     assert_select "h1", "Restaurants"
     assert_select "label[for=q]", "Name or town"
-    assert_select "legend", "Advantage"
+    assert_select "legend", "Latest cup"
     assert_select "#region option", "All regions"
     assert_select "#restaurant-filters button", "Filter"
   end
@@ -193,7 +190,7 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
     body = response.parsed_body
     assert_equal [], body["clusters"]
     assert_equal [ "Brasserie du Coin", "Le Nouveau" ], body["restaurants"].pluck("name").sort
-    assert_equal %w[address id latitude longitude match name], body["restaurants"].first.keys.sort
+    assert_equal %w[address biscuit id latitude longitude name], body["restaurants"].first.keys.sort
     assert_kind_of Float, body["restaurants"].first["latitude"]
 
     get restaurants_path(format: :json, south: 45, west: 4, north: 46, east: 5)
@@ -206,15 +203,16 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
     assert_equal [ "Le Nouveau" ], response.parsed_body["restaurants"].pluck("name")
     get restaurants_path(format: :json, region: "ile-de-france", **WORLD)
     assert_equal [ "Bistrot Mixte" ], response.parsed_body["restaurants"].pluck("name")
-    get restaurants_path(format: :json, advantage: "stop", **WORLD)
+    get restaurants_path(format: :json, biscuit: "other", **WORLD)
     assert_empty response.parsed_body["restaurants"]
   end
 
-  test "zone : l'avantage de chaque marqueur, sans note ni nom d'équipe en dehors du libellé" do
-    play(@bistrot, stop: 3, love: 3)
-    get restaurants_path(format: :json, advantage: "stop", **WORLD)
+  test "zone : le dernier biscuit vu de chaque marqueur, sans note ni nom d'équipe" do
+    play(@bistrot, stop: 3, love: 3, accompaniment: "other")
+    get restaurants_path(format: :json, biscuit: "other", **WORLD)
     marker = response.parsed_body["restaurants"].sole
-    assert_equal({ "advantage" => "stop", "label" => "Avantage Stop Speculoos" }, marker["match"])
+    assert_equal({ "state" => "other", "label" => "Dernière tasse : avec autre chose" }, marker["biscuit"])
+    assert_no_match(/Stop|Love|enthusiasm/, response.body)
   end
 
   test "zone : rien d'un restaurant en attente ou refusé, même pour son auteur ou un admin" do
@@ -326,7 +324,7 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
   end
 
   test "valeurs qui ne sont pas du texte : ignorées, jamais une erreur" do
-    get restaurants_path, params: { q: { a: 1 }, region: [ "x" ], advantage: { b: 2 }, page: { c: 3 } }
+    get restaurants_path, params: { q: { a: 1 }, region: [ "x" ], biscuit: { b: 2 }, page: { c: 3 } }
     assert_response :success
     get restaurants_path(format: :json, q: [ "a" ], region: { x: 1 }, **WORLD)
     assert_response :success

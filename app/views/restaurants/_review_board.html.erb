@@ -1,0 +1,31 @@
+<%# locals: (biscuit:, review:) %>
+<%# Sur la fiche : le dernier biscuit vu, puis l'avis des visiteurs, question par question.
+    Le restaurant n'est pas jugé dans le match : seules les visites rapportent des points. %>
+<section id="restaurant-review" class="space-y-4" aria-labelledby="review-title">
+  <h2 id="review-title" class="sr-only"><%= t("restaurant_review.title") %></h2>
+
+  <div id="latest-biscuit">
+    <% state = biscuit_state(biscuit) %>
+    <p class="adv adv-<%= state %> -rotate-1 text-xl sm:text-2xl"><%= render "shared/icon", name: state %><span><%= biscuit_label(biscuit) %></span></p>
+    <% if biscuit %>
+      <p class="mt-2 text-sm font-bold"><%= t("restaurant_review.seen_on", date: l(biscuit.visited_on, format: :visit)) %></p>
+    <% end %>
+  </div>
+
+  <div id="visitor-review" class="space-y-2">
+    <h3 class="title text-xl"><%= t("restaurant_review.visitors") %></h3>
+    <% if review.any? %>
+      <p class="text-sm font-bold"><%= t("restaurant_review.people", count: review.people) %></p>
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <% review.answers.each do |answer| %>
+          <dt class="font-extrabold"><%= t("visits.questions.#{answer.question}.title") %></dt>
+          <dd data-question="<%= answer.question %>"><%= t("visits.answers.#{answer.answer}") %> <span class="text-sm">(<%= t("restaurant_review.answers", count: answer.count) %>)</span></dd>
+        <% end %>
+      </dl>
+    <% else %>
+      <p><%= t("restaurant_review.none") %></p>
+    <% end %>
+  </div>
+
+  <p class="text-sm"><%= link_to t("restaurant_review.points_link"), rules_path(anchor: "points"), class: "link" %></p>
+</section>
