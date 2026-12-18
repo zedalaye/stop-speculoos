@@ -239,7 +239,9 @@ class GuestVisitsTest < ActionDispatch::IntegrationTest
     end
 
     keys.each do |key|
-      assert_no_match(/2001|db8/i, key)
+      # Le préfixe en clair (deux-points compris) : un identifiant de restaurant ou une empreinte
+      # hexadécimale peut contenir « 2001 » ou « db8 », jamais « 2001:db8 ».
+      assert_no_match(/2001:0?db8/i, key)
       assert_match(/\Aguest-visits:(hour|day:\d{4}-\d\d-\d\d:\d+|site-hour|site-day:\d{4}-\d\d-\d\d:\d+):\h{32}\z/, key)
     end
     assert keys.any? { |key| key.start_with?("guest-visits:site-") }
