@@ -2,6 +2,7 @@ class VisitsController < ApplicationController
   include GooglePlaces
 
   include GuestLimits
+  include VisitUploads
 
   # Sans compte : chercher un restaurant publié et y ajouter une visite sans compte (GuestLimits).
   # Un restaurant nouveau, lui, demande un compte.

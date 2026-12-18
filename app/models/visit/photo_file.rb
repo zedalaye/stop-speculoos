@@ -15,11 +15,11 @@ class Visit::PhotoFile
   MAX_PIXELS_OTHER = 25_000_000
   MAX_SIDE = 2048 # plus grand côté de l'image conservée
 
-  # Réduction faite par le navigateur avant l'envoi : plus grand côté assez au-dessus de MAX_SIDE
-  # pour que le réencodage du serveur reste le seul à fixer la taille conservée, et qualité haute
-  # puisque l'image est encore réencodée ensuite.
-  BROWSER_SIDE = 2560
-  BROWSER_QUALITY = 0.9
+  # Réduction faite par le navigateur avant l'envoi, pour les connexions mobiles : la taille que
+  # garde le serveur, et une qualité qui donne environ 0,5 à 1 Mo pour une photo de téléphone.
+  # Au-delà, les octets envoyés seraient perdus au réencodage.
+  BROWSER_SIDE = MAX_SIDE
+  BROWSER_QUALITY = 0.8
 
   ACCEPTED_TYPES = %w[image/jpeg image/png image/webp].freeze # pour le formulaire
   CONTENT_TYPE = "image/webp" # des images conservées

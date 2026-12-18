@@ -44,7 +44,8 @@ export default class extends Controller {
   }
 
   loadScript() {
-    if (this.script) return
+    // Déjà chargé : la page d'un formulaire refusé est remplacée sans être rechargée.
+    if (this.script || window.google?.maps?.places) return
 
     this.failed = false
     this.script = document.createElement("script")
