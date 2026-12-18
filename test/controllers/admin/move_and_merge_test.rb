@@ -135,6 +135,17 @@ class Admin::MoveAndMergeTest < ActionDispatch::IntegrationTest
     assert_equal [ "Restaurant", @duplicate.id ], [ ModerationAction.last.subject_type, ModerationAction.last.subject_id ]
   end
 
+  test "fusionner : le lieu Google du doublon passe au restaurant gardé s'il n'en a pas" do
+    @duplicate.update!(google_place_id: "ChIJ_doublon")
+    sign_in_as users(:diane)
+    patch merge_admin_restaurant_path(@duplicate), params: { restaurant_id: @good.id, version: @duplicate.review_version }
+    assert_equal "ChIJ_doublon", @good.reload.google_place_id
+
+    other = Restaurant.create!(name: "Le Pas Encore", address: "Toulouse", latitude: 43.604, longitude: 1.444, google_place_id: "ChIJ_autre")
+    patch merge_admin_restaurant_path(other), params: { restaurant_id: @good.id, version: other.review_version }
+    assert_equal "ChIJ_doublon", @good.reload.google_place_id
+  end
+
   test "fusionner : un conflit d'un même jour arrête tout, rien n'est supprimé" do
     moved = counted_visit(users(:alice), @duplicate, moderated: false)
     other = counted_visit(users(:bob), @duplicate, moderated: false)

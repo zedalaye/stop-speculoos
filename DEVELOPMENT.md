@@ -766,7 +766,7 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
 - « Fusionner avec le restaurant… » et « Déplacer cette visite vers… » (`VisitMove`, `MoveTargets`) :
   le restaurant d'arrivée se choisit parmi les doublons possibles et les restaurants à moins de
   1 km, puis par nom ; jamais un refusé. Dans une transaction, chaque visite journalisée (`move`),
-  le doublon supprimé ensuite (`merge`). Rien ne bouge si un compte a déjà une visite le même jour
+  le doublon supprimé ensuite (`merge`), son lieu Google passé au restaurant gardé s'il n'en a pas. Rien ne bouge si un compte a déjà une visite le même jour
   dans le restaurant d'arrivée (index unique), ni si le contenu a changé depuis l'affichage. Les
   visites gardent leur état
 - `/admin/rejected` : les visites et restaurants refusés (seules les visites sans compte sont

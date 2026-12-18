@@ -28,7 +28,8 @@ class VisitMove
     end || :conflict
   end
 
-  # Toutes les visites de source, quel que soit leur état, puis source est supprimé.
+  # Toutes les visites de source, quel que soit leur état, puis source est supprimé. Son lieu
+  # Google passe au restaurant d'arrivée s'il n'en a pas : le lieu reste reconnu.
   def merge(source, version:)
     Restaurant.transaction do
       visits = source.visits.order(:id).lock.to_a
@@ -42,6 +43,7 @@ class VisitMove
       move_all(visits) || raise(ActiveRecord::Rollback)
       source.visits.reset
       source.destroy!
+      @target.update!(google_place_id: source.google_place_id) if source.google_place_id && !@target.google_place_id
       ModerationAction.record!("merge", source, admin: @admin)
       :done
     end || :conflict
