@@ -63,8 +63,25 @@ Rails.application.routes.draw do
       member do
         patch :approve
         patch :reject
+        patch :restore
       end
     end
+    # Déplacer une visite vers un autre restaurant, ou fusionner un restaurant en double avec un
+    # autre : d'abord le choix du restaurant, puis l'action.
+    resources :visits, only: [] do
+      member do
+        get :move, action: :move_targets
+        patch :move
+      end
+    end
+    resources :restaurants, only: [] do
+      member do
+        get :merge, action: :merge_targets
+        patch :merge
+      end
+    end
+    # Visites et restaurants refusés, qu'un admin peut remettre en attente.
+    get "rejected", to: "rejected#index", as: :rejected
 
     resources :photos, only: [ :index, :destroy ] do
       patch :keep, on: :member

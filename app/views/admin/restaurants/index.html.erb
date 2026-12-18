@@ -6,11 +6,14 @@
 
   <div id="moderation-queue" class="space-y-6">
     <% @records.each do |restaurant| %>
+      <% visits = @pending_visits.fetch(restaurant.id, []) %>
       <article id="<%= dom_id(restaurant) %>" class="border border-gray-200 rounded-lg p-6 space-y-3">
         <h2 class="text-lg font-semibold text-gray-900"><%= link_to restaurant.name, restaurant, class: "hover:text-indigo-600" %></h2>
         <%= render "admin/restaurants/details", restaurant: restaurant %>
         <%= render "admin/restaurants/possible_duplicates", restaurant: restaurant, others: @possible_duplicates.fetch(restaurant.id) %>
-        <%= render "admin/shared/actions", record: restaurant %>
+        <%= render "admin/restaurants/pending_visits", restaurant: restaurant, visits: visits %>
+        <%= render "admin/shared/actions", record: restaurant, params: { pending_visits: pending_visit_ids(visits) }, reject_confirm: restaurant_reject_confirm(visits) %>
+        <p><%= link_to t("admin.restaurants.merge.link"), merge_admin_restaurant_path(restaurant), class: "merge-link text-sm font-medium text-indigo-600 hover:text-indigo-500" %></p>
       </article>
     <% end %>
   </div>

@@ -18,19 +18,31 @@
             <span class="guest-badge inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-amber-100 text-amber-900"><%= t("admin.visits.guest") %></span>
           <% end %>
         </div>
+        <% unless with_restaurant %>
+          <%# Le nom ne suffit pas : deux restaurants peuvent porter le même. %>
+          <p class="restaurant-address text-sm text-gray-700 break-words">
+            <% if (city = restaurant.city) %><span class="font-semibold"><%= city %></span> · <% end %><%= restaurant.address %>
+          </p>
+        <% end %>
         <% if visit.guest? %>
           <p class="guest-check text-sm font-bold text-amber-900"><%= t("admin.visits.guest_check") %></p>
         <% end %>
         <%# Le restaurant proposé avec la visite se relit ici, avec elle. %>
         <% if with_restaurant %>
+          <% others = @pending_visits.fetch(restaurant.id, []) %>
           <section id="<%= dom_id(restaurant, :new) %>" class="border-2 border-amber-400 bg-amber-50 rounded-lg p-4 space-y-2" aria-label="<%= t("admin.visits.new_restaurant") %>">
             <p class="font-bold text-gray-900"><%= t("admin.visits.new_restaurant") %></p>
             <%= render "admin/restaurants/details", restaurant: restaurant %>
             <%= render "admin/restaurants/possible_duplicates", restaurant: restaurant, others: @possible_duplicates.fetch(restaurant.id) %>
-            <%= render "admin/shared/actions", record: restaurant, approve_label: t("admin.restaurants.approve_alone"), params: { from: "visits" } %>
+            <%= render "admin/restaurants/pending_visits", restaurant: restaurant, visits: others %>
+            <%= render "admin/shared/actions", record: restaurant, approve_label: t("admin.restaurants.approve_alone"),
+              params: { from: "visits", pending_visits: pending_visit_ids(others) }, reject_confirm: restaurant_reject_confirm(others) %>
+            <p><%= link_to t("admin.restaurants.merge.link"), merge_admin_restaurant_path(restaurant), class: "merge-link text-sm font-medium text-indigo-600 hover:text-indigo-500" %></p>
           </section>
         <% elsif restaurant.rejected? %>
           <p class="rejected-restaurant font-bold text-red-700"><%= t("admin.visits.rejected_restaurant") %></p>
+        <% elsif !restaurant.moderated? %>
+          <p class="joined-restaurant text-sm font-bold text-amber-900"><%= t("admin.visits.joined_restaurant") %></p>
         <% end %>
         <%= render "visits/visit", visit: visit %>
         <%= render "admin/visits/rating", visit: visit %>
@@ -42,6 +54,7 @@
         <% else %>
           <%= render "admin/shared/actions", record: visit %>
         <% end %>
+        <p><%= link_to t("admin.visits.move.link"), move_admin_visit_path(visit), class: "move-link text-sm font-medium text-indigo-600 hover:text-indigo-500" %></p>
       </article>
     <% end %>
   </div>

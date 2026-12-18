@@ -1,0 +1,15 @@
+<% content_for :title, t("admin.visits.move.title") %>
+<div class="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-8">
+  <%= render "admin/shared/tabs" %>
+  <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= t("admin.visits.move.title") %></h1>
+  <div id="moved-visit" class="mb-6 space-y-1">
+    <p class="text-gray-700">
+      <%= t("visits.by_on", username: admin_visit_author(@visit), date: l(@visit.created_at.to_date, format: :visit)) %> · <%= status_badge(@visit) %>
+    </p>
+    <p class="text-gray-700 break-words"><%= t("admin.move.from", restaurant: @visit.restaurant.name) %> <%= status_badge(@visit.restaurant) %></p>
+    <p class="text-sm text-gray-600 break-words"><%= @visit.restaurant.address %></p>
+    <p class="text-sm text-gray-600"><%= t("admin.visits.move.explanation") %></p>
+  </div>
+  <%= render "admin/shared/move_targets", targets: @targets, search_path: move_admin_visit_path(@visit), button: t("admin.visits.move.button"),
+    confirm_key: "admin.visits.move.confirm", action_path: move_admin_visit_path(@visit), version: @visit.review_version %>
+</div>

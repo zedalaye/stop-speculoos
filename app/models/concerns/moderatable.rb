@@ -62,6 +62,11 @@ module Moderatable
     update!(moderated: false, rejected_at: Time.current)
   end
 
+  # Un refus annulé par un admin : le contenu revient dans la file, à relire.
+  def restore!
+    update!(moderated: false, rejected_at: nil)
+  end
+
   # Ce qui empêche l'auteur d'envoyer ce contenu en modération (clé d'erreur), ou nil. À
   # vérifier le compte de l'auteur étant verrouillé : des envois simultanés passeraient tous.
   def submission_refusal

@@ -1,0 +1,40 @@
+<%# locals: (targets:, search_path:, button:, confirm_key:, action_path:, version:, count: nil) %>
+<%# Pour les admins : le restaurant où déplacer des visites. D'abord ceux proposés (doublons
+    possibles, proches), puis la recherche par nom. confirm_key : texte de la confirmation, qui
+    reçoit le nom du restaurant (et count). %>
+<%= form_with url: search_path, method: :get, role: "search", class: "flex flex-wrap gap-2 mb-6" do |f| %>
+  <%= hidden_field_tag :from, params[:from] if params[:from].present? %>
+  <%= f.label :q, t("admin.move.search_label"), class: "sr-only" %>
+  <%= f.search_field :q, value: targets.query, placeholder: t("admin.move.search_placeholder"), maxlength: Restaurant::SEARCH_MAX_LENGTH, class: "flex-1 min-w-0 border border-gray-300 rounded-md px-3 py-2" %>
+  <%= f.submit t("admin.move.search"), name: nil, class: "bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700 cursor-pointer" %>
+<% end %>
+
+<% [ [ "suggested", targets.suggested ], [ "found", targets.found ] ].each do |kind, list| %>
+  <% next if kind == "found" && targets.query.blank? %>
+  <section id="move-<%= kind %>" class="mb-6">
+    <h2 class="text-lg font-semibold text-gray-900 mb-2"><%= t("admin.move.#{kind}") %></h2>
+    <% if list.empty? %>
+      <p class="text-gray-600"><%= t("admin.move.none_#{kind}") %></p>
+    <% else %>
+      <ul class="space-y-3">
+        <% list.each do |target| %>
+          <% restaurant = target.restaurant %>
+          <li id="<%= dom_id(restaurant, :target) %>" class="border border-gray-200 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-semibold text-gray-900 break-words">
+                <%= link_to restaurant.name, restaurant, class: "hover:text-indigo-600" %>
+                <%= status_badge(restaurant) %>
+                <% if target.duplicate %>
+                  <span class="duplicate-badge inline-flex items-center px-3 py-1 rounded-full text-sm font-bold bg-red-100 text-red-800"><%= t("admin.move.duplicate") %></span>
+                <% end %>
+              </p>
+              <p class="text-sm text-gray-700 break-words"><%= restaurant.address %> · <%= admin_distance(target.distance) %></p>
+            </div>
+            <%= button_to button, action_path, method: :patch, params: { restaurant_id: restaurant.id, version: version, from: params[:from].presence }.compact,
+              form: { data: { turbo_confirm: t(confirm_key, restaurant: restaurant.name, **({ count: count } if count)) } }, class: "bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700 cursor-pointer" %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>

@@ -516,6 +516,7 @@ fr:
     comment_guest_help: "Relu avec ta visite, publié sans pseudo."
     already_today: "Tu as déjà ajouté une visite ici aujourd'hui. Une seule compte par jour et par restaurant : modifie plutôt celle-là."
     edit_today: "Modifier ma visite du jour"
+    pending_restaurant: "Ce restaurant attend sa validation : ta visite sera relue avec lui."
     submit: "Enregistrer ma visite"
     by_on: "Par %{username}, le %{date}"
     my_visits: "Mes visites"
@@ -700,6 +701,22 @@ fr:
       reject:
         button: "Refuser"
         done: "Visite refusée."
+      guest_short: "sans compte"
+      joined_restaurant: "Restaurant en attente, proposé avec une autre visite : il se valide avec elle, ou dans la file des restaurants."
+      not_rejected: "Cette visite n'est plus refusée."
+      restaurant_still_rejected: "Son restaurant est refusé : déplace la visite, ou remets d'abord le restaurant en attente."
+      restore:
+        done: "Visite remise en attente."
+      move:
+        link: "Déplacer cette visite vers…"
+        title: "Déplacer une visite"
+        explanation: "La visite garde son état, ses réponses et ses photos : seul son restaurant change."
+        button: "Déplacer ici"
+        confirm: "Déplacer la visite vers « %{restaurant} » ?"
+        done: "Visite déplacée vers « %{restaurant} »."
+        changed: "Cette visite a changé depuis l'affichage de la page : relis-la avant de la déplacer."
+        same_restaurant: "La visite est déjà dans ce restaurant."
+        rejected_target: "Ce restaurant est refusé : choisis-en un autre."
     restaurants:
       title: "Restaurants à modérer"
       tab:
@@ -728,6 +745,32 @@ fr:
         button: "Refuser"
         done: "Restaurant refusé."
         done_with_visits: "Restaurant refusé, avec ses visites en attente."
+        confirm:
+          one: "Refuser aussi la visite en attente de %{authors} ?"
+          other: "Refuser aussi %{count} visites en attente (%{authors}) ?"
+      not_rejected: "Ce restaurant n'est plus refusé."
+      visits_changed: "Les visites en attente de ce restaurant ont changé depuis l'affichage de la page : relis-les avant de refuser."
+      pending_visits:
+        one: "1 visite en attente dans ce restaurant, qu'un refus emporterait :"
+        other: "%{count} visites en attente dans ce restaurant, qu'un refus emporterait :"
+      restore:
+        done: "Restaurant remis en attente."
+      merge:
+        link: "Fusionner avec le restaurant…"
+        title: "Fusionner un restaurant en double"
+        explanation:
+          zero: "Aucune visite à déplacer : ce restaurant sera supprimé."
+          one: "Sa visite ira dans le restaurant choisi, puis ce restaurant sera supprimé."
+          other: "Ses %{count} visites iront dans le restaurant choisi, puis ce restaurant sera supprimé."
+        button: "Fusionner avec celui-ci"
+        confirm:
+          zero: "Supprimer ce restaurant au profit de « %{restaurant} » ?"
+          one: "Déplacer sa visite vers « %{restaurant} » et supprimer ce restaurant ?"
+          other: "Déplacer ses %{count} visites vers « %{restaurant} » et supprimer ce restaurant ?"
+        done: "Restaurant fusionné avec « %{restaurant} » : ses visites y sont, le doublon est supprimé."
+        changed: "Ce restaurant ou ses visites ont changé depuis l'affichage de la page : relis avant de fusionner."
+        same_restaurant: "C'est le même restaurant."
+        rejected_target: "Ce restaurant est refusé : choisis-en un autre."
     photos:
       title: "Photos signalées"
       tab:
@@ -746,6 +789,38 @@ fr:
       destroy:
         button: "Retirer la photo"
         done: "Photo retirée."
+    move:
+      search_label: "Chercher un restaurant par son nom ou sa ville"
+      search_placeholder: "Nom ou ville du restaurant"
+      search: "Chercher"
+      suggested: "Proposés : doublons possibles et restaurants proches"
+      found: "Résultats de la recherche"
+      none_suggested: "Aucun restaurant proposé : ni doublon possible, ni restaurant proche."
+      none_found: "Aucun restaurant trouvé."
+      duplicate: "Doublon possible"
+      from: "Restaurant actuel : %{restaurant}"
+      meters: "à %{distance} m"
+      kilometers: "à %{distance} km"
+      conflict:
+        one: "Rien n'est déplacé : %{visits} dans « %{restaurant} » (une visite par compte, restaurant et jour)."
+        other: "Rien n'est déplacé : %{visits} dans « %{restaurant} » (une visite par compte, restaurant et jour)."
+      conflict_day: "%{username} a déjà une visite le %{date}"
+    rejected:
+      tab: "Refusés"
+      title: "Contenus refusés"
+      explanation: "Visites et restaurants refusés, les plus récents d'abord. Les visites sans compte refusées sont supprimées %{days} jours après leur refus ; le reste est gardé."
+      restaurants: "Restaurants refusés"
+      visits: "Visites refusées"
+      no_restaurants: "Aucun restaurant refusé."
+      no_visits: "Aucune visite refusée."
+      rejected_on: "Refus du %{date}"
+      purged_on: "supprimée le %{date}"
+      visits_count:
+        zero: "aucune visite"
+        one: "1 visite"
+        other: "%{count} visites"
+      restore: "Remettre en attente"
+      move_first: "Restaurant refusé : déplace la visite vers le bon restaurant avant de la remettre en attente, ou remets d'abord le restaurant en attente."
 
   # Authentication
   auth:
@@ -813,6 +888,13 @@ fr:
         one: "1 photo vient d'être signalée. Elle reste en ligne jusqu'à ta décision :"
         other: "%{count} photos viennent d'être signalées. Elles restent en ligne jusqu'à ta décision :"
       button: "Voir les photos signalées"
+
+  # Listes (« alice, bob et carole »)
+  support:
+    array:
+      words_connector: ", "
+      two_words_connector: " et "
+      last_word_connector: " et "
 
   # Nombres
   number:

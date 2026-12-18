@@ -1,0 +1,12 @@
+<% content_for :title, t("admin.restaurants.merge.title") %>
+<div class="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-8">
+  <%= render "admin/shared/tabs" %>
+  <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= t("admin.restaurants.merge.title") %></h1>
+  <div id="merged-restaurant" class="mb-6 space-y-1">
+    <p class="font-semibold text-gray-900 break-words"><%= link_to @restaurant.name, @restaurant, class: "hover:text-indigo-600" %> <%= status_badge(@restaurant) %></p>
+    <%= render "admin/restaurants/details", restaurant: @restaurant %>
+    <p class="text-sm font-bold text-amber-900"><%= t("admin.restaurants.merge.explanation", count: @visits_count) %></p>
+  </div>
+  <%= render "admin/shared/move_targets", targets: @targets, search_path: merge_admin_restaurant_path(@restaurant), button: t("admin.restaurants.merge.button"),
+    confirm_key: "admin.restaurants.merge.confirm", count: @visits_count, action_path: merge_admin_restaurant_path(@restaurant), version: @restaurant.review_version %>
+</div>

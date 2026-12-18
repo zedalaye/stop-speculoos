@@ -81,8 +81,15 @@ class Restaurant < ApplicationRecord
     Region.city(address)
   end
 
-  def choosable_by?(user)
-    published? || (status == :pending && user_id.present? && user_id == user&.id)
+  # Comme choosable_by, plus un restaurant en attente d'un autre compte quand le compte connaît
+  # son lieu Google (google_place_id, le même lieu choisi dans les suggestions) : il peut y
+  # rattacher sa visite, sans que le restaurant soit public, trouvable par la recherche ni
+  # dans les listes, ni que son auteur soit dit. Jamais sans compte, ni un restaurant refusé.
+  def choosable_by?(user, google_place_id: nil)
+    return true if published?
+    return false unless status == :pending && user
+
+    (user_id.present? && user_id == user.id) || (google_place_id.present? && google_place_id == self.google_place_id)
   end
 
   # Deux restaurants au même nom, à moins de cette distance, sont peut-être un doublon.

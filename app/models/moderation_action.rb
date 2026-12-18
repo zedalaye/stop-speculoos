@@ -4,9 +4,11 @@
 class ModerationAction < ApplicationRecord
   RETENTION = 1.year
 
-  # approve, reject : visite ou restaurant. keep_photo, remove_photo : visite de la photo. Les
-  # autres : compte, par une tâche lancée sur le serveur (sans admin).
-  ACTIONS = %w[approve reject keep_photo remove_photo grant revoke suspend unsuspend reset_username delete_account].freeze
+  # approve, reject, restore (refus annulé) : visite ou restaurant. move : visite déplacée vers
+  # un autre restaurant (le sien, ensuite). merge : restaurant en double, supprimé après le
+  # déplacement de ses visites. keep_photo, remove_photo : visite de la photo. Les autres :
+  # compte, par une tâche lancée sur le serveur (sans admin).
+  ACTIONS = %w[approve reject restore move merge keep_photo remove_photo grant revoke suspend unsuspend reset_username delete_account].freeze
 
   belongs_to :admin, class_name: "User", optional: true
   belongs_to :subject, polymorphic: true, optional: true
