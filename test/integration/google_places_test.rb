@@ -35,7 +35,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       get new_visit_path
       assert_response :success
       assert_google_on_click
-      assert_select "#new-restaurant[hidden] form[data-controller=places-autocomplete]"
+      assert_select "#new-restaurant[hidden] form[data-controller~=places-autocomplete]"
       assert_select "#nearby[hidden] #nearby-google[hidden] button[type=button][data-action='nearby#searchGoogle'][aria-describedby=nearby-google-notice]",
         "Chercher autour de moi chez Google"
       assert_select "#nearby-google-notice", "En cliquant, ton navigateur envoie ta position à Google."
@@ -307,7 +307,7 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
 
   # Autorisé, mais pas chargé : la page n'a que l'adresse du script, dans un attribut.
   def assert_google_on_click
-    url = css_select("form[data-controller=places-autocomplete]").sole["data-places-autocomplete-script-value"]
+    url = css_select("form[data-controller~=places-autocomplete]").sole["data-places-autocomplete-script-value"]
     assert url.start_with?("#{SCRIPT}?"), url
     assert_includes url, "key=#{KEY}"
     css_select("script, link, iframe, img").each { |tag| assert_no_match(/google|gstatic/, tag.to_s) }

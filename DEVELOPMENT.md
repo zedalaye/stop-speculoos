@@ -343,8 +343,8 @@ a pas ajouté une autre, validée. C'est l'admin qui juge si la photo montre bie
 **Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 15 Mo chacune, 65 mégapixels
 pour un JPEG (réduit par libjpeg à la lecture) et 25 pour un PNG ou un WebP (décodés en entier,
 500 Mo à 50 mégapixels). Deux champs sous le même nom : l'appareil photo (`capture`, téléphones et
-tablettes seulement) et la galerie. Le navigateur réduit d'abord chaque photo à 2560 pixels (JPEG,
-qualité 0,9, `app/javascript/photos/`), de trois façons essayées l'une après l'autre (canvas,
+tablettes seulement) et la galerie. Le navigateur réduit d'abord chaque photo à 2048 pixels (JPEG,
+qualité 0,8, `app/javascript/photos/`), de trois façons essayées l'une après l'autre (canvas,
 `createImageBitmap`, canvas sans processeur graphique) ; toute photo au-delà de la limite de
 pixels est réduite, même légère. Si la réduction échoue, le fichier d'origine part quand le serveur
 peut l'accepter ; sinon la personne voit pourquoi avant l'envoi (dimensions lues dans l'en-tête du
@@ -352,6 +352,14 @@ fichier). Sans JavaScript, le fichier d'origine part et le serveur juge. Un form
 journalisé (`[visites] formulaire refusé : photos:too_many_pixels`, champ et clé seulement), et une
 photo refusée aussi (`[photos] refusée : too_many_pixels (jpeg, 8192×6144, 6.2 Mo)`), sans nom de
 fichier.
+
+**Envoi :** `visit_upload_controller.js` envoie le formulaire de visite en `XMLHttpRequest` (seule
+façon de suivre la progression), affiche le pourcentage et ignore tout nouvel appui jusqu'à la
+réponse. `VisitUploads` remplace alors la redirection par un 201 avec `X-Upload-Location` : le
+navigateur ne la suit pas, et le message de confirmation reste pour la page d'arrivée. Un
+formulaire refusé (422, 429) remplace la page sans la recharger. Coupure, erreur du serveur ou
+2 minutes sans avancer : message, et le bouton redevient utilisable. Sans JavaScript, envoi
+classique.
 
 - `Visit::PhotoFile` décode chaque fichier avec libvips, sans se fier au type annoncé, et le
   réencode en WebP : orientation appliquée, sRGB, 2048 pixels au plus, aucune métadonnée

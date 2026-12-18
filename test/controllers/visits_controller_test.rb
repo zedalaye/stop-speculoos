@@ -283,7 +283,7 @@ class VisitsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "form[enctype='multipart/form-data'] input[type=file][name='visit[new_photos][]']"
     assert_select "#photos-help", /15 Mo chacune/
-    assert_select "[data-controller=photo-input][data-photo-input-max-bytes-value='#{15.megabytes}'][data-photo-input-max-side-value='2560']"
+    assert_select "[data-controller=photo-input][data-photo-input-max-bytes-value='#{15.megabytes}'][data-photo-input-max-side-value='2048'][data-photo-input-quality-value='0.8']"
     assert_select "[data-photo-input-size-message-value*='{size}'][data-photo-input-size-message-value*='{limit}']"
   end
 

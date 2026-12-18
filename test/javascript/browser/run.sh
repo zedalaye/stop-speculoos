@@ -13,8 +13,12 @@ cp "$(bundle exec gem contents stimulus-rails | grep 'stimulus.min.js$')" "$site
 ln -s "$root/app/javascript/photos" "$site/photos"
 ln -s "$root/app/javascript/controllers" "$site/controllers"
 cp "$root/test/javascript/browser/harness.html" "$site/index.html"
+cp "$root/test/javascript/browser/upload.html" "$site/upload.html"
 
-python3 -m http.server 8765 --bind 127.0.0.1 --directory "$site" >/dev/null 2>&1 &
+python3 -I "$root/test/javascript/browser/server.py" "$site" 8765 &
 server=$!
 sleep 1
-node "$root/test/javascript/browser/drive.mjs" "$browser" "http://127.0.0.1:8765/index.html${HARNESS_HASH:-}" "$site/profile"
+status=0
+node "$root/test/javascript/browser/drive.mjs" "$browser" "http://127.0.0.1:8765/index.html${HARNESS_HASH:-}" "$site/profile" || status=1
+node "$root/test/javascript/browser/drive.mjs" "$browser" "http://127.0.0.1:8765/upload.html" "$site/profile-upload" || status=1
+exit "$status"

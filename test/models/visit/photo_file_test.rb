@@ -194,3 +194,11 @@ class Visit::PhotoFileTest < ActiveSupport::TestCase
     names
   end
 end
+
+class Visit::PhotoFileBrowserSettingsTest < ActiveSupport::TestCase
+  # Envoyer plus grand que ce qui est gardé ne ferait que ralentir l'envoi.
+  test "réduction dans le navigateur : la taille gardée par le serveur, en qualité modérée" do
+    assert_equal Visit::PhotoFile::MAX_SIDE, Visit::PhotoFile::BROWSER_SIDE
+    assert_equal 0.8, Visit::PhotoFile::BROWSER_QUALITY
+  end
+end

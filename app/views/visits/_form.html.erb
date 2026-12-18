@@ -5,11 +5,22 @@
 <% restaurant = local_assigns[:restaurant] %>
 <% guest = visit.guest? %>
 <% details_hidden = restaurant.present? && restaurant.address.blank? && visit.errors.none? %>
-<%= form_with model: visit, url: url, class: "space-y-6", data: (restaurant ? {
-      controller: "places-autocomplete", places_autocomplete_script_value: google_places_script, places_autocomplete_lookup_value: restaurant_place_path,
-      places_autocomplete_placeholder_value: t("restaurants.search_placeholder"), places_autocomplete_unavailable_value: t("restaurants.search_unavailable"),
-      places_autocomplete_chosen_value: t("visits.find.chosen")
-    } : {}) do |f| %>
+<%# Envoyé par visit_upload_controller.js (progression, un seul envoi), à la place de Turbo. %>
+<% upload = {
+     controller: [ "visit-upload", ("places-autocomplete" if restaurant) ].compact.join(" "),
+     visit_upload_sending_one_value: t("visits.upload.sending.one", percent: "{percent}"),
+     visit_upload_sending_other_value: t("visits.upload.sending.other", percent: "{percent}"),
+     visit_upload_sending_none_value: t("visits.upload.sending.zero", percent: "{percent}"),
+     visit_upload_saving_value: t("visits.upload.saving"), visit_upload_button_value: t("visits.upload.button"),
+     visit_upload_failed_value: t("visits.upload.failed"), visit_upload_refused_value: t("visits.upload.refused"),
+     visit_upload_busy_value: t("visits.upload.busy")
+   } %>
+<% if restaurant
+     upload.merge!(places_autocomplete_script_value: google_places_script, places_autocomplete_lookup_value: restaurant_place_path,
+       places_autocomplete_placeholder_value: t("restaurants.search_placeholder"), places_autocomplete_unavailable_value: t("restaurants.search_unavailable"),
+       places_autocomplete_chosen_value: t("visits.find.chosen"))
+   end %>
+<%= form_with model: visit, url: url, class: "space-y-6", data: upload do |f| %>
   <% if restaurant %>
     <%= render "shared/error_messages", resource: visit %>
     <%= render "visits/restaurant_search", restaurant: restaurant %>
@@ -89,6 +100,14 @@
     <% end %>
 
     <p class="text-sm"><%= t(guest ? "visits.guest.moderation_notice" : "visits.moderation_notice") %></p>
+
+    <%# Le texte visible change à chaque pourcent ; seuls les paliers sont annoncés. %>
+    <div data-visit-upload-target="progress" class="space-y-1" hidden>
+      <p data-visit-upload-target="label" class="font-bold" aria-hidden="true"></p>
+      <progress data-visit-upload-target="bar" class="upload-bar" max="100" value="0" aria-label="<%= t("visits.upload.progress") %>"></progress>
+    </div>
+    <p data-visit-upload-target="announce" role="status" class="sr-only"></p>
+    <p data-visit-upload-target="error" role="alert" class="font-extrabold"></p>
 
     <div class="flex flex-wrap items-center gap-4">
       <%= f.submit t("visits.submit"), class: "btn" %>

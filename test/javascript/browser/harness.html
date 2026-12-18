@@ -16,7 +16,7 @@
 <form id="form" action="#">
   <div id="root" data-controller="photo-input"
        data-photo-input-max-count-value="5" data-photo-input-max-bytes-value="15728640"
-       data-photo-input-max-side-value="2560" data-photo-input-quality-value="0.9"
+       data-photo-input-max-side-value="2048" data-photo-input-quality-value="0.8"
        data-photo-input-max-pixels-jpeg-value="65000000" data-photo-input-max-pixels-other-value="25000000"
        data-photo-input-count-message-value="Trop de photos"
        data-photo-input-size-message-value="La photo « {name} » fait {size} Mo, et {limit} Mo au plus sont acceptés."
@@ -111,16 +111,17 @@ async function pixels(file) {
 try {
   if (location.hash === "#debug") {
     const { reduceImage } = await import("photos/resize")
-    try { const f = await reduceImage(await load("telephone.jpg", "image/jpeg"), { maxSide: 2560, quality: 0.9 }); results.push("direct " + f.size) } catch (e) { results.push("direct erreur " + e.message) }
+    try { const f = await reduceImage(await load("telephone.jpg", "image/jpeg"), { maxSide: 2048, quality: 0.8 }); results.push("direct " + f.size) } catch (e) { results.push("direct erreur " + e.message) }
   }
   const phone = await load("telephone.jpg", "image/jpeg")
   await choose([phone]); await settled()
   let file = input.files[0]
   check("téléphone : remplacé par un JPEG réduit", file !== phone && file.type === "image/jpeg" && file.name === "telephone.jpg", `${phone.size} -> ${file.size} octets`)
-  check("téléphone : bien plus léger", file.size < phone.size / 2 && file.size < 5 * 1024 * 1024)
+  check("téléphone : bien plus léger", file.size < phone.size / 2)
+  check("téléphone : 1 Mo au plus envoyé", file.size <= 1_000_000, `${file.size}`)
   let picture = await pixels(file)
-  check("téléphone : orientation appliquée, plus grand côté 2560", picture.width === 1920 && picture.height === 2560, `${picture.width}×${picture.height}`)
-  check("téléphone : haut clair, bas sombre (rotation 90°)", picture.at(900, 100)[0] > 180 && picture.at(900, 2400)[0] < 80, `${picture.at(900, 100)} ${picture.at(900, 2400)}`)
+  check("téléphone : orientation appliquée, plus grand côté 2048", picture.width === 1536 && picture.height === 2048, `${picture.width}×${picture.height}`)
+  check("téléphone : haut clair, bas sombre (rotation 90°)", picture.at(750, 100)[0] > 180 && picture.at(750, 1950)[0] < 80, `${picture.at(750, 100)} ${picture.at(750, 1950)}`)
   check("téléphone : aucun message d'erreur", input.validationMessage === "")
 
   const p3 = await load("p3.jpg", "image/jpeg")
@@ -170,7 +171,7 @@ try {
     const label = `50 Mpx (échecs simulés : ${ways.join(", ") || "aucun"})`
     check(`${label} : réduit`, file !== big && file.type === "image/jpeg" && file.size < 3 * 1024 * 1024 && input.validationMessage === "" && simulated === ways.length, `${big.size} -> ${file.size}, ${simulated} échecs ${input.validationMessage}`)
     picture = await pixels(file)
-    check(`${label} : orienté, 1920 × 2560, haut clair, bas sombre`, picture.width === 1920 && picture.height === 2560 && picture.at(960, 100)[0] > 180 && picture.at(960, 2400)[0] < 80, `${picture.width}×${picture.height} ${picture.at(960, 100)} ${picture.at(960, 2400)}`)
+    check(`${label} : orienté, 1536 × 2048, haut clair, bas sombre`, picture.width === 1536 && picture.height === 2048 && picture.at(750, 100)[0] > 180 && picture.at(750, 1950)[0] < 80, `${picture.width}×${picture.height} ${picture.at(750, 100)} ${picture.at(750, 1950)}`)
   }
 
   // Tout échoue : l'original part s'il est accepté par le serveur, sinon un message avant l'envoi.
