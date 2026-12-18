@@ -514,6 +514,7 @@ en:
     comment_guest_help: "Checked with your visit, published without a username."
     already_today: "You already added a visit here today. Only one counts per day and per restaurant: edit that one instead."
     edit_today: "Edit today's visit"
+    pending_restaurant: "This restaurant is awaiting approval: your visit will be reviewed with it."
     submit: "Save my visit"
     by_on: "By %{username} on %{date}"
     my_visits: "My visits"
@@ -709,6 +710,22 @@ en:
       reject:
         button: "Reject"
         done: "Visit rejected."
+      guest_short: "no account"
+      joined_restaurant: "Pending restaurant, suggested with another visit: it is approved with that visit, or in the restaurant queue."
+      not_rejected: "This visit is no longer rejected."
+      restaurant_still_rejected: "Its restaurant is rejected: move the visit, or put the restaurant back in the queue first."
+      restore:
+        done: "Visit back in the queue."
+      move:
+        link: "Move this visit to…"
+        title: "Move a visit"
+        explanation: "The visit keeps its status, answers and photos: only its restaurant changes."
+        button: "Move here"
+        confirm: "Move the visit to “%{restaurant}”?"
+        done: "Visit moved to “%{restaurant}”."
+        changed: "This visit changed since the page was displayed: review it before moving it."
+        same_restaurant: "The visit is already in this restaurant."
+        rejected_target: "This restaurant is rejected: choose another one."
     restaurants:
       title: "Restaurants to moderate"
       tab:
@@ -737,6 +754,32 @@ en:
         button: "Reject"
         done: "Restaurant rejected."
         done_with_visits: "Restaurant rejected, with its pending visits."
+        confirm:
+          one: "Also reject the pending visit by %{authors}?"
+          other: "Also reject %{count} pending visits (%{authors})?"
+      not_rejected: "This restaurant is no longer rejected."
+      visits_changed: "The pending visits of this restaurant changed since the page was displayed: review them before rejecting."
+      pending_visits:
+        one: "1 pending visit in this restaurant, which a rejection would also reject:"
+        other: "%{count} pending visits in this restaurant, which a rejection would also reject:"
+      restore:
+        done: "Restaurant back in the queue."
+      merge:
+        link: "Merge with restaurant…"
+        title: "Merge a duplicate restaurant"
+        explanation:
+          zero: "No visit to move: this restaurant will be deleted."
+          one: "Its visit will go to the chosen restaurant, then this restaurant will be deleted."
+          other: "Its %{count} visits will go to the chosen restaurant, then this restaurant will be deleted."
+        button: "Merge with this one"
+        confirm:
+          zero: "Delete this restaurant in favour of “%{restaurant}”?"
+          one: "Move its visit to “%{restaurant}” and delete this restaurant?"
+          other: "Move its %{count} visits to “%{restaurant}” and delete this restaurant?"
+        done: "Restaurant merged with “%{restaurant}”: its visits are there, the duplicate is deleted."
+        changed: "This restaurant or its visits changed since the page was displayed: review before merging."
+        same_restaurant: "It is the same restaurant."
+        rejected_target: "This restaurant is rejected: choose another one."
     photos:
       title: "Reported photos"
       tab:
@@ -755,6 +798,38 @@ en:
       destroy:
         button: "Remove the photo"
         done: "Photo removed."
+    move:
+      search_label: "Search a restaurant by name or town"
+      search_placeholder: "Restaurant name or town"
+      search: "Search"
+      suggested: "Suggested: possible duplicates and nearby restaurants"
+      found: "Search results"
+      none_suggested: "No suggestion: no possible duplicate, no nearby restaurant."
+      none_found: "No restaurant found."
+      duplicate: "Possible duplicate"
+      from: "Current restaurant: %{restaurant}"
+      meters: "%{distance} m away"
+      kilometers: "%{distance} km away"
+      conflict:
+        one: "Nothing moved: %{visits} in “%{restaurant}” (one visit per account, restaurant and day)."
+        other: "Nothing moved: %{visits} in “%{restaurant}” (one visit per account, restaurant and day)."
+      conflict_day: "%{username} already has a visit on %{date}"
+    rejected:
+      tab: "Rejected"
+      title: "Rejected content"
+      explanation: "Rejected visits and restaurants, most recent first. Rejected visits without an account are deleted %{days} days after their rejection; the rest is kept."
+      restaurants: "Rejected restaurants"
+      visits: "Rejected visits"
+      no_restaurants: "No rejected restaurant."
+      no_visits: "No rejected visit."
+      rejected_on: "Rejected on %{date}"
+      purged_on: "deleted on %{date}"
+      visits_count:
+        zero: "no visit"
+        one: "1 visit"
+        other: "%{count} visits"
+      restore: "Put back in the queue"
+      move_first: "Rejected restaurant: move the visit to the right restaurant before putting it back in the queue, or put the restaurant back first."
 
   # Authentication
   auth:

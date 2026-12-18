@@ -48,19 +48,24 @@ class NearbyRestaurants
   # requête bornée : la zone autour de la position (index latitude, longitude), puis la distance
   # approchée (plan local, exacte au mètre près à cette échelle), triée et limitée par la base.
   def for(user)
-    lat_margin = RADIUS / METERS_PER_DEGREE * 1.01
+    around(Restaurant.choosable_by(user))
+  end
+
+  # Ceux de la portée, à moins de radius, limit au plus (pour les admins : MoveTargets).
+  def around(scope, radius: RADIUS, limit: LIMIT)
+    lat_margin = radius / METERS_PER_DEGREE * 1.01
     cos = Math.cos(latitude * Math::PI / 180).clamp(0.01, 1)
     lng_margin = [ lat_margin / cos, 180 ].min
 
-    found = Restaurant.choosable_by(user)
+    found = scope
       .where(latitude: (latitude - lat_margin)..(latitude + lat_margin), longitude: (longitude - lng_margin)..(longitude + lng_margin))
-      .where(squared_distance(cos).lteq(bind("radius", (RADIUS / METERS_PER_DEGREE)**2)))
+      .where(squared_distance(cos).lteq(bind("radius", (radius / METERS_PER_DEGREE)**2)))
       .order(squared_distance(cos).asc, :id)
-      .limit(LIMIT)
+      .limit(limit)
 
     here = Restaurant.new(latitude:, longitude:)
     found.map { |restaurant| Found.new(restaurant, restaurant.distance_to(here)) }
-      .select { |result| result.distance <= RADIUS }
+      .select { |result| result.distance <= radius }
   end
 
   # (latitude - lat)² + ((longitude - lng) × cos)², en degrés de latitude au carré. La position

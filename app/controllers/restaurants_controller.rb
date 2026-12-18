@@ -1,4 +1,6 @@
 class RestaurantsController < ApplicationController
+  include JoinableRestaurants
+
   # Appelées par le formulaire de visite (JSON) : sans connexion, 401, que le formulaire explique.
   before_action :require_signed_in_json, only: [ :place, :nearby ]
 
@@ -41,15 +43,18 @@ class RestaurantsController < ApplicationController
     @tally = Reaction::Tally.new([ @restaurant, *@visits ], current_user)
   end
 
-  # Le lieu choisi dans les suggestions de Google est-il déjà dans l'app ? Seulement parmi les
-  # restaurants auxquels le compte peut ajouter une visite, à la position reçue (comme
-  # Visit#submit) ; sinon 404, sans dire pourquoi. En POST : ni la position ni l'identifiant ne
-  # sont dans l'adresse demandée.
+  # Le lieu choisi dans les suggestions de Google est-il déjà dans l'app ? Publié, ou en attente
+  # (même d'un autre compte : Restaurant#choosable_by? avec le lieu), à la position reçue (comme
+  # Visit#submit) ; sinon 404, sans dire pourquoi. Celui d'un autre compte devient choisissable
+  # pour ce compte (JoinableRestaurants), sans rien dire de son auteur. En POST : ni la position
+  # ni l'identifiant ne sont dans l'adresse demandée.
   def place
-    restaurant = Restaurant.choosable_by(current_user).where.not(google_place_id: nil).find_by!(google_place_id: text_param(params[:google_place_id]))
+    google_place_id = text_param(params[:google_place_id])
+    restaurant = Restaurant.open_to_visits.where.not(google_place_id: nil).find_by!(google_place_id: google_place_id)
     position = Restaurant.new(latitude: Float(text_param(params[:latitude]), exception: false), longitude: Float(text_param(params[:longitude]), exception: false))
-    raise ActiveRecord::RecordNotFound unless restaurant.near?(position)
+    raise ActiveRecord::RecordNotFound unless restaurant.choosable_by?(current_user, google_place_id: google_place_id) && restaurant.near?(position)
 
+    allow_joining(restaurant) unless Restaurant.choosable_by(current_user).exists?(restaurant.id)
     render json: { name: restaurant.name, address: restaurant.address, url: new_restaurant_visit_path(restaurant) }
   end
 

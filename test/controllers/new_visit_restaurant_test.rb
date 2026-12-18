@@ -230,17 +230,17 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "le lieu d'un autre compte en attente : un restaurant à part, sans rien en dire" do
+  test "le lieu d'un autre compte en attente reçoit la visite, sans doublon ni rien dire de son auteur" do
     hidden = restaurants(:en_attente) # d'Alice, en attente, à 55 m
     hidden.update!(google_place_id: PLACE_ID)
     sign_in_as users(:bob)
-    assert_difference [ "Restaurant.count", "Visit.count" ], 1 do
-      post visits_path, params: new_params
+    assert_no_difference -> { Restaurant.count } do
+      assert_difference -> { hidden.visits.count } do
+        post visits_path, params: new_params
+      end
     end
-    created = Restaurant.order(:id).last
-    assert_equal [ users(:bob), nil ], [ created.user, created.google_place_id ]
-    assert_equal "Visite enregistrée, en attente de modération", flash[:notice]
-    assert_equal PLACE_ID, hidden.reload.google_place_id
+    assert_equal "Ce restaurant était déjà dans l'app : ta visite y est ajoutée, en attente de modération.", flash[:notice]
+    assert_equal [ users(:alice), PLACE_ID, :pending ], [ hidden.reload.user, hidden.google_place_id, hidden.status ]
   end
 
   test "un restaurant refusé libère son lieu : le même lieu s'ajoute à nouveau, avec son identifiant" do
@@ -327,7 +327,10 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
     get "/restaurants/place", params: { google_place_id: PLACE_ID, latitude: "45.7672", longitude: "4.8345" }
     assert_response :not_found
 
-    [ "ChIJ_en_attente", "", "inconnu" ].each do |id|
+    # En attente chez Alice : Bob, qui a choisi ce lieu, peut s'y rattacher (SharedPlaceTest).
+    post restaurant_place_path, params: { google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444" }
+    assert_equal({ "name" => "Le Pas Encore", "address" => pending.address, "url" => new_restaurant_visit_path(pending) }, response.parsed_body)
+    [ "", "inconnu" ].each do |id|
       post restaurant_place_path, params: { google_place_id: id, latitude: "43.604", longitude: "1.444" }
       assert_response :not_found, id
     end

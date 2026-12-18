@@ -1,0 +1,68 @@
+<% content_for :title, t("admin.rejected.title") %>
+<div class="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-8">
+  <%= render "admin/shared/tabs" %>
+  <h1 class="text-3xl font-bold text-gray-900 mb-2"><%= t("admin.rejected.title") %></h1>
+  <p class="text-gray-600 mb-6"><%= t("admin.rejected.explanation", days: Visit::REJECTED_GUEST_RETENTION.in_days.to_i) %></p>
+
+  <section id="rejected-restaurants" class="mb-8">
+    <h2 class="text-2xl font-bold text-gray-900 mb-4"><%= t("admin.rejected.restaurants") %></h2>
+    <% if @restaurants.empty? %>
+      <p class="text-gray-600"><%= t("admin.rejected.no_restaurants") %></p>
+    <% end %>
+    <div class="space-y-4">
+      <% @restaurants.each do |restaurant| %>
+        <article id="<%= dom_id(restaurant, :rejected) %>" class="border border-gray-200 rounded-lg p-4 space-y-2">
+          <h3 class="text-lg font-semibold text-gray-900 break-words"><%= link_to restaurant.name, restaurant, class: "hover:text-indigo-600" %></h3>
+          <%= render "admin/restaurants/details", restaurant: restaurant %>
+          <p class="text-sm text-gray-600">
+            <%= t("admin.rejected.rejected_on", date: l(restaurant.rejected_at.to_date, format: :visit)) %> ·
+            <%= t("admin.rejected.visits_count", count: @visits_counts.fetch(restaurant.id, 0)) %>
+          </p>
+          <div class="flex flex-wrap items-center gap-3">
+            <%= button_to t("admin.rejected.restore"), restore_admin_restaurant_path(restaurant), method: :patch, params: { version: restaurant.review_version },
+              class: "bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 cursor-pointer" %>
+            <%= link_to t("admin.restaurants.merge.link"), merge_admin_restaurant_path(restaurant, from: "rejected"), class: "merge-link font-medium text-indigo-600 hover:text-indigo-500" %>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  </section>
+
+  <section id="rejected-visits">
+    <h2 class="text-2xl font-bold text-gray-900 mb-4"><%= t("admin.rejected.visits") %></h2>
+    <% if @visits.empty? %>
+      <p class="text-gray-600"><%= t("admin.rejected.no_visits") %></p>
+    <% end %>
+    <div class="space-y-4">
+      <% @visits.each do |visit| %>
+        <% restaurant = visit.restaurant %>
+        <article id="<%= dom_id(visit, :rejected) %>" class="border border-gray-200 rounded-lg p-4 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="text-lg font-semibold text-gray-900 break-words"><%= link_to restaurant.name, restaurant, class: "hover:text-indigo-600" %></h3>
+            <% unless restaurant.moderated? %>
+              <%= status_badge(restaurant) %>
+            <% end %>
+          </div>
+          <p class="text-sm text-gray-700 break-words"><%= restaurant.address %></p>
+          <p class="text-sm text-gray-600">
+            <%= t("admin.rejected.rejected_on", date: l(visit.rejected_at.to_date, format: :visit)) %>
+            <% if visit.guest? %>
+              · <span class="purge-date font-bold text-amber-900"><%= t("admin.rejected.purged_on", date: l((visit.rejected_at + Visit::REJECTED_GUEST_RETENTION).to_date, format: :visit)) %></span>
+            <% end %>
+          </p>
+          <%= render "visits/visit", visit: visit %>
+          <% if restaurant.rejected? %>
+            <p class="rejected-restaurant text-sm font-bold text-red-700"><%= t("admin.rejected.move_first") %></p>
+          <% end %>
+          <div class="flex flex-wrap items-center gap-3">
+            <% unless restaurant.rejected? %>
+              <%= button_to t("admin.rejected.restore"), restore_admin_visit_path(visit), method: :patch, params: { version: visit.review_version },
+                class: "bg-green-600 text-white px-4 py-2 rounded-md font-medium hover:bg-green-700 cursor-pointer" %>
+            <% end %>
+            <%= link_to t("admin.visits.move.link"), move_admin_visit_path(visit, from: "rejected"), class: "move-link font-medium text-indigo-600 hover:text-indigo-500" %>
+          </div>
+        </article>
+      <% end %>
+    </div>
+  </section>
+</div>

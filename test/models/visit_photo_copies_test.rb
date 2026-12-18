@@ -13,9 +13,9 @@ class VisitPhotoCopiesTest < ActiveSupport::TestCase
     @visit = visits(:petit_cafe_alice)
   end
 
-  test "création : copie d'une photo d'une autre de ses visites refusée, quel que soit son état" do
+  test "création : copie d'une photo d'une autre de ses visites validée ou en attente refusée" do
     attach(@visit, @bytes)
-    { approved: :approve!, rejected: :reject!, pending: -> { @visit.update!(moderated: false, rejected_at: nil) } }.each do |status, change|
+    { approved: :approve!, pending: -> { @visit.update!(moderated: false, rejected_at: nil) } }.each do |status, change|
       change.is_a?(Symbol) ? @visit.public_send(change) : change.call
       assert_equal status, @visit.reload.status
 
@@ -23,6 +23,34 @@ class VisitPhotoCopiesTest < ActiveSupport::TestCase
       assert_nothing_stored { assert_not visit.submit(new_photos: [ different, copy ]), status }
       assert_equal [ ALREADY_USED ], visit.errors.full_messages
       assert_not visit.persisted?
+    end
+  end
+
+  test "la photo d'une de ses visites refusées se renvoie, dans le bon restaurant par exemple" do
+    attach(@visit, @bytes)
+    @visit.reject!
+
+    visit = new_visit
+    assert visit.submit(new_photos: [ copy ]), visit.errors.full_messages.to_sentence
+    assert_equal @visit.ordered_photos.sole.blob.checksum, visit.ordered_photos.sole.blob.checksum
+    # Remise en attente par un admin, elle compte à nouveau.
+    @visit.restore!
+    other = Visit.new(user: users(:alice), restaurant: restaurants(:brasserie), **rated)
+    assert_not other.submit(new_photos: [ copy ])
+    assert_equal [ ALREADY_USED ], other.errors.full_messages
+  end
+
+  test "à la modification aussi, et les photos des visites refusées comptent toujours dans le plafond du compte" do
+    attach(@visit, @bytes)
+    @visit.reject!
+    other = visits(:bistrot_alice)
+    attach(other, different_image)
+    assert other.revise({}, new_photos: [ copy ])
+
+    with_const(Visit, :MAX_PHOTOS_PER_USER, 3) do
+      visit = new_visit
+      assert_not visit.submit(new_photos: [ different ])
+      assert_match(/limite de 3 par compte/, visit.errors.full_messages.to_sentence)
     end
   end
 
@@ -106,6 +134,14 @@ class VisitPhotoCopiesTest < ActiveSupport::TestCase
   end
 
   private
+
+  def with_const(owner, name, value)
+    previous = owner.const_get(name)
+    silence_warnings { owner.const_set(name, value) }
+    yield
+  ensure
+    silence_warnings { owner.const_set(name, previous) }
+  end
 
   def new_visit
     Visit.new(user: users(:alice), restaurant: restaurants(:nouveau), **rated)

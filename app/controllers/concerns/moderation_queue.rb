@@ -23,6 +23,15 @@ module ModerationQueue
     moderate(&:reject!)
   end
 
+  # Un refus annulé, depuis la liste des refusés : le contenu revient dans la file.
+  def restore
+    moderate do |record|
+      next :not_rejected unless record.rejected?
+
+      record.restore!
+    end
+  end
+
   private
 
   # La décision porte sur le contenu affiché à l'admin : s'il a changé entre-temps,
@@ -56,6 +65,11 @@ module ModerationQueue
   end
 
   def queue_path
-    { action: :index }
+    action_name == "restore" ? admin_rejected_path : { action: :index }
+  end
+
+  # Après un déplacement ou une fusion : la page d'où l'admin est venu.
+  def return_path
+    params[:from] == "rejected" ? admin_rejected_path : { action: :index }
   end
 end

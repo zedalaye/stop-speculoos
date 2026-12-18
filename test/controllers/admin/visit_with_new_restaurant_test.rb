@@ -104,8 +104,12 @@ class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
     already_rejected = counted_visit(users(:bob), @restaurant, moderated: false, rejected_at: 1.day.ago, created_at: 2.days.ago)
     elsewhere = counted_visit(users(:bob), restaurants(:nouveau), moderated: false)
 
+    get admin_visits_path
+    assert_select "#pending_visits_restaurant_#{@restaurant.id} li", 2
+    assert_select "#new_restaurant_#{@restaurant.id} form[action=?][data-turbo-confirm=?] input[name=pending_visits][value=?]",
+      reject_admin_restaurant_path(@restaurant), "Refuser aussi 2 visites en attente (alice et bob) ?", [ @visit.id, other.id ].sort.join(",")
     assert_difference -> { ModerationAction.count }, 3 do
-      patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits" }
+      patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits", pending_visits: [ @visit.id, other.id ].sort.join(",") }
     end
     assert_redirected_to admin_visits_path
     assert_equal "Restaurant refusé, avec ses visites en attente.", flash[:notice]
@@ -122,20 +126,37 @@ class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
   end
 
   test "depuis la file des restaurants aussi ; sans visite en attente, le message habituel" do
-    patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version }
+    get admin_restaurants_path
+    assert_select "#pending_visits_restaurant_#{@restaurant.id}", /1 visite en attente dans ce restaurant, qu'un refus emporterait/
+    assert_select "#restaurant_#{@restaurant.id} form[action=?][data-turbo-confirm=?]", reject_admin_restaurant_path(@restaurant), "Refuser aussi la visite en attente de alice ?"
+    patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, pending_visits: @visit.id.to_s }
     assert_redirected_to admin_restaurants_path
     assert_equal "Restaurant refusé, avec ses visites en attente.", flash[:notice]
     assert_equal :rejected, @visit.reload.status
 
     restaurant = restaurants(:nouveau)
     restaurant.update!(moderated: false)
-    patch reject_admin_restaurant_path(restaurant), params: { version: restaurant.review_version }
+    get admin_restaurants_path
+    assert_select "#pending_visits_restaurant_#{restaurant.id}", count: 0
+    assert_select "#restaurant_#{restaurant.id} form[action=?][data-turbo-confirm]", reject_admin_restaurant_path(restaurant), count: 0
+    patch reject_admin_restaurant_path(restaurant), params: { version: restaurant.review_version, pending_visits: "" }
     assert_equal "Restaurant refusé.", flash[:notice]
+  end
+
+  test "une visite en attente arrivée depuis l'affichage, ou pas encore vue : le refus n'a pas lieu" do
+    other = counted_visit(users(:bob), @restaurant, moderated: false)
+    [ @visit.id.to_s, "", nil, [ @visit.id, other.id ].join(",") + ",0" ].each do |shown|
+      patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, pending_visits: shown }.compact
+      assert_redirected_to admin_restaurants_path
+      assert_equal "Les visites en attente de ce restaurant ont changé depuis l'affichage de la page : relis-les avant de refuser.", flash[:alert]
+    end
+    assert_equal [ :pending, :pending, :pending ], [ @restaurant, @visit, other ].map { |record| record.reload.status }
+    assert_equal 0, ModerationAction.count
   end
 
   test "sans journal, ni le restaurant ni ses visites ne sont refusés" do
     with_failing_journal do
-      patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits" }
+      patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits", pending_visits: @visit.id.to_s }
     end
     assert_equal [ :pending, :pending ], [ @visit.reload.status, @restaurant.reload.status ]
     assert_equal 0, ModerationAction.count

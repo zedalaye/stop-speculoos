@@ -4,6 +4,8 @@ class VisitsController < ApplicationController
   include GuestLimits
   include VisitUploads
 
+  include JoinableRestaurants
+
   # Sans compte : chercher un restaurant publié et y ajouter une visite sans compte (GuestLimits).
   # Un restaurant nouveau, lui, demande un compte.
   before_action :require_authentication, except: [ :show, :new, :create, :thanks ]
@@ -147,8 +149,10 @@ class VisitsController < ApplicationController
     !chosen_restaurant? && text_param(params[:q]).present?
   end
 
+  # Visible du compte, ou en attente d'un autre compte dont il a choisi le lieu chez Google.
   def set_restaurant
-    @restaurant = Restaurant.visible_to(current_user).open_to_visits.find(params[:restaurant_id])
+    @restaurant = joinable_restaurant(text_param(params[:restaurant_id])) ||
+      Restaurant.visible_to(current_user).open_to_visits.find(params[:restaurant_id])
   end
 
   # Les comptes d'avant les équipes choisissent la leur avant leur prochaine visite.

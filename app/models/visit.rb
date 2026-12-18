@@ -139,6 +139,12 @@ class Visit < ApplicationRecord
     moderated? && restaurant.moderated?
   end
 
+  # Pour les admins : les visites en attente de ces restaurants, avec leur auteur, celles qu'un
+  # refus du restaurant emporterait. Identifiant de restaurant => visites, par identifiant.
+  def self.pending_by_restaurant(restaurant_ids)
+    pending_moderation.where(restaurant_id: restaurant_ids).includes(:user).order(:id).group_by(&:restaurant_id)
+  end
+
   # Pour les admins seulement : visites d'autres comptes qui ont une photo identique (même
   # empreinte), quel que soit leur état. Identifiant de visite => ces visites. Deux requêtes
   # et leurs associations, quel que soit le nombre de photos.
@@ -188,8 +194,8 @@ class Visit < ApplicationRecord
   end
 
   # Enregistre la visite avec ses photos (fichiers reçus), une au moins, et son restaurant
-  # s'il est nouveau : tout ensemble, ou rien. Un lieu de Google déjà dans l'app que le compte
-  # peut choisir remplace le nouveau restaurant (joined_known_restaurant?).
+  # s'il est nouveau : tout ensemble, ou rien. Un lieu de Google déjà dans l'app, publié ou en
+  # attente, remplace le nouveau restaurant (joined_known_restaurant?).
   def submit(new_photos: [])
     restaurant.user = user if restaurant&.new_record?
     return refuse_without_photo if new_photos.empty?
@@ -280,6 +286,14 @@ class Visit < ApplicationRecord
     photos_attachments.select(&:persisted?).sort_by(&:id)
   end
 
+  # Après un déplacement par un admin (VisitMove) : la dernière visite validée du compte dans
+  # ce restaurant remplace les plus anciennes, y compris celles qui viennent d'arriver.
+  def self.replace_older_after_move(user_ids, restaurant)
+    user_ids.uniq.each do |user_id|
+      moderated.where(user_id: user_id, restaurant: restaurant).order(created_at: :desc, id: :desc).first&.send(:replace_older_visits)
+    end
+  end
+
   private
 
   def submit_with_photos(new_photos)
@@ -296,15 +310,16 @@ class Visit < ApplicationRecord
     end
   end
 
-  # Le lieu de Google est déjà dans l'app : la visite va au restaurant connu s'il peut le
-  # choisir et s'il est à la position reçue (moins de DUPLICATE_DISTANCE). Sinon (en attente
-  # d'un autre compte, ou ailleurs), rien n'en est dit : le nouveau restaurant est gardé sans
-  # l'identifiant, et les admins le verront comme doublon possible.
+  # Le lieu de Google est déjà dans l'app : la visite va au restaurant connu s'il est à la
+  # position reçue (moins de DUPLICATE_DISTANCE), publié ou en attente, même ajouté par un autre
+  # compte (Restaurant#choosable_by? avec le lieu) : une tablée qui ajoute le même lieu n'en
+  # fait qu'un restaurant. Ailleurs, le nouveau restaurant est gardé sans l'identifiant, et les
+  # admins le verront comme doublon possible.
   def adopt_known_place
     return unless restaurant&.new_record? && restaurant.google_place_id
 
     known = Restaurant.find_by(google_place_id: restaurant.google_place_id)
-    if known&.choosable_by?(user) && known.near?(restaurant)
+    if known&.choosable_by?(user, google_place_id: restaurant.google_place_id) && known.near?(restaurant)
       self.restaurant = known
       @joined_known_restaurant = true
     elsif known
@@ -399,19 +414,24 @@ class Visit < ApplicationRecord
   end
 
   # Une photo ajoutée n'est la copie exacte ni d'une autre photo de la visite, ni d'une photo
-  # d'une autre visite du compte, quel que soit son état. Les photos déjà en place ne sont pas
-  # vérifiées. submit et revise verrouillent le compte : deux envois simultanés ne passent pas.
+  # d'une autre visite du compte en attente ou validée. Celles de ses visites refusées ne
+  # comptent pas : il peut renvoyer sa photo, dans le bon restaurant par exemple. Les photos
+  # déjà en place ne sont pas vérifiées. submit et revise verrouillent le compte : deux envois
+  # simultanés ne passent pas.
   def refuse_copies(added, kept)
     added, kept = [ added, kept ].map { |photos| photos.map { |photo| photo.blob.checksum } }
     add_photo_error(:repeated) if added.uniq.size < added.size || added.intersect?(kept)
-    add_photo_error(:already_used) if other_photos.joins(:blob).exists?(active_storage_blobs: { checksum: added })
+    add_photo_error(:already_used) if other_photos(rejected: false).joins(:blob).exists?(active_storage_blobs: { checksum: added })
   end
 
-  # Photos des autres visites du compte ; aucune sans compte.
-  def other_photos
+  # Photos des autres visites du compte (sans celles des refusées si rejected est faux) ; aucune
+  # sans compte.
+  def other_photos(rejected: true)
     return ActiveStorage::Attachment.none if guest?
 
-    ActiveStorage::Attachment.where(record_type: "Visit", record_id: user.visits.where.not(id: id).select(:id))
+    others = user.visits.where.not(id: id)
+    others = others.where(rejected_at: nil) unless rejected
+    ActiveStorage::Attachment.where(record_type: "Visit", record_id: others.select(:id))
   end
 
   # Clé d'erreur si la visite ne peut pas avoir autant de photos.

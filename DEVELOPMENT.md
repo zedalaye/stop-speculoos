@@ -177,14 +177,18 @@ identifiant fait de lettres, chiffres, `-` et `_` (255 au plus), région jamais 
 adresse `/restaurants/new` redirige (301) vers `/visits/new`.
 
 **Lieu déjà dans l'app :** un même `google_place_id` n'est qu'à un restaurant ; un restaurant
-refusé le libère (colonne vidée à l'enregistrement). Le formulaire propose le restaurant connu
+refusé le libère (colonne vidée à l'enregistrement ; remis en attente, il ne le reprend pas). Le formulaire propose le restaurant connu
 (`POST /restaurants/place`, avec la position dans le corps et le jeton du formulaire, JSON, 404 sinon ;
 jamais de position dans une adresse) et l'enregistrement y ajoute la
-visite (`joined_known_restaurant?`), seulement si le compte peut le choisir et s'il est à moins de
-`Restaurant::DUPLICATE_DISTANCE` de la position reçue (`Restaurant#near?`). Sinon (en attente d'un
-autre compte, ou ailleurs), rien n'en est dit : le nouveau restaurant est gardé sans l'identifiant,
-et l'alerte de doublons des admins le montre (même nom, tout près). Même chose si deux comptes
-ajoutent le lieu au même instant (`RecordNotUnique`). Les admins voient l'identifiant dans la
+visite (`joined_known_restaurant?`), publié ou en attente, s'il est à moins de
+`Restaurant::DUPLICATE_DISTANCE` de la position reçue (`Restaurant#near?`). Un restaurant en attente
+d'un autre compte reçoit aussi la visite (`Restaurant#choosable_by?` avec le lieu) : une tablée qui
+ajoute le même lieu n'en fait qu'un restaurant. Il reste invisible (recherche, listes, carte, fiche),
+sans rien dire de son auteur ; `POST /restaurants/place` le propose, et le retient dans la session
+(`JoinableRestaurants`, effacée à la connexion et à la déconnexion) pour ouvrir son formulaire de
+visite. Ailleurs (plus loin que `DUPLICATE_DISTANCE`), le nouveau restaurant est gardé sans
+l'identifiant, et l'alerte de doublons des admins le montre (même nom, tout près). Même chose si
+deux comptes ajoutent le lieu au même instant (`RecordNotUnique`). Les admins voient l'identifiant dans la
 modération, avec un lien Google Maps (`google_maps_url`), sans appel au serveur de Google.
 
 **Autour de soi** (« Je suis au restaurant », `NearbyRestaurants`, `nearby_controller.js`) : en tête de la page « Quel
@@ -373,7 +377,8 @@ classique.
   passés (`skip`), en CI ils échouent.
 
 **Copies exactes :** une photo ajoutée est refusée si c'est la copie d'une photo d'une autre
-visite du même compte, quel que soit son état, ou d'une autre photo de la visite. Les photos déjà
+visite du même compte, validée ou en attente, ou d'une autre photo de la visite. Celles de ses
+visites refusées ne comptent pas : il peut renvoyer sa photo dans le bon restaurant. Les photos déjà
 en place ne sont pas vérifiées. Si elle est dans la visite d'un autre compte, elle est acceptée et
 la file de modération le signale aux admins seulement (`Visit.sharing_photos`). L'empreinte est la
 somme de contrôle de l'image réencodée (`active_storage_blobs.checksum`) : mêmes pixels, quels que
@@ -488,7 +493,7 @@ purgées chaque jour (`Reaction.orphaned`).
 - `GET /restaurants/:id` → Restaurants#show (dernier biscuit vu, avis moyen et visites validées)
 - `resources :restaurants` : index, show (ni ajout seul, ni modification, ni suppression par le web), avec nested visits et reaction
 - `GET /restaurants/new` → 301 vers `/visits/new`
-- `POST /restaurants/place` (`google_place_id`, `latitude`, `longitude` dans le corps) → Restaurants#place (JSON : le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le choisir ; sinon 404 ; sans connexion, 401)
+- `POST /restaurants/place` (`google_place_id`, `latitude`, `longitude` dans le corps) → Restaurants#place (JSON : le restaurant de ce lieu, s'il est dans l'app, publié ou en attente, à cette position ; sinon 404 ; sans connexion, 401)
 - `POST /restaurants/nearby` (`latitude`, `longitude`, `accuracy`) → Restaurants#nearby (JSON : « Je suis au restaurant » ; sans connexion, 401)
 - `GET /visits/new` → Visits#new sans restaurant : « Quel restaurant ? » (recherche `q`, `page`), puis « Pas dans la liste ? » et le formulaire d'un restaurant nouveau avec la visite (sans compte : la recherche seule)
 - `POST /visits` → Visits#create : restaurant nouveau (`restaurant[…]`) et visite (`visit[…]`) ensemble (compte obligatoire)
@@ -498,8 +503,11 @@ purgées chaque jour (`Reaction.orphaned`).
 - `GET /visits/:id` → Visits#show (visite validée, ou la sienne, ou admin)
 - `/visits/:id` → Visits#edit, update, destroy (auteur seulement, sinon 404)
 - `GET /admin/visits` → Admin::Visits#index (file de modération, admins seulement)
-- `PATCH /admin/visits/:id/approve` et `/reject` → décision de l'admin
+- `PATCH /admin/visits/:id/approve`, `/reject` et `/restore` (refus annulé) → décision de l'admin
 - `/admin/restaurants` : mêmes actions pour les restaurants
+- `GET|PATCH /admin/visits/:id/move` → choix du restaurant d'arrivée, puis déplacement (`VisitMove`)
+- `GET|PATCH /admin/restaurants/:id/merge` → fusion d'un doublon : ses visites vont dans l'autre restaurant, puis il est supprimé
+- `GET /admin/rejected` → visites et restaurants refusés, à remettre en attente
 - `PUT|DELETE /visits/:visit_id/reaction` et `/restaurants/:restaurant_id/reaction` → Reactions#update, destroy
 - `POST /visits/:visit_id/photos/:id/report` → PhotoReports#create
 - `/admin/photos` : photos signalées, `PATCH …/keep`, `DELETE` pour retirer
@@ -736,7 +744,7 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
 ### Structure de modération
 - `moderated: false` par défaut sur Restaurant et Visit (concern `Moderatable`)
 - Seuls les contenus modérés apparaissent publiquement ; l'auteur et les admins voient aussi les autres
-- Une visite n'est publique que si son restaurant l'est ; on n'ajoute de visite qu'à un restaurant qu'on peut voir et qui n'est pas refusé
+- Une visite n'est publique que si son restaurant l'est ; on n'ajoute de visite qu'à un restaurant qu'on peut voir (ou en attente, par son lieu Google) et qui n'est pas refusé
 - Évite spam et contenu inapproprié
 - Les visites et les restaurants sont validés ou refusés à la main sur `/admin/visits` et
   `/admin/restaurants`. La file des visites montre le restaurant nouveau proposé avec une visite
@@ -745,7 +753,10 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   encore celui affiché (`restaurant_version`) ; ses propres boutons le décident seul et ramènent à
   la file des visites (`from=visits`). Refuser la visite laisse le restaurant en attente. Refuser un
   restaurant refuse aussi ses visites en attente, dans la même transaction, chacune journalisée
-  (visites verrouillées avant leur restaurant, comme à la validation). La visite d'un restaurant
+  (visites verrouillées avant leur restaurant, comme à la validation). Les files les montrent, et
+  le bouton demande confirmation en les nommant ; le refus n'emporte que celles affichées
+  (`pending_visits`), sinon il n'a pas lieu. Les visites d'un restaurant non publié se suivent dans
+  la file des visites ; celle d'un restaurant publié montre sa ville et son adresse. La visite d'un restaurant
   refusé ne s'approuve pas : pas de bouton, et refus côté serveur ; une visite validée plus tôt n'est
   pas publiée (`Visit.published`). La décision
   porte sur la version affichée : si l'auteur a modifié la visite entre-temps,
@@ -758,9 +769,18 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
 - La file va à tour de rôle entre les auteurs (`in_turn`)
 - La file des restaurants signale ceux qui sont peut-être des doublons : même nom, sans accents,
   casse, ponctuation ni espaces, à moins de `Restaurant::DUPLICATE_DISTANCE` mètres, quel que soit
-  leur état (`Restaurant.possible_duplicates`). Un avertissement pour les admins, sans blocage, sans
-  e-mail et sans fusion
-- Chaque décision (validation, refus, photo gardée ou retirée, tâches `admin:*`) ajoute une ligne à
+  leur état (`Restaurant.possible_duplicates`). Un avertissement pour les admins, sans blocage ni
+  e-mail
+- « Fusionner avec le restaurant… » et « Déplacer cette visite vers… » (`VisitMove`, `MoveTargets`) :
+  le restaurant d'arrivée se choisit parmi les doublons possibles et les restaurants à moins de
+  1 km, puis par nom ; jamais un refusé. Dans une transaction, chaque visite journalisée (`move`),
+  le doublon supprimé ensuite (`merge`), son lieu Google passé au restaurant gardé s'il n'en a pas. Rien ne bouge si un compte a déjà une visite le même jour
+  dans le restaurant d'arrivée (index unique), ni si le contenu a changé depuis l'affichage. Les
+  visites gardent leur état
+- `/admin/rejected` : les visites et restaurants refusés (seules les visites sans compte sont
+  supprimées, 30 jours après), avec « Remettre en attente » (`restore!`, journalisé). La visite d'un
+  restaurant refusé se déplace d'abord, ou attend que son restaurant revienne
+- Chaque décision (validation, refus, remise en attente, déplacement, fusion, photo gardée ou retirée, tâches `admin:*`) ajoute une ligne à
   `moderation_actions` (`ModerationAction`), dans la même transaction : admin, action, type et
   identifiant de l'objet, date. Pour une photo, l'objet est sa visite ; pour une tâche, l'admin
   est vide. Pas de clé étrangère, donc le journal reste si l'objet ou l'admin est supprimé. Purge
