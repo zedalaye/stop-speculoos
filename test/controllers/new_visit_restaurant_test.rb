@@ -96,7 +96,7 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
     get new_restaurant_visit_path(restaurant)
     assert_select "main p", restaurant.name
     assert_select "main form[action=?]", restaurant_visits_path(restaurant)
-    assert_select "form[role=search], [name^='restaurant['], [data-controller=places-autocomplete]", count: 0
+    assert_select "form[role=search], [name^='restaurant['], [data-controller~=places-autocomplete]", count: 0
   end
 
   # Restaurant nouveau, avec la visite
@@ -104,7 +104,7 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
   test "formulaire : l'adresse et la suite n'apparaissent qu'avec un lieu choisi, champs du restaurant à part" do
     sign_in_as @alice
     get new_visit_path(q: "zzz")
-    assert_select "#new-restaurant form[action=?][data-controller=places-autocomplete][data-places-autocomplete-lookup-value=?]", visits_path, restaurant_place_path
+    assert_select "#new-restaurant form[action=?][data-controller~=places-autocomplete][data-places-autocomplete-lookup-value=?]", visits_path, restaurant_place_path
     assert_select "#visit-details[hidden] input[type=text][name='restaurant[name]']"
     %w[latitude longitude google_place_id].each { |field| assert_select "#visit-details input[type=hidden][name='restaurant[#{field}]']" }
     assert_select "#visit-details[hidden] input[type=file][name='visit[new_photos][]']"

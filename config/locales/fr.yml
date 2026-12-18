@@ -585,6 +585,17 @@ fr:
     too_many: "Tu as ajouté trop de visites en peu de temps. Réessaie plus tard."
     too_many_changes: "Tu as modifié tes visites trop souvent en peu de temps. Réessaie plus tard."
     too_many_searches: "Tu as lancé trop de recherches en peu de temps. Réessaie dans quelques minutes."
+    upload:
+      sending:
+        zero: "Envoi de ta visite… %{percent} %"
+        one: "Envoi de ta photo… %{percent} %"
+        other: "Envoi de tes photos… %{percent} %"
+      saving: "C'est parti, on enregistre ta visite…"
+      button: "Envoi en cours…"
+      progress: "Progression de l'envoi"
+      failed: "L'envoi a échoué, vérifie ta connexion et réessaie."
+      refused: "L'envoi a été refusé. Recharge la page, puis réessaie."
+      busy: "Trop d'essais en peu de temps. Patiente un peu, puis réessaie."
     photos:
       alt: "Photo %{number} de la visite"
       add: "Photo de ta boisson chaude (obligatoire)"

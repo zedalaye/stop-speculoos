@@ -2,6 +2,7 @@ class VisitsController < ApplicationController
   include GooglePlaces
 
   include GuestLimits
+  include VisitUploads
 
   include JoinableRestaurants
 

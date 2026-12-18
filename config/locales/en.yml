@@ -583,6 +583,17 @@ en:
     too_many: "You have added too many visits in a short time. Please try again later."
     too_many_changes: "You have changed your visits too often in a short time. Try again later."
     too_many_searches: "You have run too many searches in a short time. Try again in a few minutes."
+    upload:
+      sending:
+        zero: "Sending your visit… %{percent}%"
+        one: "Sending your photo… %{percent}%"
+        other: "Sending your photos… %{percent}%"
+      saving: "Sent, saving your visit…"
+      button: "Sending…"
+      progress: "Upload progress"
+      failed: "Sending failed. Check your connection and try again."
+      refused: "Sending was refused. Reload the page, then try again."
+      busy: "Too many attempts in a short time. Wait a little, then try again."
     photos:
       alt: "Photo %{number} of the visit"
       add: "Photo of your hot drink (required)"

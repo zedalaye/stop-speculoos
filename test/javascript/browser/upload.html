@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Envoi des visites : essais dans le navigateur</title>
+<!-- Servi par run.sh (server.py imite le serveur). -->
+<script type="importmap">
+{ "imports": {
+  "@hotwired/stimulus": "/stimulus.js",
+  "photos/resize": "/photos/resize.js",
+  "controllers/photo_input_controller": "/controllers/photo_input_controller.js",
+  "controllers/visit_upload_controller": "/controllers/visit_upload_controller.js"
+} }
+</script>
+</head>
+<body>
+<form id="form" action="/upload/ok" method="post" enctype="multipart/form-data" data-controller="visit-upload"
+      data-visit-upload-sending-none-value="Envoi de ta visite… {percent} %"
+      data-visit-upload-sending-one-value="Envoi de ta photo… {percent} %"
+      data-visit-upload-sending-other-value="Envoi de tes photos… {percent} %"
+      data-visit-upload-saving-value="On enregistre" data-visit-upload-button-value="Envoi en cours…"
+      data-visit-upload-failed-value="L'envoi a échoué" data-visit-upload-refused-value="Recharge la page"
+      data-visit-upload-busy-value="Patiente" data-visit-upload-stalled-after-value="1500">
+  <div data-controller="photo-input"
+       data-photo-input-max-count-value="5" data-photo-input-max-bytes-value="31457280"
+       data-photo-input-max-side-value="2048" data-photo-input-quality-value="0.8"
+       data-photo-input-max-pixels-jpeg-value="65000000" data-photo-input-max-pixels-other-value="25000000"
+       data-photo-input-preparing-message-value="Préparation…">
+    <input id="input" type="file" name="photos[]" multiple data-photo-input-target="input" data-action="photo-input#check">
+    <p id="status" data-photo-input-target="status" role="status"></p>
+  </div>
+  <div data-visit-upload-target="progress" hidden>
+    <p data-visit-upload-target="label" aria-hidden="true"></p>
+    <progress data-visit-upload-target="bar" max="100" value="0" aria-label="Progression"></progress>
+  </div>
+  <p data-visit-upload-target="announce" role="status"></p>
+  <p data-visit-upload-target="error" role="alert"></p>
+  <input type="submit" id="send" value="Enregistrer ma visite">
+</form>
+<pre id="out">en cours</pre>
+<script type="module">
+import { Application } from "@hotwired/stimulus"
+import PhotoInput from "controllers/photo_input_controller"
+import VisitUpload from "controllers/visit_upload_controller"
+
+const application = Application.start()
+application.register("photo-input", PhotoInput)
+application.register("visit-upload", VisitUpload)
+
+const out = document.getElementById("out")
+const results = []
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const check = (name, ok, detail = "") => results.push(`${ok ? "OK  " : "FAIL"} ${name} ${detail}`)
+const count = async () => Number(await (await fetch("/count")).text())
+const $ = (selector) => document.querySelector(selector)
+const form = () => $("#form")
+const send = () => $("#send")
+const error = () => $("[data-visit-upload-target=error]").textContent
+const locked = () => send().getAttribute("aria-disabled") === "true"
+async function until(condition) {
+  for (let i = 0; i < 200; i++) { if (condition()) return true; await sleep(50) }
+  return false
+}
+// Envoie vers ce mode du faux serveur, et attend la fin.
+async function attempt(mode) {
+  form().setAttribute("action", `/upload/${mode}`)
+  send().click()
+  const started = locked()
+  await until(() => !locked())
+  return started
+}
+
+try {
+  await sleep(100)
+  // Un fichier illisible de 20 Mo : envoyé tel quel, assez gros pour voir l'envoi avancer.
+  const transfer = new DataTransfer()
+  transfer.items.add(new File([new Uint8Array(20 * 1024 * 1024)], "photo.jpg", { type: "image/jpeg" }))
+  $("#input").files = transfer.files
+
+  for (const [mode, label, message] of [
+    ["error", "erreur du serveur", "L'envoi a échoué"],
+    ["drop", "connexion coupée", "L'envoi a échoué"],
+    ["hang", "envoi qui n'avance plus", "L'envoi a échoué"],
+    ["csrf", "envoi refusé sans le formulaire", "Recharge la page"]
+  ]) {
+    const started = await attempt(mode)
+    check(`${label} : bloqué pendant l'envoi, puis message et bouton rendu`,
+      started && !locked() && error() === message && send().value === "Enregistrer ma visite" && $("[data-visit-upload-target=progress]").hidden, `« ${error()} »`)
+  }
+
+  const labels = []
+  const announced = []
+  new MutationObserver(() => labels.push($("[data-visit-upload-target=label]").textContent))
+    .observe($("[data-visit-upload-target=label]"), { childList: true })
+  new MutationObserver(() => announced.push($("[data-visit-upload-target=announce]").textContent))
+    .observe($("[data-visit-upload-target=announce]"), { childList: true })
+
+  const before = await count()
+  form().setAttribute("action", "/upload/ok")
+  send().focus()
+  send().click()
+  check("envoi : bouton bloqué, libellé changé, focus gardé", locked() && send().value === "Envoi en cours…" && document.activeElement === send())
+  check("envoi : l'erreur précédente est effacée", error() === "")
+  send().click()
+  form().requestSubmit()
+  await sleep(100)
+  send().click()
+  await until(() => location.hash === "#arrivee")
+  check("trois appuis de plus : un seul envoi", await count() - before === 1, `${await count() - before}`)
+  check("réussite : page suivante, bouton toujours bloqué", location.hash === "#arrivee" && locked())
+  check("progression : des pourcentages puis l'enregistrement", labels.some((text) => /^Envoi de ta photo… [1-9]\d? %$/.test(text)) && labels.at(-1) === "On enregistre", `${labels.length} textes`)
+  check("annonces par paliers, pas à chaque pourcent", announced.length >= 2 && announced.length <= 5, announced.join(" | "))
+
+  // Retour par « Précédent » : la page revient utilisable.
+  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))
+  check("retour à la page : bouton rendu", !locked())
+
+  // Envoi demandé pendant la réduction d'une photo : un seul envoi, une fois réduite.
+  const image = new OffscreenCanvas(4000, 3000)
+  const context = image.getContext("2d")
+  for (let x = 0; x < 4000; x += 8) { context.fillStyle = `hsl(${x % 360} 60% 50%)`; context.fillRect(x, 0, 8, 3000) }
+  const big = new File([await image.convertToBlob({ type: "image/png" })], "grande.png", { type: "image/png" })
+  transfer.items.clear()
+  transfer.items.add(new File([big, new Uint8Array(2_000_000)], "grande.png", { type: "image/png" }))
+  $("#input").files = transfer.files
+  const already = await count()
+  $("#input").dispatchEvent(new Event("input", { bubbles: true }))
+  send().click()
+  send().click()
+  check("pendant la réduction : rien n'est encore envoyé", await count() === already)
+  await until(() => locked()); await until(() => !locked() || location.hash === "#arrivee"); await sleep(1500)
+  check("photo réduite, puis un seul envoi", await count() - already === 1 && $("#input").files[0].type === "image/jpeg", `${await count() - already}`)
+
+  window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))
+  $("#input").value = ""
+  await attempt("invalid")
+  await sleep(200)
+  check("formulaire refusé : la page reçue remplace celle-ci, erreurs montrées", !!$("#form") && document.title === "Refusé" && document.activeElement?.textContent === "La photo est refusée.")
+  const again = await count()
+  send().click(); send().click()
+  await until(() => location.hash === "#arrivee"); await sleep(300)
+  check("le formulaire réaffiché envoie de la même façon, une seule fois", await count() - again === 1 && locked(), `${await count() - again}`)
+} catch (failure) {
+  check("exception", false, `${failure.message}`)
+}
+// La page a pu être remplacée par un formulaire refusé : le résultat s'ajoute à celle-ci.
+const report = document.body.appendChild(out.cloneNode())
+out.remove()
+report.textContent = results.join("\n") + "\nFINI"
+</script>
+</body>
+</html>
