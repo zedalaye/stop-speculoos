@@ -5,8 +5,16 @@ updates:
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+  # Délai de 3 jours après une publication (paquets compromis). Ne vaut que pour les
+  # mises à jour de version : les mises à jour de sécurité ne sont pas retardées.
+  cooldown:
+    default-days: 3
 - package-ecosystem: github-actions
   directory: "/"
   schedule:
     interval: weekly
   open-pull-requests-limit: 10
+  # Délai de 3 jours après une publication (paquets compromis). Ne vaut que pour les
+  # mises à jour de version : les mises à jour de sécurité ne sont pas retardées.
+  cooldown:
+    default-days: 3
