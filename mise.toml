@@ -9,4 +9,4 @@ ruby = "4.0.10"
 # Contrôles de la CI (mêmes versions en local et en CI).
 gitleaks = "8.30.1"
 actionlint = "1.7.12"
-shellcheck = "0.11.0"  # utilisé par actionlint pour les blocs run:
+shellcheck = "0.12.0"  # utilisé par actionlint pour les blocs run:
