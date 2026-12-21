@@ -825,7 +825,7 @@ APP_HOST=votre-domaine
 # Complétion d'adresse (Google Places)
 GOOGLE_MAPS_API_KEY=your_actual_google_api_key
 
-# Facultative : suivi des erreurs (voir « Suivi des erreurs »)
+# Facultative : suivi des erreurs et des performances (voir « Suivi des erreurs »)
 SENTRY_DSN=...
 
 # Base de données, fournie par Hatchbox quand on lui en associe une
@@ -856,27 +856,33 @@ dans `db/migrate` (il n'y a plus de `db/*_schema.rb` séparé).
 Sans processus Solid Queue, aucun e-mail ne part : définir `SOLID_QUEUE_IN_PUMA=1`, ou
 lancer `bin/jobs` dans un processus à part.
 
-### Suivi des erreurs
+### Suivi des erreurs et des performances
 
-Les erreurs du serveur (pages et jobs Solid Queue) partent vers un suivi compatible Sentry
-quand `SENTRY_DSN` est définie (`config/initializers/sentry.rb`). Pour l'activer, la définir
-dans Hatchbox puis redéployer ou redémarrer ; pour la couper, la retirer. Sans elle, rien
-n'est envoyé.
+Quand `SENTRY_DSN` est définie (`config/initializers/sentry.rb`, `lib/error_tracking/`), le
+serveur envoie à un suivi compatible Sentry. Pour l'activer, la définir dans Hatchbox puis
+redéployer ou redémarrer ; pour le couper, la retirer. Sans elle, rien n'est envoyé.
 
-- Partent : classe de l'erreur, lignes de code, contrôleur et action ou classe du job, file,
-  identifiant du job, méthode HTTP, `RAILS_ENV`, commit déployé (fichier `REVISION`),
-  versions de Ruby et du système.
-- Ne partent pas : adresse demandée, paramètres, corps, cookies, en-têtes, IP, compte,
-  arguments des jobs, requêtes SQL, ni les messages d'erreur, remplacés par
-  « [message retiré] » (sauf `NoMethodError`, `NameError` et la classe d'une erreur d'envoi
-  d'e-mail). Le détail se cherche dans les journaux du serveur.
-- Un job qui réessaie n'envoie son erreur qu'une fois, ses essais épuisés.
-- 404 et autres exclusions par défaut de Sentry : rien. Ni traces, ni profils, ni journaux,
-  ni sessions, rien dans le navigateur.
+- **Erreurs** (pages, jobs, pannes de Solid Queue) : classe, message nettoyé, lignes de code,
+  contrôleur et action ou job, méthode et chemin sans paramètres. Une erreur de job part une
+  fois, ses essais épuisés.
+- **Traces** : une part des pages et des jobs (`SENTRY_TRACES_SAMPLE_RATE`, 0.2 par défaut, 0
+  pour couper) : durées, requêtes SQL sans leurs valeurs, vues, cache (sans les clés). Ni
+  `/up`, ni les fichiers statiques, ni les adresses sans contrôleur.
+- **Santé des versions** : décompte des requêtes réussies et en erreur, sans identifiant
+  (`/up` excepté). Il faut le fichier `REVISION`.
+- **Journaux** (`SENTRY_LOGS=0` pour les couper) : une ligne par requête et par job, et nos
+  avertissements et erreurs, ceux dont le message commence par `[sujet]`. Ceux de Rails et
+  des gems ne partent pas.
+- **Ne partent jamais** : e-mail, texte des notes, mot de passe, jeton, cookie, en-têtes, IP,
+  compte, corps des requêtes, arguments des jobs. Dans un message, seule la première ligne
+  reste ; adresses e-mail, IP, jetons et mots de passe sont masqués, et tout ce qui est entre
+  guillemets, sauf un nom de méthode, de colonne, de contrainte… Une valeur écrite sans
+  guillemets dans un message ne serait pas reconnue : entourer de guillemets toute saisie
+  citée dans une erreur, ou ne pas la citer.
 - Envoi en arrière-plan (1 s pour se connecter, 2 s pour répondre) ; un suivi injoignable
-  fait perdre des événements, sans ralentir les pages.
-- Tout nouveau champ à envoyer s'ajoute à `ErrorTracking.scrub`, et au test
-  (`test/integration/error_tracking_test.rb`).
+  ou plein fait perdre des envois, sans ralentir les pages.
+- Tout nouveau champ à envoyer s'ajoute aux listes de `lib/error_tracking/scrub.rb`, et au
+  test (`test/integration/error_tracking_test.rb`).
 
 ### SSL/HTTPS, domaine et CSP
 

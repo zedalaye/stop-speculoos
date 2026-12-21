@@ -72,7 +72,7 @@ class Restaurant < ApplicationRecord
     return @trigram unless @trigram.nil?
 
     @trigram = connection.select_value("SELECT 1 FROM pg_extension WHERE extname = 'pg_trgm'").present?
-    logger.warn("pg_trgm absent : la recherche de restaurants ne tolère pas les fautes de frappe (colonne compact_name seule)") unless @trigram
+    logger.warn("[recherche] pg_trgm absent : la recherche de restaurants ne tolère pas les fautes de frappe (colonne compact_name seule)") unless @trigram
     @trigram
   end
 
