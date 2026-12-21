@@ -825,6 +825,9 @@ APP_HOST=votre-domaine
 # Complétion d'adresse (Google Places)
 GOOGLE_MAPS_API_KEY=your_actual_google_api_key
 
+# Facultative : suivi des erreurs (voir « Suivi des erreurs »)
+SENTRY_DSN=...
+
 # Base de données, fournie par Hatchbox quand on lui en associe une
 DATABASE_URL=postgresql://user:password@host:port/database
 
@@ -852,6 +855,28 @@ dans `db/migrate` (il n'y a plus de `db/*_schema.rb` séparé).
 
 Sans processus Solid Queue, aucun e-mail ne part : définir `SOLID_QUEUE_IN_PUMA=1`, ou
 lancer `bin/jobs` dans un processus à part.
+
+### Suivi des erreurs
+
+Les erreurs du serveur (pages et jobs Solid Queue) partent vers un suivi compatible Sentry
+quand `SENTRY_DSN` est définie (`config/initializers/sentry.rb`). Pour l'activer, la définir
+dans Hatchbox puis redéployer ou redémarrer ; pour la couper, la retirer. Sans elle, rien
+n'est envoyé.
+
+- Partent : classe de l'erreur, lignes de code, contrôleur et action ou classe du job, file,
+  identifiant du job, méthode HTTP, `RAILS_ENV`, commit déployé (fichier `REVISION`),
+  versions de Ruby et du système.
+- Ne partent pas : adresse demandée, paramètres, corps, cookies, en-têtes, IP, compte,
+  arguments des jobs, requêtes SQL, ni les messages d'erreur, remplacés par
+  « [message retiré] » (sauf `NoMethodError`, `NameError` et la classe d'une erreur d'envoi
+  d'e-mail). Le détail se cherche dans les journaux du serveur.
+- Un job qui réessaie n'envoie son erreur qu'une fois, ses essais épuisés.
+- 404 et autres exclusions par défaut de Sentry : rien. Ni traces, ni profils, ni journaux,
+  ni sessions, rien dans le navigateur.
+- Envoi en arrière-plan (1 s pour se connecter, 2 s pour répondre) ; un suivi injoignable
+  fait perdre des événements, sans ralentir les pages.
+- Tout nouveau champ à envoyer s'ajoute à `ErrorTracking.scrub`, et au test
+  (`test/integration/error_tracking_test.rb`).
 
 ### SSL/HTTPS, domaine et CSP
 
