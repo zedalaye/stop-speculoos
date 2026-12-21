@@ -48,6 +48,11 @@ gem "ruby-vips", require: false
 # Photos sur S3 en production ; Active Storage la charge lui-même quand ce stockage sert.
 gem "aws-sdk-s3", require: false
 
+# Erreurs du serveur envoyées à un suivi compatible Sentry, si SENTRY_DSN est définie
+# (config/initializers/sentry.rb).
+gem "sentry-ruby"
+gem "sentry-rails"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"

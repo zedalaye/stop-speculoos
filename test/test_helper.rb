@@ -1,4 +1,6 @@
 ENV["RAILS_ENV"] ||= "test"
+# Les tests n'envoient jamais d'erreurs à un vrai suivi, même si la variable est exportée.
+ENV.delete("SENTRY_DSN")
 require_relative "../config/environment"
 require "rails/test_help"
 
