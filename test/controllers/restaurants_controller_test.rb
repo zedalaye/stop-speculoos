@@ -192,7 +192,7 @@ class RestaurantsControllerTest < ActionDispatch::IntegrationTest
     restaurant = restaurants(:nouveau)
     play(restaurant, love: 1, accompaniment: "speculoos", created_at: 3.days.ago)
     assert_biscuit_everywhere restaurant, "speculoos", "Dernière tasse : avec un speculoos"
-    assert_select "#latest-biscuit p", "Vue le #{I18n.l(3.days.ago.to_date, format: :visit)}"
+    assert_select "#latest-biscuit p", "Vue le #{I18n.l(Visit.day_of(3.days.ago), format: :visit)}"
 
     guest_visit("stop", restaurant, accompaniment: "other", created_at: 2.days.ago)
     assert_biscuit_everywhere restaurant, "other", "Dernière tasse : avec autre chose"
