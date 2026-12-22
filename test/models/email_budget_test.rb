@@ -17,6 +17,18 @@ class EmailBudgetTest < ActiveSupport::TestCase
     end
   end
 
+  test "inscription : la part d'un réseau et d'un site suit le plafond du jour" do
+    with_rate_limit_store do
+      with_env("SIGN_UP_EMAILS_PER_HOUR" => "100", "SIGN_UP_EMAILS_PER_DAY" => "10") do
+        from = ->(network, site) { EmailBudget.spend_sign_up(network: network, site: site) }
+        assert_equal [ true ] * 4 + [ false ] * 10, Array.new(14) { from.("a", "s") }
+        assert_equal [ true, false ], Array.new(2) { from.("b", "s") }
+        assert_equal [ true ] * 4, Array.new(4) { from.("c", "t") }, "les refus ne comptent pas dans le plafond du site"
+        assert_equal [ true, false ], [ from.("d", "u"), from.("e", "v") ]
+      end
+    end
+  end
+
   test "chacun sa part" do
     with_rate_limit_store do
       with_env("SIGN_UP_EMAILS_PER_HOUR" => "1", "PASSWORD_RESET_EMAILS_PER_HOUR" => "1", "PASSWORD_RESET_EMAILS_PER_DAY" => "1") do

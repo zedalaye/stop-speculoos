@@ -8,20 +8,24 @@ module Admin
       @pending_visits = Visit.pending_by_restaurant(@records.map(&:id))
     end
 
-    # Refuser un restaurant refuse aussi ses visites en attente, dans la même transaction ;
-    # chaque décision est journalisée. Ce sont celles que l'admin a vues (pending_visits, leurs
-    # identifiants) : une visite rattachée depuis l'affichage arrête tout.
+    # Refuser un restaurant refuse aussi les visites en attente du compte qui l'a ajouté, dans la
+    # même transaction ; chaque décision est journalisée. Celles des autres restent en attente, à
+    # déplacer depuis la file des visites. Ce sont celles que l'admin a vues (pending_visits,
+    # leurs identifiants) : une visite rattachée depuis l'affichage arrête tout.
     def reject
       moderate do |restaurant|
         visits = pending_visits(restaurant).to_a
         next :visits_changed unless visits.map(&:id).sort.join(",") == text_param(params[:pending_visits])
 
+        refused, kept = visits.partition(&:by_restaurant_author?)
         restaurant.reject!
-        visits.each do |visit|
+        refused.each do |visit|
           visit.reject!
           ModerationAction.record!("reject", visit, admin: current_user)
         end
-        visits.any? ? "done_with_visits" : "done"
+        next "done_with_kept_visits" if kept.any?
+
+        refused.any? ? "done_with_visits" : "done"
       end
     end
 
@@ -66,6 +70,11 @@ module Admin
 
     # Décidé depuis la file des visites, avec la visite qui l'a proposé : on y revient.
     def queue_path
+      params[:from] == "visits" ? admin_visits_path : super
+    end
+
+    # Une fusion demandée depuis la file des visites y revient aussi.
+    def return_path
       params[:from] == "visits" ? admin_visits_path : super
     end
   end

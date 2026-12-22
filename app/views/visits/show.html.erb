@@ -1,4 +1,4 @@
-<% content_for :title, @visit.restaurant.name %>
+<% content_for :title, visit_restaurant_name(@visit) %>
 <% author = own_visit?(@visit) %>
 <% admin = current_user&.admin? %>
 <div class="max-w-2xl mx-auto bg-white rounded-lg shadow-md p-8 space-y-6">

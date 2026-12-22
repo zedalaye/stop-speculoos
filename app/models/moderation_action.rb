@@ -16,6 +16,9 @@ class ModerationAction < ApplicationRecord
   validates :action, inclusion: { in: ACTIONS }
   validates :subject_type, :subject_id, presence: true
 
+  # Une décision peut changer les points des équipes : ils sont recalculés à la prochaine page.
+  after_create_commit -> { Scoreboard.forget_global }
+
   scope :expired, -> { where(created_at: ...RETENTION.ago) }
 
   # À appeler dans la transaction de la décision.

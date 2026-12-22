@@ -17,7 +17,7 @@
   <div id="root" data-controller="photo-input"
        data-photo-input-max-count-value="5" data-photo-input-max-bytes-value="15728640"
        data-photo-input-max-side-value="2048" data-photo-input-quality-value="0.8"
-       data-photo-input-max-pixels-jpeg-value="65000000" data-photo-input-max-pixels-other-value="25000000"
+       data-photo-input-max-pixels-jpeg-value="65000000" data-photo-input-max-pixels-progressive-value="25000000" data-photo-input-max-pixels-other-value="25000000"
        data-photo-input-count-message-value="Trop de photos"
        data-photo-input-size-message-value="La photo « {name} » fait {size} Mo, et {limit} Mo au plus sont acceptés."
        data-photo-input-pixels-message-value="La photo « {name} » fait {size} mégapixels, {limit} au plus."
@@ -189,6 +189,9 @@ try {
   const giant2 = await load("geante.jpg", "image/jpeg") // un nouveau choix : un autre fichier
   await choose([giant2]); await settled()
   check("65 Mpx en moins de 1 Mo : réduit", input.files[0] !== giant2 && input.validationMessage === "", `${giant2.size} -> ${input.files[0].size}`)
+  const progressive = await load("progressive.jpg", "image/jpeg")
+  await choose([progressive]); await settled()
+  check("JPEG progressif de 30 Mpx, moins de 1 Mo : réduit", progressive.size < 1_000_000 && input.files[0] !== progressive && input.validationMessage === "", `${progressive.size} -> ${input.files[0].size}`)
   const webp = await load("grand.webp", "image/webp")
   await choose([webp]); await settled()
   check("WebP de 30 Mpx : réduit en JPEG", input.files[0] !== webp && input.files[0].type === "image/jpeg" && input.validationMessage === "", `${webp.size} -> ${input.files[0].size}`)

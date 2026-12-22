@@ -202,6 +202,11 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       if (controller.knownTarget.hidden || controller.knownNameTarget.textContent !== "<b>Le Petit Café</b>") throw new Error("pas proposé")
       if (controller.knownLinkTarget.href !== "/restaurants/1/visits/new") throw new Error("lien")
 
+      // Un restaurant pas encore relu : le serveur ne donne que le lien, le nom est celui de Google.
+      answer = { ok: true, json: async () => ({ url: "/restaurants/2/visits/new" }) }
+      await select()
+      if (controller.knownTarget.hidden || controller.knownNameTarget.textContent !== "Chez Léa" || controller.knownAddressTarget.textContent !== "2 rue, 69001 Lyon, France") throw new Error("lieu de Google")
+
       for (const other of [ "//ailleurs.test/", "https://ailleurs.test/", "javascript:alert(1)", 12 ]) {
         answer = { ok: true, json: async () => ({ name: "x", address: "y", url: other }) }
         await select()
@@ -223,12 +228,12 @@ class GooglePlacesTest < ActionDispatch::IntegrationTest
       const location = place.location
       place.location = undefined
       await select()
-      if (requests.length !== 8 || !controller.knownTarget.hidden) throw new Error("demandé sans position")
+      if (requests.length !== 9 || !controller.knownTarget.hidden) throw new Error("demandé sans position")
       place.location = location
 
       place.id = undefined
       await select()
-      if (requests.length !== 8 || controller.placeIdTarget.value !== "") throw new Error("demandé sans identifiant")
+      if (requests.length !== 9 || controller.placeIdTarget.value !== "") throw new Error("demandé sans identifiant")
 
       controller.placeIdTarget.value = "ChIJ"
       controller.forgetPosition()

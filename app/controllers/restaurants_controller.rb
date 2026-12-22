@@ -4,9 +4,10 @@ class RestaurantsController < ApplicationController
   # Appelées par le formulaire de visite (JSON) : sans connexion, 401, que le formulaire explique.
   before_action :require_signed_in_json, only: [ :place, :nearby ]
 
-  # La liste et la zone de la carte (qui change à chaque déplacement) : par réseau, chacune à part.
-  rate_limit name: "list", to: 60, within: 1.minute, only: :index, by: :client_network, with: :too_many_requests, if: -> { request.format.html? }
-  rate_limit name: "zone", to: 120, within: 1.minute, only: :index, by: :client_network, with: -> { head :too_many_requests }, if: -> { request.format.json? }
+  # Par réseau, larges : une salle ou un marché partagent souvent une connexion. La liste et la
+  # zone de la carte (qui change à chaque déplacement) comptent ensemble, dans tous les formats.
+  rate_limit name: "index", to: 300, within: 1.minute, only: :index, by: :client_network, with: -> { request.format.html? ? too_many_requests : head(:too_many_requests) }
+  rate_limit name: "show", to: 300, within: 1.minute, only: :show, by: :client_network, with: :too_many_requests
   rate_limit to: 60, within: 10.minutes, only: :place, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "place"
   rate_limit to: 20, within: 10.minutes, only: :nearby, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "nearby"
 
@@ -46,7 +47,8 @@ class RestaurantsController < ApplicationController
   # Le lieu choisi dans les suggestions de Google est-il déjà dans l'app ? Publié, ou en attente
   # (même d'un autre compte : Restaurant#choosable_by? avec le lieu), à la position reçue (comme
   # Visit#submit) ; sinon 404, sans dire pourquoi. Celui d'un autre compte devient choisissable
-  # pour ce compte (JoinableRestaurants), sans rien dire de son auteur. En POST : ni la position
+  # pour ce compte (JoinableRestaurants), sans rien dire de son auteur ni donner son nom et son
+  # adresse, pas encore relus : le formulaire montre ceux de Google, qu'il a déjà. En POST : ni la position
   # ni l'identifiant ne sont dans l'adresse demandée.
   def place
     google_place_id = text_param(params[:google_place_id])
@@ -55,7 +57,8 @@ class RestaurantsController < ApplicationController
     raise ActiveRecord::RecordNotFound unless restaurant.choosable_by?(current_user, google_place_id: google_place_id) && restaurant.near?(position)
 
     allow_joining(restaurant) unless Restaurant.choosable_by(current_user).exists?(restaurant.id)
-    render json: { name: restaurant.name, address: restaurant.address, url: new_restaurant_visit_path(restaurant) }
+    shown = restaurant.readable_by?(current_user) ? { name: restaurant.name, address: restaurant.address } : {}
+    render json: { **shown, url: new_restaurant_visit_path(restaurant) }
   end
 
   # Les restaurants autour de la position envoyée par le formulaire de visite (POST : elle n'est

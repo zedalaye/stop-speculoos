@@ -45,6 +45,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.reply(201, headers=[("X-Upload-Location", "/upload.html#arrivee")])
         elif mode == "invalid":
             self.reply(422, REFUSED.encode(), [("Content-Type", "text/html; charset=utf-8")])
+        elif mode == "crowded":
+            self.reply(503, REFUSED.encode(), [("Content-Type", "text/html; charset=utf-8")])
         elif mode == "csrf":
             self.reply(422, b"<p>Page d'erreur</p>")
         elif mode == "drop":

@@ -2,6 +2,6 @@
 <% content_for :theme, "kermesse" %>
 <div class="box max-w-2xl mx-auto">
   <h1 class="title text-3xl mb-2"><%= t("visits.edit_visit") %></h1>
-  <p class="mb-6 font-bold break-words"><%= @visit.restaurant.name %></p>
+  <p class="mb-6 font-bold break-words"><%= visit_restaurant_name(@visit) %></p>
   <%= render "form", visit: @visit, url: visit_path(@visit), cancel_path: visit_path(@visit) %>
 </div>

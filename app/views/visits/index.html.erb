@@ -7,7 +7,7 @@
       <% @visits.each do |visit| %>
         <article class="space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-lg font-semibold text-gray-900"><%= link_to visit.restaurant.name, visit, class: "hover:text-indigo-600" %></h2>
+            <h2 class="text-lg font-semibold text-gray-900"><%= link_to visit_restaurant_name(visit), visit, class: "hover:text-indigo-600" %></h2>
             <%= status_badge(visit) %>
           </div>
           <% unless visit.restaurant.moderated? %>

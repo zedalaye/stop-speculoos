@@ -215,6 +215,50 @@ class RateLimitsTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "inscription : 20 par jour et par réseau, les autres réseaux gardent leur place" do
+    with_rate_limit_store do
+      freeze_time do
+        assert_limited_to(20) do |n|
+          travel 61.minutes if n % 10 == 1 # sans atteindre la limite de l'heure
+          sign_up("dora#{n}@example.com")
+        end
+        assert_select "[role=alert]", I18n.t("errors.too_many_sign_ups.message")
+        assert_enqueued_jobs 20, only: SignUpJob
+
+        sign_up_from_network(2, "eve@example.com")
+        assert_redirected_to root_path
+        travel 24.hours
+        sign_up_from_network(1, "dora@example.com")
+        assert_redirected_to root_path
+      end
+    end
+  end
+
+  test "inscription : 20 par jour et par /64, 25 par /48" do
+    with_rate_limit_store do
+      freeze_time do
+        20.times do |n|
+          travel 61.minutes if n == 10
+          @ip = "2001:db8:1:1::#{n + 1}"
+          sign_up("dora#{n}@example.com")
+          assert_redirected_to root_path
+        end
+        travel 61.minutes
+        @ip = "2001:db8:1:1::99"
+        sign_up("trop@example.com")
+        assert_response :too_many_requests
+
+        assert_limited_to(5) do |n|
+          @ip = "2001:db8:1:#{n + 1}::1"
+          sign_up("eve#{n}@example.com")
+        end
+        @ip = "2001:db8:2:1::1"
+        sign_up("fay@example.com")
+        assert_redirected_to root_path
+      end
+    end
+  end
+
   test "une inscription refusée par une limite ne compte pas dans le plafond du site" do
     with_rate_limit_store do
       with_env("SIGN_UP_EMAILS_PER_HOUR" => "4") do

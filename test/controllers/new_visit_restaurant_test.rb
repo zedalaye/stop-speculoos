@@ -295,6 +295,19 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
       assert_select "[role=alert]", /trop de restaurants/
       assert_select "input[name='restaurant[name]'][value=?]", "Chez Léa"
 
+      # Aucune recherche avec la réponse, même si l'adresse demandée en contient une.
+      searches = 0
+      original = Restaurant.method(:matching)
+      Restaurant.define_singleton_method(:matching) { |query, *rest| searches += 1 if query.present?; original.call(query, *rest) }
+      begin
+        post visits_path(q: "bordeaux"), params: new_params
+      ensure
+        Restaurant.singleton_class.remove_method(:matching)
+        Restaurant.define_singleton_method(:matching, original)
+      end
+      assert_response :too_many_requests
+      assert_equal 0, searches
+
       # Une visite d'un restaurant déjà là reste possible.
       assert_difference -> { Visit.count } do
         post restaurant_visits_path(restaurants(:nouveau)), params: { visit: rated.merge(new_photos: [ upload ]) }
@@ -329,7 +342,7 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
 
     # En attente chez Alice : Bob, qui a choisi ce lieu, peut s'y rattacher (SharedPlaceTest).
     post restaurant_place_path, params: { google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444" }
-    assert_equal({ "name" => "Le Pas Encore", "address" => pending.address, "url" => new_restaurant_visit_path(pending) }, response.parsed_body)
+    assert_equal({ "url" => new_restaurant_visit_path(pending) }, response.parsed_body)
     [ "", "inconnu" ].each do |id|
       post restaurant_place_path, params: { google_place_id: id, latitude: "43.604", longitude: "1.444" }
       assert_response :not_found, id

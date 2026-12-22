@@ -2,7 +2,7 @@
 <% content_for :theme, "kermesse" %>
 <div class="box max-w-2xl mx-auto">
   <h1 class="title text-3xl mb-2"><%= t("visits.add_visit") %></h1>
-  <p class="mb-6 font-bold break-words"><%= @restaurant.name %></p>
+  <p class="mb-6 font-bold break-words"><%= restaurant_name(@restaurant) %></p>
 
   <% unless @restaurant.published? || @visit.guest? %>
     <p id="pending-restaurant" class="mb-6 text-sm font-bold"><%= t("visits.pending_restaurant") %></p>

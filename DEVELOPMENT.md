@@ -102,7 +102,9 @@ Pour l'inscription et le mot de passe oublié, l'adresse est comptée sans son �
 « +… », et un réseau IPv6 est aussi compté par /48. En plus, `EmailBudget` borne les e-mails
 de tout le site, par heure et par jour : une part pour l'inscription (refusée au-delà), une
 autre, réservée, pour le mot de passe oublié (comptée à l'envoi). Un dépassement écrit une
-ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`.
+ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`. Un même réseau a au
+plus une part des inscriptions du jour (`SIGN_UP_NETWORK_SHARE`, 40 %, soit 20 par défaut), et un
+/48 IPv6 `SIGN_UP_SITE_SHARE` (50 %, soit 25) : ces parts suivent `SIGN_UP_EMAILS_PER_DAY`.
 
 Ajout d'une visite, modification d'une visite, réactions : par compte. Une visite qui ajoute
 son restaurant compte aussi dans la limite des restaurants (`name: "restaurant"`), comme l'ancienne
@@ -184,7 +186,8 @@ visite (`joined_known_restaurant?`), publié ou en attente, s'il est à moins de
 `Restaurant::DUPLICATE_DISTANCE` de la position reçue (`Restaurant#near?`). Un restaurant en attente
 d'un autre compte reçoit aussi la visite (`Restaurant#choosable_by?` avec le lieu) : une tablée qui
 ajoute le même lieu n'en fait qu'un restaurant. Il reste invisible (recherche, listes, carte, fiche),
-sans rien dire de son auteur ; `POST /restaurants/place` le propose, et le retient dans la session
+sans rien dire de son auteur ; son nom et son adresse ne sont montrés qu'à son auteur et aux admins
+avant validation (`Restaurant#readable_by?`, `restaurant_name`), et le formulaire affiche ceux de Google ; `POST /restaurants/place` le propose, et le retient dans la session
 (`JoinableRestaurants`, effacée à la connexion et à la déconnexion) pour ouvrir son formulaire de
 visite. Ailleurs (plus loin que `DUPLICATE_DISTANCE`), le nouveau restaurant est gardé sans
 l'identifiant, et l'alerte de doublons des admins le montre (même nom, tout près). Même chose si
@@ -345,8 +348,8 @@ Une photo retirée par un admin laisse la visite publiée, hors des notes tant q
 a pas ajouté une autre, validée. C'est l'admin qui juge si la photo montre bien la boisson.
 
 **Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 15 Mo chacune, 65 mégapixels
-pour un JPEG (réduit par libjpeg à la lecture) et 25 pour un PNG ou un WebP (décodés en entier,
-500 Mo à 50 mégapixels). Deux champs sous le même nom : l'appareil photo (`capture`, téléphones et
+pour un JPEG (réduit par libjpeg à la lecture), 25 pour un JPEG progressif, un PNG ou un WebP
+(décodés en entier, 500 Mo à 50 mégapixels). Deux champs sous le même nom : l'appareil photo (`capture`, téléphones et
 tablettes seulement) et la galerie. Le navigateur réduit d'abord chaque photo à 2048 pixels (JPEG,
 qualité 0,8, `app/javascript/photos/`), de trois façons essayées l'une après l'autre (canvas,
 `createImageBitmap`, canvas sans processeur graphique) ; toute photo au-delà de la limite de
@@ -361,7 +364,8 @@ fichier.
 façon de suivre la progression), affiche le pourcentage et ignore tout nouvel appui jusqu'à la
 réponse. `VisitUploads` remplace alors la redirection par un 201 avec `X-Upload-Location` : le
 navigateur ne la suit pas, et le message de confirmation reste pour la page d'arrivée. Un
-formulaire refusé (422, 429) remplace la page sans la recharger. Coupure, erreur du serveur ou
+formulaire refusé (422, 429) remplace la page sans la recharger. Trop de photos en attente (503) :
+la page reste telle quelle, photos choisies comprises, avec un message. Coupure, erreur du serveur ou
 2 minutes sans avancer : message, et le bouton redevient utilisable. Sans JavaScript, envoi
 classique.
 
@@ -433,7 +437,8 @@ par heure au plus, et le menu leur montre combien de contenus attendent une déc
 - **Rien n'est stocké** : `Scoreboard` recalcule les totaux depuis les visites, en deux requêtes
   (visites groupées par équipe, compte, biscuit, nombre de réponses et longueur de l'avis bornés ;
   premières visites pour la bienvenue). Changer le barème change tout l'historique. Un total peut
-  être négatif.
+  être négatif. Seuls les totaux du grand match restent une minute en cache, oubliés à chaque
+  décision d'admin (`Scoreboard.forget_global`).
 - **Grand match** (en tête de l'accueil) : `Scoreboard.global`, les totaux, l'équipe en tête et
   son avance, et les points des 7 derniers jours (`TREND_PERIOD`). Aucun restaurant ni pseudo.
   La corde (`restaurants/_scene`) glisse selon la part de l'écart dans les points.
@@ -663,7 +668,6 @@ port: 5432
    - API d'IA pour modération auto (OpenAI/Claude)
 
 4. **Cache & Performance**
-   - Cache des totaux (`Scoreboard`)
    - Fragment caching pour la carte
    - Optimisation des requêtes N+1
 
@@ -752,10 +756,11 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   restaurant » valide les deux dans la même transaction, chacun journalisé, si le restaurant est
   encore celui affiché (`restaurant_version`) ; ses propres boutons le décident seul et ramènent à
   la file des visites (`from=visits`). Refuser la visite laisse le restaurant en attente. Refuser un
-  restaurant refuse aussi ses visites en attente, dans la même transaction, chacune journalisée
-  (visites verrouillées avant leur restaurant, comme à la validation). Les files les montrent, et
-  le bouton demande confirmation en les nommant ; le refus n'emporte que celles affichées
-  (`pending_visits`), sinon il n'a pas lieu. Les visites d'un restaurant non publié se suivent dans
+  restaurant refuse aussi les visites en attente de son auteur, dans la même transaction, chacune
+  journalisée (visites verrouillées avant leur restaurant, comme à la validation). Celles des autres
+  comptes restent en attente : la file des visites propose de les déplacer, une par une ou toutes
+  ensemble (fusion). Les files les montrent, et le bouton demande confirmation en les nommant ; si
+  elles ont changé depuis l'affichage (`pending_visits`), le refus n'a pas lieu. Les visites d'un restaurant non publié se suivent dans
   la file des visites ; celle d'un restaurant publié montre sa ville et son adresse. La visite d'un restaurant
   refusé ne s'approuve pas : pas de bouton, et refus côté serveur ; une visite validée plus tôt n'est
   pas publiée (`Visit.published`). La décision
@@ -1001,8 +1006,9 @@ restaurants » sous la galerie y mène aussi.
   position moyenne et `bounds` de la case ; un clic ou Entrée sur un groupe zoome dessus. Une zone
   de moins de 0,0015° (environ 150 m) montre toujours des marqueurs, au plus 100. Réponse :
   `{ restaurants: [...], clusters: [...] }`, l'un des deux vide. Pas de dépendance de plus.
-- **Limites de débit**, par réseau (`client_network`) : 60 pages par minute, 120 zones par minute
-  (comptées à part) ; 429 (page d'erreur, ou sans corps pour le JSON).
+- **Limite de débit**, par réseau (`client_network`) : 300 pages et zones par minute, comptées
+  ensemble ; 429 (page d'erreur, ou sans corps pour le JSON). L'accueil et les fiches ont chacun la
+  leur, de 300 aussi : beaucoup de visiteurs peuvent partager une connexion.
 
 ### Photos
 
@@ -1045,8 +1051,9 @@ puis désactiver et supprimer l'ancienne. En cas de fuite, la désactiver d'abor
 `bin/rails runner 'p Visit::PhotoFile.vips_available?'` doit répondre `true`.
 
 **Charge** : le réencodage se fait pendant la requête, une image à la fois par processus :
-0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 1,5 s et 130 à 330 Mo de mémoire
-(progressif) pour un JPEG de 65 mégapixels ; un PNG ou un WebP, décodé en entier, coûte environ 10 Mo par mégapixel, d'où sa limite à 25
+0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 1,5 s et 130 Mo de mémoire
+pour un JPEG de 65 mégapixels. Une photo attend son tour 5 s au plus (`Visit::PhotoFile::MAX_WAIT`),
+puis la personne est invitée à réessayer ; un PNG ou un WebP, décodé en entier, coûte environ 10 Mo par mégapixel, d'où sa limite à 25
 (`VIPS_CONCURRENCY=1` ou `2` limite les deux sur un petit serveur). L'affichage passe par l'application : chaque photo occupe un thread Puma le temps
 d'une lecture sur S3 (quelques dizaines de millisecondes), là où une redirection vers une
 adresse S3 signée ne coûterait rien, mais resterait valable après un retrait. Avec les 3

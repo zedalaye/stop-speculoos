@@ -63,12 +63,13 @@ class SharedPlaceTest < ActionDispatch::IntegrationTest
     sign_in_as users(:bob)
     post restaurant_place_path, params: { google_place_id: PLACE_ID, latitude: "43.6045", longitude: "1.4440" }
     assert_response :success
-    assert_equal({ "name" => "Le Pas Encore", "address" => restaurant.address, "url" => new_restaurant_visit_path(restaurant) }, response.parsed_body)
+    assert_equal({ "url" => new_restaurant_visit_path(restaurant) }, response.parsed_body, "ni nom ni adresse avant validation")
     assert_no_match(/alice/, response.body)
 
     get new_restaurant_visit_path(restaurant)
     assert_response :success
     assert_select "#pending-restaurant", "Ce restaurant attend sa validation : ta visite sera relue avec lui."
+    assert_unread_name
     assert_select "a[href=?]", restaurant_path(restaurant), count: 0
     assert_no_match(/alice/, response.body)
 
@@ -93,6 +94,30 @@ class SharedPlaceTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]", restaurant_path(restaurant), count: 0
     assert_no_match(/alice/, response.body)
+    [ visit_path(visit), edit_visit_path(visit), visits_path ].each do |path|
+      get path
+      assert_unread_name
+    end
+
+    # Refusé, son nom reste caché ; publié, il s'affiche.
+    restaurant.reject!
+    get visit_path(visit)
+    assert_unread_name("Restaurant non publié")
+    restaurant.approve!
+    get visit_path(visit)
+    assert_select "h1", "Le Pas Encore"
+  end
+
+  test "l'auteur du restaurant et les admins voient son nom avant validation" do
+    restaurant = pending_place
+    [ users(:alice), users(:diane) ].each do |user|
+      sign_in_as user
+      post restaurant_place_path, params: { google_place_id: PLACE_ID, latitude: "43.6045", longitude: "1.4440" }
+      assert_equal({ "name" => "Le Pas Encore", "address" => restaurant.address, "url" => new_restaurant_visit_path(restaurant) }, response.parsed_body)
+      get new_restaurant_visit_path(restaurant)
+      assert_select "h1 + p", "Le Pas Encore"
+      delete sign_out_path
+    end
   end
 
   test "sans le lieu choisi chez Google, le restaurant en attente d'un autre reste introuvable" do
@@ -172,6 +197,12 @@ class SharedPlaceTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def assert_unread_name(label = "Restaurant en attente de validation")
+    assert_response :success
+    assert_includes response.body, label
+    assert_no_match(/Le Pas Encore|rue des Arts/, response.body)
+  end
 
   # Le restaurant en attente d'Alice, avec son lieu Google, à 55 m de la position envoyée.
   def pending_place

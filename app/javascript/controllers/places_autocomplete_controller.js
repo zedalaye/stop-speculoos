@@ -165,7 +165,7 @@ export default class extends Controller {
 
     if (this.hasPlaceIdTarget) this.placeIdTarget.value = place.id || ""
     this.showDetails()
-    await this.proposeKnown(place.id, place.location)
+    await this.proposeKnown(place.id, place.location, place)
   }
 
   // Les restaurants de Google autour d'une position, après un clic sur « Chercher autour de moi
@@ -197,7 +197,8 @@ export default class extends Controller {
   // Le restaurant de ce lieu, s'il est dans l'app, à cette position, et que le compte peut le
   // choisir (sinon 404). En POST, avec le jeton du formulaire : ni le lieu ni la position ne
   // sont dans une adresse. Écrit en texte ; le lien n'est suivi que vers une adresse de l'app.
-  async proposeKnown(placeId, location) {
+  // Sans nom ni adresse dans la réponse (restaurant pas encore relu) : ceux du lieu choisi.
+  async proposeKnown(placeId, location, chosen = {}) {
     if (!this.hasKnownTarget) return
 
     this.knownTarget.hidden = true
@@ -220,8 +221,8 @@ export default class extends Controller {
     const { name, address, url } = known ?? {}
     if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) return
 
-    this.knownNameTarget.textContent = name
-    this.knownAddressTarget.textContent = address
+    this.knownNameTarget.textContent = name ?? chosen.displayName ?? ""
+    this.knownAddressTarget.textContent = address ?? chosen.formattedAddress ?? ""
     this.knownLinkTarget.href = url
     this.knownTarget.hidden = false
   }

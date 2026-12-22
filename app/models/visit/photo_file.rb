@@ -13,6 +13,10 @@ class Visit::PhotoFile
   # sont décodés en entier : 50 mégapixels coûteraient 500 Mo, d'où une limite plus basse.
   MAX_PIXELS_JPEG = 65_000_000
   MAX_PIXELS_OTHER = 25_000_000
+  # Un JPEG progressif (ou en plusieurs passes) se relit une fois par passe : même limite que les
+  # formats décodés en entier. Les appareils photo des téléphones n'en font pas, les applis de
+  # retouche parfois ; 25 laisse passer un capteur de 24 mégapixels (5712 × 4284).
+  MAX_PIXELS_PROGRESSIVE = 25_000_000
   MAX_SIDE = 2048 # plus grand côté de l'image conservée
 
   # Réduction faite par le navigateur avant l'envoi, pour les connexions mobiles : la taille que
@@ -50,8 +54,11 @@ class Visit::PhotoFile
   # Photo d'iPhone : reconnue pour l'expliquer, mais refusée.
   HEIC = /\A.{4}ftyp(hei[cxms]|hev[cxms]|mif1|msf1)/mn
 
-  # Une image à la fois par processus : voir les mesures de mémoire plus haut.
-  DECODING = Mutex.new
+  # Une image à la fois par processus : voir les mesures de mémoire plus haut. Une seule place,
+  # prise puis rendue, dans l'ordre d'arrivée ; après MAX_WAIT secondes d'attente, la photo est
+  # refusée (busy) pour ne pas retenir les autres pages.
+  DECODING = Thread::Queue.new([ :place ])
+  MAX_WAIT = 5
 
   # Le chargement d'Active Storage désactive au passage les décodeurs non éprouvés de libvips.
   def self.vips_available?
@@ -91,10 +98,19 @@ class Visit::PhotoFile
 
     @format_name = format.name
 
-    DECODING.synchronize { reencode(bytes, format) }
+    in_turn { reencode(bytes, format) }
   end
 
   private
+
+  def in_turn
+    place = DECODING.pop(timeout: MAX_WAIT)
+    raise Rejected, :busy unless place
+
+    yield
+  ensure
+    DECODING.push(place) if place
+  end
 
   # Un octet de plus que la limite suffit pour savoir qu'elle est dépassée ; la taille réelle
   # est connue quand le fichier la donne, pour la dire à la personne.
@@ -114,8 +130,9 @@ class Visit::PhotoFile
   def reencode(bytes, format)
     image = ::Vips::Image.public_send(format.loader, bytes, access: :sequential, fail_on: :error)
     @dimensions = [ image.width, image.height ]
-    if image.width * image.height > format.max_pixels
-      raise Rejected.new(:too_many_pixels, size: (image.width * image.height).fdiv(1_000_000).round, limit: format.max_pixels / 1_000_000)
+    max_pixels = several_scans?(image) ? MAX_PIXELS_PROGRESSIVE : format.max_pixels
+    if image.width * image.height > max_pixels
+      raise Rejected.new(:too_many_pixels, size: (image.width * image.height).fdiv(1_000_000).round, limit: max_pixels / 1_000_000)
     end
     raise Rejected, :unsupported_format if animated?(image)
 
@@ -131,6 +148,11 @@ class Visit::PhotoFile
   def jpeg_shrink(image)
     longest = [ image.width, image.height ].max
     [ 8, 4, 2 ].find { |factor| longest / factor >= MAX_SIDE }
+  end
+
+  # JPEG progressif ou en plusieurs passes, d'après l'en-tête lu par libvips.
+  def several_scans?(image)
+    image.get_fields.include?("jpeg-multiscan") && image.get("jpeg-multiscan") != 0
   end
 
   # Seule la première image d'une animation serait conservée.

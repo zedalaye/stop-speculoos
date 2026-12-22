@@ -184,7 +184,7 @@ fr:
             basis: "intérêt légitime"
             duration: "%{duration} au plus"
           rate_limits:
-            what: "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais) ; pour les visites sans compte, seulement une empreinte de l'adresse IP, faite avec une clé secrète"
+            what: "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais et de pages vues) ; pour les visites sans compte, seulement une empreinte de l'adresse IP, faite avec une clé secrète"
             why: "éviter les abus"
             basis: "intérêt légitime"
             duration: "environ %{duration}, parfois un peu plus"
@@ -262,6 +262,9 @@ fr:
       pending: "En attente de modération"
       approved: "Validé"
       rejected: "Refusé"
+    unread_name:
+      pending: "Restaurant en attente de validation"
+      rejected: "Restaurant non publié"
 
   # Galerie de l'accueil
   gallery:
@@ -597,6 +600,7 @@ fr:
       failed: "L'envoi a échoué, vérifie ta connexion et réessaie."
       refused: "L'envoi a été refusé. Recharge la page, puis réessaie."
       busy: "Trop d'essais en peu de temps. Patiente un peu, puis réessaie."
+      crowded: "Beaucoup de monde en ce moment\u00a0: ta visite n'est pas encore enregistrée. Patiente un peu, puis réessaie, tes photos sont toujours là."
     photos:
       alt: "Photo %{number} de la visite"
       add: "Photo de ta boisson chaude (obligatoire)"
@@ -709,7 +713,7 @@ fr:
         done: "Visite approuvée."
         done_with_restaurant: "Visite et restaurant approuvés."
       new_restaurant: "Nouveau restaurant, proposé avec cette visite"
-      rejected_restaurant: "Restaurant refusé : cette visite ne peut pas être approuvée."
+      rejected_restaurant: "Restaurant refusé : cette visite ne peut pas être approuvée. Déplace-la vers le bon restaurant."
       reject:
         button: "Refuser"
         done: "Visite refusée."
@@ -757,18 +761,26 @@ fr:
         button: "Refuser"
         done: "Restaurant refusé."
         done_with_visits: "Restaurant refusé, avec ses visites en attente."
+        done_with_kept_visits: "Restaurant refusé. Des visites d'autres personnes y restent en attente\u00a0: déplace-les depuis la file des visites."
         confirm:
           one: "Refuser aussi la visite en attente de %{authors} ?"
           other: "Refuser aussi %{count} visites en attente (%{authors}) ?"
+        confirm_kept:
+          one: "La visite en attente d'une autre personne (%{authors}) le restera, à déplacer."
+          other: "%{count} visites en attente d'autres personnes (%{authors}) le resteront, à déplacer."
       not_rejected: "Ce restaurant n'est plus refusé."
       visits_changed: "Les visites en attente de ce restaurant ont changé depuis l'affichage de la page : relis-les avant de refuser."
       pending_visits:
-        one: "1 visite en attente dans ce restaurant, qu'un refus emporterait :"
-        other: "%{count} visites en attente dans ce restaurant, qu'un refus emporterait :"
+        one: "1 visite en attente dans ce restaurant :"
+        other: "%{count} visites en attente dans ce restaurant :"
+      if_rejected:
+        refused: "refusée si tu refuses le restaurant"
+        kept: "reste en attente si tu refuses le restaurant, à déplacer"
       restore:
         done: "Restaurant remis en attente."
       merge:
         link: "Fusionner avec le restaurant…"
+        move_all: "Déplacer toutes les visites de ce restaurant…"
         title: "Fusionner un restaurant en double"
         explanation:
           zero: "Aucune visite à déplacer : ce restaurant sera supprimé."
@@ -1058,6 +1070,7 @@ fr:
               invalid_image: "contiennent un fichier illisible ou endommagé"
               unverifiable: "ne peuvent pas être vérifiées pour le moment"
               storage_unavailable: "ne peuvent pas être enregistrées pour le moment"
+              busy: "n'ont pas pu être traitées, il y a beaucoup de monde en ce moment. Réessaie un peu plus tard"
         restaurant:
           attributes:
             name:
