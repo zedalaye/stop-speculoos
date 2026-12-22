@@ -4,9 +4,10 @@ class RestaurantsController < ApplicationController
   # Appelées par le formulaire de visite (JSON) : sans connexion, 401, que le formulaire explique.
   before_action :require_signed_in_json, only: [ :place, :nearby ]
 
-  # La liste et la zone de la carte (qui change à chaque déplacement) : par réseau, chacune à part.
-  rate_limit name: "list", to: 60, within: 1.minute, only: :index, by: :client_network, with: :too_many_requests, if: -> { request.format.html? }
-  rate_limit name: "zone", to: 120, within: 1.minute, only: :index, by: :client_network, with: -> { head :too_many_requests }, if: -> { request.format.json? }
+  # Par réseau, larges : une salle ou un marché partagent souvent une connexion. La liste et la
+  # zone de la carte (qui change à chaque déplacement) comptent ensemble, dans tous les formats.
+  rate_limit name: "index", to: 300, within: 1.minute, only: :index, by: :client_network, with: -> { request.format.html? ? too_many_requests : head(:too_many_requests) }
+  rate_limit name: "show", to: 300, within: 1.minute, only: :show, by: :client_network, with: :too_many_requests
   rate_limit to: 60, within: 10.minutes, only: :place, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "place"
   rate_limit to: 20, within: 10.minutes, only: :nearby, by: -> { current_user.id }, with: -> { head :too_many_requests }, name: "nearby"
 

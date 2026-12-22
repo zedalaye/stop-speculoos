@@ -7,6 +7,23 @@ class ScoreboardTest < ActiveSupport::TestCase
   WELCOME = 10
   NO_BONUS = { enthusiasm: nil, welcome: nil, ending: nil }.freeze
 
+  test "grand match : totaux gardés une minute, recalculés après une décision d'admin" do
+    with_memory_cache do
+      freeze_time do
+        fan = member("stop", "patient")
+        assert_equal 0, Scoreboard.global.total("stop")
+        visit = counted_visit(fan, @here, accompaniment: "other", **NO_BONUS)
+        assert_equal 0, Scoreboard.global.total("stop"), "encore en cache"
+        travel 61.seconds
+        assert_equal [ 7 + WELCOME ] * 2, [ Scoreboard.global.total("stop"), Scoreboard.global.recent("stop") ]
+
+        visit.reject!
+        ModerationAction.record!("reject", visit)
+        assert_equal 0, Scoreboard.global.total("stop"), "aussitôt après la décision"
+      end
+    end
+  end
+
   test "chaque visite acceptée rapporte selon le biscuit et l'équipe, et la bienvenue une fois par compte" do
     love, stop = member("love", "amour"), member("stop", "surprise")
     counted_visit(love, @here, accompaniment: "speculoos", **NO_BONUS, created_at: 2.days.ago) # 5
@@ -135,7 +152,7 @@ class ScoreboardTest < ActiveSupport::TestCase
   test "deux requêtes, quel que soit le nombre de visites" do
     3.times { |n| counted_visit(member("love", "fan#{n}"), @here, accompaniment: "speculoos") }
     guest_visit("stop", @there)
-    assert_queries_count(2) { Scoreboard.new(Visit.earning) }
+    assert_queries_count(2) { Scoreboard.tally(Visit.earning) }
   end
 
   private
@@ -147,5 +164,13 @@ class ScoreboardTest < ActiveSupport::TestCase
     yield
   ensure
     silence_warnings { Scoring.const_set(:POINTS, previous) }
+  end
+
+  def with_memory_cache
+    before = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    yield
+  ensure
+    Rails.cache = before
   end
 end

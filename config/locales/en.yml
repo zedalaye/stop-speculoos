@@ -182,7 +182,7 @@ en:
             basis: "legitimate interest"
             duration: "%{duration} at most"
           rate_limits:
-            what: "IP address, fingerprint of the email entered, account number (attempt limits); for visits without an account, only a fingerprint of the IP address, made with a secret key"
+            what: "IP address, fingerprint of the email entered, account number (attempt and page view limits); for visits without an account, only a fingerprint of the IP address, made with a secret key"
             why: "preventing abuse"
             basis: "legitimate interest"
             duration: "about %{duration}, sometimes a little longer"

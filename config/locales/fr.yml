@@ -184,7 +184,7 @@ fr:
             basis: "intérêt légitime"
             duration: "%{duration} au plus"
           rate_limits:
-            what: "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais) ; pour les visites sans compte, seulement une empreinte de l'adresse IP, faite avec une clé secrète"
+            what: "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais et de pages vues) ; pour les visites sans compte, seulement une empreinte de l'adresse IP, faite avec une clé secrète"
             why: "éviter les abus"
             basis: "intérêt légitime"
             duration: "environ %{duration}, parfois un peu plus"

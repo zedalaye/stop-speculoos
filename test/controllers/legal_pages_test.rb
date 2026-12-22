@@ -56,7 +56,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     end
     assert_select "tr[data-row=guest_visits] th", "Visites sans compte : équipe choisie, réponses, avis écrit, photo ; jusqu'à leur modération, une empreinte de l'adresse IP faite avec une clé secrète"
     assert_equal 30.days, Visit::REJECTED_GUEST_RETENTION
-    assert_select "tr[data-row=rate_limits] th", "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais) ; pour les visites sans compte, seulement une empreinte de l'adresse IP, faite avec une clé secrète"
+    assert_select "tr[data-row=rate_limits] th", "Adresse IP, empreinte de l'e-mail saisi, numéro de compte (limites d'essais et de pages vues) ; pour les visites sans compte, seulement une empreinte de l'adresse IP, faite avec une clé secrète"
     assert_select "#recipients p", /OpenStreetMap \(OpenStreetMap Foundation, Royaume-Uni\u00a0; ton adresse IP, quand la carte s'affiche\)/
     assert_select "#transfers p", /OpenStreetMap Foundation est au Royaume-Uni\. Infomaniak est en Suisse\./
     assert_select "tr[data-row=failed_emails] th", "E-mails dont l'envoi a échoué (adresse chiffrée)"

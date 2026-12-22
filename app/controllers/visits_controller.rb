@@ -222,7 +222,7 @@ class VisitsController < ApplicationController
     @restaurant ||= current_user.restaurants.new(restaurant_params)
     @visit = current_user.visits.new(visit_params.merge(restaurant: @restaurant))
     flash.now[:alert] = t(message)
-    render_new status: :too_many_requests
+    render_new status: :too_many_requests, search: false
   end
 
   # La page de recherche, vide.

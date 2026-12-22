@@ -1,24 +1,36 @@
-# Les points des équipes, recalculés depuis les visites à chaque fois : aucun compteur
-# stocké. Une visite rapporte à l'équipe de son auteur (Visit.earning, barème de Scoring),
-# et chaque compte rapporte la bienvenue une fois, à l'équipe de sa première visite qui
-# rapporte. Une requête pour les visites, une pour la bienvenue.
+# Les points des équipes, recalculés depuis les visites : aucun compteur stocké, seuls les
+# totaux du grand match restent une minute en cache (global). Une visite rapporte à l'équipe
+# de son auteur (Visit.earning, barème de Scoring), et chaque compte rapporte la bienvenue une
+# fois, à l'équipe de sa première visite qui rapporte. Une requête pour les visites, une pour la bienvenue.
 class Scoreboard
   TREND_PERIOD = 7.days
 
+  GLOBAL_KEY = "scoreboard/global/1"
+  GLOBAL_FRESHNESS = 1.minute
+
   # Le grand match : les totaux des deux équipes, et ceux des TREND_PERIOD derniers jours.
+  # Gardés GLOBAL_FRESHNESS en cache, et oubliés à chaque décision d'admin (ModerationAction) :
+  # une visite validée compte aussitôt.
   def self.global
-    new(Visit.earning, trend_since: TREND_PERIOD.ago)
+    totals, recent = Rails.cache.fetch(GLOBAL_KEY, expires_in: GLOBAL_FRESHNESS, race_condition_ttl: 10.seconds) do
+      [ tally(Visit.earning), tally(Visit.earning, since: TREND_PERIOD.ago) ]
+    end
+    new(totals, recent)
+  end
+
+  def self.forget_global
+    Rails.cache.delete(GLOBAL_KEY)
   end
 
   # Ce qu'un compte a rapporté, par équipe (une personne peut avoir changé d'équipe).
   def self.for_user(user)
-    new(Visit.earning.where(user_id: user.id))
+    new(tally(Visit.earning.where(user_id: user.id)))
   end
 
-  # visits : les visites qui rapportent à compter.
-  def initialize(visits, trend_since: nil)
-    @totals = self.class.tally(visits)
-    @recent = self.class.tally(visits, since: trend_since) if trend_since
+  # Points par équipe (tally) : tous, et ceux des derniers jours s'il y a une tendance.
+  def initialize(totals, recent = nil)
+    @totals = totals
+    @recent = recent
   end
 
   # Total d'une équipe (peut être négatif).

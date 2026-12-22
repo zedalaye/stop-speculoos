@@ -436,7 +436,8 @@ par heure au plus, et le menu leur montre combien de contenus attendent une déc
 - **Rien n'est stocké** : `Scoreboard` recalcule les totaux depuis les visites, en deux requêtes
   (visites groupées par équipe, compte, biscuit, nombre de réponses et longueur de l'avis bornés ;
   premières visites pour la bienvenue). Changer le barème change tout l'historique. Un total peut
-  être négatif.
+  être négatif. Seuls les totaux du grand match restent une minute en cache, oubliés à chaque
+  décision d'admin (`Scoreboard.forget_global`).
 - **Grand match** (en tête de l'accueil) : `Scoreboard.global`, les totaux, l'équipe en tête et
   son avance, et les points des 7 derniers jours (`TREND_PERIOD`). Aucun restaurant ni pseudo.
   La corde (`restaurants/_scene`) glisse selon la part de l'écart dans les points.
@@ -666,7 +667,6 @@ port: 5432
    - API d'IA pour modération auto (OpenAI/Claude)
 
 4. **Cache & Performance**
-   - Cache des totaux (`Scoreboard`)
    - Fragment caching pour la carte
    - Optimisation des requêtes N+1
 
@@ -1005,8 +1005,9 @@ restaurants » sous la galerie y mène aussi.
   position moyenne et `bounds` de la case ; un clic ou Entrée sur un groupe zoome dessus. Une zone
   de moins de 0,0015° (environ 150 m) montre toujours des marqueurs, au plus 100. Réponse :
   `{ restaurants: [...], clusters: [...] }`, l'un des deux vide. Pas de dépendance de plus.
-- **Limites de débit**, par réseau (`client_network`) : 60 pages par minute, 120 zones par minute
-  (comptées à part) ; 429 (page d'erreur, ou sans corps pour le JSON).
+- **Limite de débit**, par réseau (`client_network`) : 300 pages et zones par minute, comptées
+  ensemble ; 429 (page d'erreur, ou sans corps pour le JSON). L'accueil et les fiches ont chacun la
+  leur, de 300 aussi : beaucoup de visiteurs peuvent partager une connexion.
 
 ### Photos
 

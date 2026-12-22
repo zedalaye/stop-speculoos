@@ -303,22 +303,40 @@ class RestaurantsListTest < ActionDispatch::IntegrationTest
     assert_operator queries { get markers }, :<=, before.max + 1
   end
 
-  test "limites de débit : la liste et la zone par réseau, chacune à part, sans bloquer un autre réseau" do
-    with_rate_limit_store do
+  test "limite de débit : la liste et la zone ensemble, 300 par minute et par réseau, quel que soit le format" do
+    with_rate_limit_store(step: 30) do
       freeze_time do
-        assert_limited_to(60) { get restaurants_path, headers: from("198.51.100.1") }
+        requests = [
+          -> { get restaurants_path, headers: from("198.51.100.1") },
+          -> { get restaurants_path(format: :json, **WORLD), headers: from("198.51.100.1") },
+          -> { get restaurants_path(**WORLD), headers: from("198.51.100.1").merge("Accept" => "text/plain, application/json") },
+          -> { get restaurants_path, headers: from("198.51.100.1").merge("Accept" => "text/plain, text/html") }
+        ]
+        assert_limited_to(10) { |n| requests[n % 4].call }
+        requests.each { |request| request.call; assert_response :too_many_requests }
+
+        requests[0].call
         assert_select "[role=alert]", I18n.t("errors.too_many_requests.message")
-        get restaurants_path(format: :json, **WORLD), headers: from("198.51.100.1") # la zone a sa propre limite
-        assert_response :success
+        requests[1].call
+        assert_empty response.body
         get restaurants_path, headers: from("198.51.100.2")
         assert_response :success
-
-        assert_limited_to(119) { get restaurants_path(format: :json, **WORLD), headers: from("198.51.100.1") }
-        assert_empty response.body
       end
       travel 2.minutes do
         get restaurants_path(format: :json, **WORLD), headers: from("198.51.100.1")
         assert_response :success
+      end
+    end
+  end
+
+  test "accueil et fiches : 300 pages par minute et par réseau, chacun à part" do
+    with_rate_limit_store(step: 30) do
+      freeze_time do
+        [ root_path, restaurant_path(@bistrot) ].each do |path|
+          assert_limited_to(10) { get path, headers: from("198.51.100.1") }
+          get path, headers: from("198.51.100.2")
+          assert_response :success
+        end
       end
     end
   end
