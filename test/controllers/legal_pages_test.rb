@@ -34,6 +34,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "body.kermesse article.box h1", "Données personnelles"
     assert_select "#summary p", "On garde le minimum, sans publicité ni traceur, et tu peux supprimer ton compte toi-même\u00a0; si tu ne peux pas (compte suspendu, jamais activé ou dernier admin), écris-nous."
     assert_select "#controller p", "PrY, #{ApplicationHelper::CONTACT_EMAIL}."
+    assert_select "#monitoring", "Pour repérer les pannes et les lenteurs, le serveur envoie les erreurs, les durées et des journaux techniques, sans ton e-mail, ton adresse IP, ton compte ni le texte de tes notes, à un outil de suivi que nous hébergeons ; ces données sont gardées 30 jours, puis jusqu'à 30 jours de plus dans les sauvegardes."
     assert_equal [ "Ce qu'on garde", "Pourquoi", "Base", "Combien de temps" ], css_select(".data-table thead th[scope=col]").map(&:text)
     assert_equal [
       "jusqu'à la suppression du compte ; jamais activé : 30 jours",
@@ -92,6 +93,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
     assert_select "#backups p", /The IP addresses, email fingerprints and account numbers used for attempt limits are in them too\./
     assert_select "#transfers p", /Infomaniak is in Switzerland\./
     assert_select "#age p", "You must be 15 or older."
+    assert_select "#monitoring", "To spot outages and slowdowns, the server sends errors, timings and technical logs, without your email, your IP address, your account or the text of your notes, to a monitoring tool that we host ourselves; this data is kept for 30 days, then up to 30 days more in backups."
     assert_no_match(/translation[ _]missing/i, response.body)
   end
 
@@ -100,7 +102,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
       with_constants(User, ACTIVATION_DELAY: 11.days, MINIMUM_AGE: 17) do
         with_constants(UserSession, IDLE_LIMIT: 12.days, AGE_LIMIT: 13.days) do
           with_constants(ModerationAction, RETENTION: 2.years) do
-            with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days }, RATE_LIMIT_IP_RETENTION: 3.weeks, CONTACT_RETENTION: 4.months) do
+            with_constants(PagesHelper, HOSTING_RETENTION: { server_logs: 21.days, database_backups: 22.days, monitoring: 24.days, monitoring_backups: 25.days }, RATE_LIMIT_IP_RETENTION: 3.weeks, CONTACT_RETENTION: 4.months) do
               get privacy_path
               assert_equal [
                 "jusqu'à la suppression du compte ; jamais activé : 11 jours", "jusqu'à ce que tu les supprimes", "gardées : tu nous les cèdes, sans compte ni lien pour les supprimer ; pour l'une des tiennes, écris-nous à contact@k-fe.fr pour la faire supprimer. Refusées : supprimées avec leur photo après 30 jours",
@@ -112,6 +114,7 @@ class LegalPagesTest < ActionDispatch::IntegrationTest
               assert_select "#age p", "Il faut avoir 17 ans ou plus."
               assert_select "#contact-recipients", /ta demande, 4 mois au plus\./
               assert_select "#backups p", /gardées 22 jours,/
+              assert_select "#monitoring", /gardées 24 jours, puis jusqu'à 25 jours de plus/
             end
           end
           get sign_up_path

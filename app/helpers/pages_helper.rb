@@ -1,10 +1,12 @@
 module PagesHelper
-  # Durées fixées chez l'hébergement et chez AWS, hors du code : l'application ne peut pas les
+  # Durées fixées chez l'hébergement, chez AWS et dans l'outil de suivi, hors du code : l'application ne peut pas les
   # lire. Écrites ici seulement : si un réglage change là-bas, changer la valeur ici (page
   # « Données personnelles »). Les autres durées de cette page sont lues dans le code.
   HOSTING_RETENTION = {
     server_logs: 30.days,      # journaux du serveur (adresse IP, pages vues)
-    database_backups: 30.days  # sauvegardes de la base
+    database_backups: 30.days, # sauvegardes de la base
+    monitoring: 30.days,       # erreurs, durées et journaux techniques dans l'outil de suivi
+    monitoring_backups: 30.days # puis dans ses sauvegardes, en plus
   }.freeze
 
   # Adresses IP des limites d'essais (rate_limit, dans Solid Cache). config/cache.yml ne fixe
