@@ -51,7 +51,7 @@ test("worthReducing : les grosses photos et le HEIC, jamais les WebP", () => {
   assert.ok(!worthReducing(file("a.webp", "image/webp", 6_000_000)))
 })
 
-const limits = { jpeg: 65_000_000, other: 25_000_000 }
+const limits = { jpeg: 65_000_000, progressive: 25_000_000, other: 25_000_000 }
 
 test("worthReducing : toute image au-delà de la limite de pixels, même légère, même WebP", () => {
   assert.ok(worthReducing(file("a.jpg", "image/jpeg", 500_000), { format: "jpeg", width: 13_001, height: 5000 }, limits))
@@ -63,6 +63,8 @@ test("worthReducing : toute image au-delà de la limite de pixels, même légèr
 test("tooManyPixels : limite du JPEG ou des autres formats, rien sans dimensions", () => {
   assert.ok(tooManyPixels({ format: "jpeg", width: 9248, height: 7029 }, limits))
   assert.ok(!tooManyPixels({ format: "jpeg", width: 9248, height: 6936 }, limits), "capteur de 64 mégapixels")
+  assert.ok(tooManyPixels({ format: "jpeg", progressive: true, width: 5001, height: 5000 }, limits))
+  assert.ok(!tooManyPixels({ format: "jpeg", progressive: true, width: 5712, height: 4284 }, limits), "capteur de 24 mégapixels")
   assert.ok(tooManyPixels({ format: "png", width: 5001, height: 5000 }, limits))
   assert.ok(!tooManyPixels(null, limits))
   assert.ok(!tooManyPixels({ format: "jpeg", width: 20_000, height: 20_000 }, null))
@@ -77,7 +79,7 @@ test("imageInfo : JPEG, après les segments EXIF, sans se tromper de marqueur", 
   const huffman = [0xFF, 0xC4, ...big16(4), 0, 0]
   const sof = (marker) => [0xFF, marker, ...big16(17), 8, ...big16(6144), ...big16(8192), 3, ...new Array(9).fill(0)]
   assert.deepEqual(imageInfo(bytes([0xFF, 0xD8], exif, huffman, sof(0xC0))), { format: "jpeg", width: 8192, height: 6144 })
-  assert.deepEqual(imageInfo(bytes([0xFF, 0xD8], [0xFF, 0xFF], sof(0xC2))), { format: "jpeg", width: 8192, height: 6144 }, "progressif, octet de remplissage")
+  assert.deepEqual(imageInfo(bytes([0xFF, 0xD8], [0xFF, 0xFF], sof(0xC2))), { format: "jpeg", width: 8192, height: 6144, progressive: true }, "progressif, octet de remplissage")
   assert.equal(imageInfo(bytes([0xFF, 0xD8], exif)), null, "SOF au-delà des octets lus")
   assert.equal(imageInfo(bytes([0xFF, 0xD8], [0xFF, 0xDA, 0, 4, 0, 0], sof(0xC0))), null)
 })

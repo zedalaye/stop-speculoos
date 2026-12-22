@@ -123,6 +123,34 @@ class Visit::PhotoFileTest < ActiveSupport::TestCase
     assert_equal [ :too_many_pixels, { size: 65, limit: 65 } ], [ error.key, error.details ]
   end
 
+  test "JPEG progressif : 25 mégapixels au plus, un capteur de 24 mégapixels passe" do
+    assert_equal 2048, sanitize(Vips::Image.black(5712, 4284).jpegsave_buffer(interlace: true)).width
+
+    error = assert_raises(Visit::PhotoFile::Rejected) { sanitize(Vips::Image.black(5001, 5000).jpegsave_buffer(interlace: true)) }
+    assert_equal [ :too_many_pixels, { size: 25, limit: 25 } ], [ error.key, error.details ]
+  end
+
+  test "une seule image à la fois : après l'attente maximale, réessayer plus tard ; la place est toujours rendue" do
+    decoding = Visit::PhotoFile::DECODING
+    photo = different_image
+    with_max_wait(0.05) do
+      place = decoding.pop
+      assert_rejected :busy, photo
+      decoding.push(place)
+      assert_equal 20, sanitize(photo).width
+      assert_rejected :invalid_image, "\xFF\xD8\xFF\xE0<html></html>".b
+      assert_equal 1, decoding.size
+    end
+  end
+
+  test "une photo qui attend moins longtemps que le maximum passe" do
+    place = Visit::PhotoFile::DECODING.pop
+    waiting = Thread.new { sanitize(different_image).width }
+    sleep 0.1
+    Visit::PhotoFile::DECODING.push(place)
+    assert_equal 20, waiting.value
+  end
+
   # Capteurs de 50 et 64 mégapixels des téléphones Android (8192 × 6144, 9248 × 6936).
   test "JPEG d'un capteur de 50 ou 64 mégapixels : réduit à la lecture, orientation comprise" do
     [ [ 8192, 6144 ], [ 9248, 6936 ] ].each do |width, height|
@@ -168,6 +196,14 @@ class Visit::PhotoFileTest < ActiveSupport::TestCase
 
   def sanitize(bytes)
     Visit::PhotoFile.new(StringIO.new(bytes)).sanitized
+  end
+
+  def with_max_wait(seconds)
+    before = Visit::PhotoFile::MAX_WAIT
+    silence_warnings { Visit::PhotoFile.const_set(:MAX_WAIT, seconds) }
+    yield
+  ensure
+    silence_warnings { Visit::PhotoFile.const_set(:MAX_WAIT, before) }
   end
 
   def assert_rejected(key, bytes)

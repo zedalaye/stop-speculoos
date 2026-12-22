@@ -598,6 +598,7 @@ en:
       failed: "Sending failed. Check your connection and try again."
       refused: "Sending was refused. Reload the page, then try again."
       busy: "Too many attempts in a short time. Wait a little, then try again."
+      crowded: "It's very busy right now: your visit is not saved yet. Wait a little, then try again, your photos are still there."
     photos:
       alt: "Photo %{number} of the visit"
       add: "Photo of your hot drink (required)"
@@ -1055,3 +1056,4 @@ en:
               invalid_image: "include an unreadable or damaged file"
               unverifiable: "cannot be checked at the moment"
               storage_unavailable: "cannot be saved at the moment"
+              busy: "could not be processed, it's very busy right now. Try again a little later"

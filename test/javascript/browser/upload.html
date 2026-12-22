@@ -20,11 +20,11 @@
       data-visit-upload-sending-other-value="Envoi de tes photos… {percent} %"
       data-visit-upload-saving-value="On enregistre" data-visit-upload-button-value="Envoi en cours…"
       data-visit-upload-failed-value="L'envoi a échoué" data-visit-upload-refused-value="Recharge la page"
-      data-visit-upload-busy-value="Patiente" data-visit-upload-stalled-after-value="1500">
+      data-visit-upload-busy-value="Patiente" data-visit-upload-crowded-value="Beaucoup de monde" data-visit-upload-stalled-after-value="1500">
   <div data-controller="photo-input"
        data-photo-input-max-count-value="5" data-photo-input-max-bytes-value="31457280"
        data-photo-input-max-side-value="2048" data-photo-input-quality-value="0.8"
-       data-photo-input-max-pixels-jpeg-value="65000000" data-photo-input-max-pixels-other-value="25000000"
+       data-photo-input-max-pixels-jpeg-value="65000000" data-photo-input-max-pixels-progressive-value="25000000" data-photo-input-max-pixels-other-value="25000000"
        data-photo-input-preparing-message-value="Préparation…">
     <input id="input" type="file" name="photos[]" multiple data-photo-input-target="input" data-action="photo-input#check">
     <p id="status" data-photo-input-target="status" role="status"></p>
@@ -81,11 +81,12 @@ try {
     ["error", "erreur du serveur", "L'envoi a échoué"],
     ["drop", "connexion coupée", "L'envoi a échoué"],
     ["hang", "envoi qui n'avance plus", "L'envoi a échoué"],
+    ["crowded", "trop de monde", "Beaucoup de monde"],
     ["csrf", "envoi refusé sans le formulaire", "Recharge la page"]
   ]) {
     const started = await attempt(mode)
     check(`${label} : bloqué pendant l'envoi, puis message et bouton rendu`,
-      started && !locked() && error() === message && send().value === "Enregistrer ma visite" && $("[data-visit-upload-target=progress]").hidden, `« ${error()} »`)
+      started && !locked() && error() === message && send().value === "Enregistrer ma visite" && $("[data-visit-upload-target=progress]").hidden && $("#input").files.length === 1, `« ${error()} »`)
   }
 
   const labels = []

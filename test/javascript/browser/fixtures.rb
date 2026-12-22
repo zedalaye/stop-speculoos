@@ -41,5 +41,8 @@ File.binwrite(File.join(dir, "capteur50.jpg"), big.jpegsave_buffer(Q: 90, strip:
 # Plus de 65 mégapixels dans un fichier de moins de 1 Mo : réduit malgré sa légèreté.
 File.binwrite(File.join(dir, "geante.jpg"), Vips::Image.black(13_001, 5000).jpegsave_buffer)
 
+# JPEG progressif de plus de 25 mégapixels, dans moins de 1 Mo : même chose.
+File.binwrite(File.join(dir, "progressive.jpg"), Vips::Image.black(6000, 5000).jpegsave_buffer(interlace: true))
+
 # WebP de plus de 25 mégapixels : réduit lui aussi, sinon le serveur le refuserait.
 File.binwrite(File.join(dir, "grand.webp"), (Vips::Image.black(6000, 5000, bands: 3) + 128).cast(:uchar).webpsave_buffer)

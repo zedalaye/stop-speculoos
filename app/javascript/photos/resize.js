@@ -76,7 +76,9 @@ export function imageInfo(bytes) {
   return null
 }
 
-// Parcourt les segments jusqu'au premier SOF (début d'image), qui donne les dimensions.
+// Parcourt les segments jusqu'au premier SOF (début d'image), qui donne les dimensions, et dit si
+// l'image est progressive : sa limite de pixels est plus basse.
+const PROGRESSIVE = [0xC2, 0xC6, 0xCA, 0xCE]
 function jpegInfo(bytes, at, big16, info) {
   let index = 2
   while (index + 9 < bytes.length) {
@@ -85,7 +87,8 @@ function jpegInfo(bytes, at, big16, info) {
     if (marker === 0xFF) { index++; continue } // octet de remplissage
     if (marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { index += 2; continue } // sans longueur
     if (marker >= 0xC0 && marker <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(marker)) {
-      return info("jpeg", big16(index + 7), big16(index + 5))
+      const found = info("jpeg", big16(index + 7), big16(index + 5))
+      return found && PROGRESSIVE.includes(marker) ? { ...found, progressive: true } : found
     }
     if (marker === 0xD9 || marker === 0xDA) return null // fin, ou données sans SOF avant
     index += 2 + big16(index + 2)
@@ -93,10 +96,15 @@ function jpegInfo(bytes, at, big16, info) {
   return null
 }
 
-// limits : { jpeg, other }, en pixels, ceux du serveur.
+// limits : { jpeg, progressive, other }, en pixels, ceux du serveur.
+export function maxPixels(info, limits) {
+  if (info.format !== "jpeg") return limits.other
+  return info.progressive ? limits.progressive : limits.jpeg
+}
+
 export function tooManyPixels(info, limits) {
   if (!info || !limits) return false
-  return info.width * info.height > (info.format === "jpeg" ? limits.jpeg : limits.other)
+  return info.width * info.height > maxPixels(info, limits)
 }
 
 export async function readImageInfo(file) {

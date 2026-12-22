@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import { isHeic, readImageInfo, reduceImage, tooManyPixels, worthReducing } from "photos/resize"
+import { isHeic, maxPixels, readImageInfo, reduceImage, tooManyPixels, worthReducing } from "photos/resize"
 
 // Réduit les photos choisies avant l'envoi (le serveur les réduit de toute façon, mais les
 // téléphones récents en font 5 à 12 Mo, et jusqu'à 200 mégapixels), puis refuse trop de photos,
@@ -14,7 +14,7 @@ import { isHeic, readImageInfo, reduceImage, tooManyPixels, worthReducing } from
 export default class extends Controller {
   static targets = ["input", "removed", "status", "chosen"]
   static values = {
-    maxCount: Number, maxBytes: Number, maxSide: Number, quality: Number, maxPixelsJpeg: Number, maxPixelsOther: Number,
+    maxCount: Number, maxBytes: Number, maxSide: Number, quality: Number, maxPixelsJpeg: Number, maxPixelsProgressive: Number, maxPixelsOther: Number,
     countMessage: String, sizeMessage: String, pixelsMessage: String, heicMessage: String, preparingMessage: String,
     chosenOneMessage: String, chosenOtherMessage: String
   }
@@ -72,7 +72,7 @@ export default class extends Controller {
   }
 
   get limits() {
-    return { jpeg: this.maxPixelsJpegValue, other: this.maxPixelsOtherValue }
+    return { jpeg: this.maxPixelsJpegValue, progressive: this.maxPixelsProgressiveValue, other: this.maxPixelsOtherValue }
   }
 
   worthReducing(file) {
@@ -125,11 +125,10 @@ export default class extends Controller {
   }
 
   pixelsText(file, info) {
-    const limit = info.format === "jpeg" ? this.maxPixelsJpegValue : this.maxPixelsOtherValue
     return this.pixelsMessageValue
       .replace("{name}", file.name)
       .replace("{size}", this.number(Math.round(info.width * info.height / 1_000_000)))
-      .replace("{limit}", this.number(Math.floor(limit / 1_000_000)))
+      .replace("{limit}", this.number(Math.floor(maxPixels(info, this.limits) / 1_000_000)))
   }
 
   number(value) {

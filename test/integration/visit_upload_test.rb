@@ -41,6 +41,30 @@ class VisitUploadTest < ActionDispatch::IntegrationTest
     assert_nil response.headers["X-Upload-Location"]
   end
 
+  test "trop de photos en attente : 503, le formulaire et sa saisie, rien d'enregistré, puis l'envoi suivant passe" do
+    require_vips
+    sign_in_as users(:alice)
+    photo = different_image
+    busy = ->(*) { raise Visit::PhotoFile::Rejected, :busy }
+
+    with_method(Visit::PhotoFile, :sanitized, busy) do
+      assert_no_difference [ "Visit.count", "ActiveStorage::Blob.count" ] do
+        submit new_photos: [ upload(photo) ], comment: "Un sablé"
+        assert_response :service_unavailable
+        assert_select "form[data-controller~=visit-upload][data-visit-upload-crowded-value*='réessaie']"
+        assert_select "[role=alert] li", /beaucoup de monde en ce moment. Réessaie un peu plus tard/
+        assert_select "textarea", /Un sablé/
+
+        delete sign_out_path
+        submit new_photos: [ upload(photo) ], team: "love", rights_waived: "1"
+        assert_response :service_unavailable
+      end
+    end
+
+    submit new_photos: [ upload(photo) ], team: "love", rights_waived: "1"
+    assert_response :created
+  end
+
   # Un filtre qui redirige ne laisse pas la redirection se faire suivre non plus.
   test "connexion demandée : 201 et l'adresse de la page de connexion" do
     post visits_path, headers: HEADERS, params: { visit: { accompaniment: "nothing" } }

@@ -348,8 +348,8 @@ Une photo retirée par un admin laisse la visite publiée, hors des notes tant q
 a pas ajouté une autre, validée. C'est l'admin qui juge si la photo montre bien la boisson.
 
 **Photos :** JPEG, PNG ou WebP reçus par le formulaire (pas d'envoi direct), 15 Mo chacune, 65 mégapixels
-pour un JPEG (réduit par libjpeg à la lecture) et 25 pour un PNG ou un WebP (décodés en entier,
-500 Mo à 50 mégapixels). Deux champs sous le même nom : l'appareil photo (`capture`, téléphones et
+pour un JPEG (réduit par libjpeg à la lecture), 25 pour un JPEG progressif, un PNG ou un WebP
+(décodés en entier, 500 Mo à 50 mégapixels). Deux champs sous le même nom : l'appareil photo (`capture`, téléphones et
 tablettes seulement) et la galerie. Le navigateur réduit d'abord chaque photo à 2048 pixels (JPEG,
 qualité 0,8, `app/javascript/photos/`), de trois façons essayées l'une après l'autre (canvas,
 `createImageBitmap`, canvas sans processeur graphique) ; toute photo au-delà de la limite de
@@ -364,7 +364,8 @@ fichier.
 façon de suivre la progression), affiche le pourcentage et ignore tout nouvel appui jusqu'à la
 réponse. `VisitUploads` remplace alors la redirection par un 201 avec `X-Upload-Location` : le
 navigateur ne la suit pas, et le message de confirmation reste pour la page d'arrivée. Un
-formulaire refusé (422, 429) remplace la page sans la recharger. Coupure, erreur du serveur ou
+formulaire refusé (422, 429) remplace la page sans la recharger. Trop de photos en attente (503) :
+la page reste telle quelle, photos choisies comprises, avec un message. Coupure, erreur du serveur ou
 2 minutes sans avancer : message, et le bouton redevient utilisable. Sans JavaScript, envoi
 classique.
 
@@ -1050,8 +1051,9 @@ puis désactiver et supprimer l'ancienne. En cas de fuite, la désactiver d'abor
 `bin/rails runner 'p Visit::PhotoFile.vips_available?'` doit répondre `true`.
 
 **Charge** : le réencodage se fait pendant la requête, une image à la fois par processus :
-0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 1,5 s et 130 à 330 Mo de mémoire
-(progressif) pour un JPEG de 65 mégapixels ; un PNG ou un WebP, décodé en entier, coûte environ 10 Mo par mégapixel, d'où sa limite à 25
+0,4 s pour une photo de téléphone de 8 mégapixels, jusqu'à 1,5 s et 130 Mo de mémoire
+pour un JPEG de 65 mégapixels. Une photo attend son tour 5 s au plus (`Visit::PhotoFile::MAX_WAIT`),
+puis la personne est invitée à réessayer ; un PNG ou un WebP, décodé en entier, coûte environ 10 Mo par mégapixel, d'où sa limite à 25
 (`VIPS_CONCURRENCY=1` ou `2` limite les deux sur un petit serveur). L'affichage passe par l'application : chaque photo occupe un thread Puma le temps
 d'une lecture sur S3 (quelques dizaines de millisecondes), là où une redirection vers une
 adresse S3 signée ne coûterait rien, mais resterait valable après un retrait. Avec les 3

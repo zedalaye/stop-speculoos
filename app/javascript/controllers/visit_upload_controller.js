@@ -13,7 +13,7 @@ export default class extends Controller {
   static targets = ["progress", "label", "bar", "announce", "error"]
   static values = {
     sendingNone: String, sendingOne: String, sendingOther: String, saving: String, button: String,
-    failed: String, refused: String, busy: String, stalledAfter: { type: Number, default: STALLED_AFTER }
+    failed: String, refused: String, busy: String, crowded: String, stalledAfter: { type: Number, default: STALLED_AFTER }
   }
 
   connect() {
@@ -92,7 +92,7 @@ export default class extends Controller {
       window.location.assign(location) // le bouton reste bloqué jusqu'à la page suivante
     } else if (!this.showRefusedForm(request)) {
       const { status } = request
-      this.fail(status === 429 ? this.busyValue : status >= 400 && status < 500 && status !== 408 ? this.refusedValue : this.failedValue)
+      this.fail(status === 429 ? this.busyValue : status === 503 ? this.crowdedValue : status >= 400 && status < 500 && status !== 408 ? this.refusedValue : this.failedValue)
     }
   }
 

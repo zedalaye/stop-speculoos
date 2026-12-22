@@ -600,6 +600,7 @@ fr:
       failed: "L'envoi a échoué, vérifie ta connexion et réessaie."
       refused: "L'envoi a été refusé. Recharge la page, puis réessaie."
       busy: "Trop d'essais en peu de temps. Patiente un peu, puis réessaie."
+      crowded: "Beaucoup de monde en ce moment\u00a0: ta visite n'est pas encore enregistrée. Patiente un peu, puis réessaie, tes photos sont toujours là."
     photos:
       alt: "Photo %{number} de la visite"
       add: "Photo de ta boisson chaude (obligatoire)"
@@ -1069,6 +1070,7 @@ fr:
               invalid_image: "contiennent un fichier illisible ou endommagé"
               unverifiable: "ne peuvent pas être vérifiées pour le moment"
               storage_unavailable: "ne peuvent pas être enregistrées pour le moment"
+              busy: "n'ont pas pu être traitées, il y a beaucoup de monde en ce moment. Réessaie un peu plus tard"
         restaurant:
           attributes:
             name:

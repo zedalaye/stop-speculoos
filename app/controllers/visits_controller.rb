@@ -58,7 +58,7 @@ class VisitsController < ApplicationController
       redirect_to @visit, status: :see_other, notice: t(notice)
     else
       log_refusal
-      render_new status: :unprocessable_entity
+      render_new status: refusal_status
     end
   end
 
@@ -76,7 +76,7 @@ class VisitsController < ApplicationController
       redirect_to @visit, status: :see_other, notice: t("visits.updated_successfully")
     else
       log_refusal
-      render :edit, status: :unprocessable_entity
+      render :edit, status: refusal_status
     end
   end
 
@@ -104,7 +104,7 @@ class VisitsController < ApplicationController
       redirect_to visit_thanks_path(restaurant_id: @restaurant.id), status: :see_other
     else
       log_refusal
-      render :new, status: :unprocessable_entity
+      render :new, status: refusal_status
     end
   end
 
@@ -135,6 +135,12 @@ class VisitsController < ApplicationController
       "#{error.attribute}:#{error.type.is_a?(Symbol) ? error.type : "message"}"
     end.uniq
     logger.info("[visites] formulaire refusé : #{reasons.join(", ").presence || "sans motif"}")
+  end
+
+  # 503 quand trop de photos attendent leur tour : visit_upload_controller.js garde alors la page
+  # telle quelle, avec les photos choisies.
+  def refusal_status
+    @visit.errors.of_kind?(:photos, :busy) ? :service_unavailable : :unprocessable_entity
   end
 
   def require_account_for_new_restaurant
