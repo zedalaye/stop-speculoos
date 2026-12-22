@@ -102,7 +102,9 @@ Pour l'inscription et le mot de passe oublié, l'adresse est comptée sans son �
 « +… », et un réseau IPv6 est aussi compté par /48. En plus, `EmailBudget` borne les e-mails
 de tout le site, par heure et par jour : une part pour l'inscription (refusée au-delà), une
 autre, réservée, pour le mot de passe oublié (comptée à l'envoi). Un dépassement écrit une
-ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`.
+ligne `[e-mails] ALERTE` dans les logs. Variables : voir `.env.example`. Un même réseau a au
+plus une part des inscriptions du jour (`SIGN_UP_NETWORK_SHARE`, 40 %, soit 20 par défaut), et un
+/48 IPv6 `SIGN_UP_SITE_SHARE` (50 %, soit 25) : ces parts suivent `SIGN_UP_EMAILS_PER_DAY`.
 
 Ajout d'une visite, modification d'une visite, réactions : par compte. Une visite qui ajoute
 son restaurant compte aussi dans la limite des restaurants (`name: "restaurant"`), comme l'ancienne

@@ -23,7 +23,7 @@ class RegistrationsController < ApplicationController
     well_formed = User.well_formed_email?(email)
 
     if well_formed && @age_confirmed
-      return too_many_requests("errors.too_many_sign_ups") unless EmailBudget.sign_up.spend
+      return too_many_requests("errors.too_many_sign_ups") unless EmailBudget.spend_sign_up(network: client_network, site: client_site)
 
       SignUpJob.request(email)
       redirect_to root_path, notice: I18n.t("auth.sign_up_email_sent")
