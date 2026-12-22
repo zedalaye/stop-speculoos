@@ -186,7 +186,8 @@ visite (`joined_known_restaurant?`), publié ou en attente, s'il est à moins de
 `Restaurant::DUPLICATE_DISTANCE` de la position reçue (`Restaurant#near?`). Un restaurant en attente
 d'un autre compte reçoit aussi la visite (`Restaurant#choosable_by?` avec le lieu) : une tablée qui
 ajoute le même lieu n'en fait qu'un restaurant. Il reste invisible (recherche, listes, carte, fiche),
-sans rien dire de son auteur ; `POST /restaurants/place` le propose, et le retient dans la session
+sans rien dire de son auteur ; son nom et son adresse ne sont montrés qu'à son auteur et aux admins
+avant validation (`Restaurant#readable_by?`, `restaurant_name`), et le formulaire affiche ceux de Google ; `POST /restaurants/place` le propose, et le retient dans la session
 (`JoinableRestaurants`, effacée à la connexion et à la déconnexion) pour ouvrir son formulaire de
 visite. Ailleurs (plus loin que `DUPLICATE_DISTANCE`), le nouveau restaurant est gardé sans
 l'identifiant, et l'alerte de doublons des admins le montre (même nom, tout près). Même chose si
@@ -754,10 +755,11 @@ fichiers, le numéro dans `config/importmap.rb` et les empreintes de
   restaurant » valide les deux dans la même transaction, chacun journalisé, si le restaurant est
   encore celui affiché (`restaurant_version`) ; ses propres boutons le décident seul et ramènent à
   la file des visites (`from=visits`). Refuser la visite laisse le restaurant en attente. Refuser un
-  restaurant refuse aussi ses visites en attente, dans la même transaction, chacune journalisée
-  (visites verrouillées avant leur restaurant, comme à la validation). Les files les montrent, et
-  le bouton demande confirmation en les nommant ; le refus n'emporte que celles affichées
-  (`pending_visits`), sinon il n'a pas lieu. Les visites d'un restaurant non publié se suivent dans
+  restaurant refuse aussi les visites en attente de son auteur, dans la même transaction, chacune
+  journalisée (visites verrouillées avant leur restaurant, comme à la validation). Celles des autres
+  comptes restent en attente : la file des visites propose de les déplacer, une par une ou toutes
+  ensemble (fusion). Les files les montrent, et le bouton demande confirmation en les nommant ; si
+  elles ont changé depuis l'affichage (`pending_visits`), le refus n'a pas lieu. Les visites d'un restaurant non publié se suivent dans
   la file des visites ; celle d'un restaurant publié montre sa ville et son adresse. La visite d'un restaurant
   refusé ne s'approuve pas : pas de bouton, et refus côté serveur ; une visite validée plus tôt n'est
   pas publiée (`Visit.published`). La décision

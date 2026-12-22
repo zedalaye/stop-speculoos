@@ -41,6 +41,9 @@
           </section>
         <% elsif restaurant.rejected? %>
           <p class="rejected-restaurant font-bold text-red-700"><%= t("admin.visits.rejected_restaurant") %></p>
+          <% if @records.many? { |other| other.restaurant_id == restaurant.id } %>
+            <p><%= link_to t("admin.restaurants.merge.move_all"), merge_admin_restaurant_path(restaurant, from: "visits"), class: "merge-link text-sm font-medium text-indigo-600 hover:text-indigo-500" %></p>
+          <% end %>
         <% elsif !restaurant.moderated? %>
           <p class="joined-restaurant text-sm font-bold text-amber-900"><%= t("admin.visits.joined_restaurant") %></p>
         <% end %>

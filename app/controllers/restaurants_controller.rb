@@ -46,7 +46,8 @@ class RestaurantsController < ApplicationController
   # Le lieu choisi dans les suggestions de Google est-il déjà dans l'app ? Publié, ou en attente
   # (même d'un autre compte : Restaurant#choosable_by? avec le lieu), à la position reçue (comme
   # Visit#submit) ; sinon 404, sans dire pourquoi. Celui d'un autre compte devient choisissable
-  # pour ce compte (JoinableRestaurants), sans rien dire de son auteur. En POST : ni la position
+  # pour ce compte (JoinableRestaurants), sans rien dire de son auteur ni donner son nom et son
+  # adresse, pas encore relus : le formulaire montre ceux de Google, qu'il a déjà. En POST : ni la position
   # ni l'identifiant ne sont dans l'adresse demandée.
   def place
     google_place_id = text_param(params[:google_place_id])
@@ -55,7 +56,8 @@ class RestaurantsController < ApplicationController
     raise ActiveRecord::RecordNotFound unless restaurant.choosable_by?(current_user, google_place_id: google_place_id) && restaurant.near?(position)
 
     allow_joining(restaurant) unless Restaurant.choosable_by(current_user).exists?(restaurant.id)
-    render json: { name: restaurant.name, address: restaurant.address, url: new_restaurant_visit_path(restaurant) }
+    shown = restaurant.readable_by?(current_user) ? { name: restaurant.name, address: restaurant.address } : {}
+    render json: { **shown, url: new_restaurant_visit_path(restaurant) }
   end
 
   # Les restaurants autour de la position envoyée par le formulaire de visite (POST : elle n'est

@@ -98,16 +98,17 @@ class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
     assert_select "article#moderation_visit_#{@visit.id} form[action=?] button", approve_admin_visit_path(@visit), "Approuver"
   end
 
-  test "refuser le restaurant refuse ses visites en attente, chaque décision journalisée" do
-    other = counted_visit(users(:bob), @restaurant, moderated: false)
+  test "refuser le restaurant refuse les visites en attente de son auteur, chaque décision journalisée" do
+    other = counted_visit(users(:alice), @restaurant, moderated: false, created_at: 3.days.ago)
     approved = counted_visit(users(:diane), @restaurant)
     already_rejected = counted_visit(users(:bob), @restaurant, moderated: false, rejected_at: 1.day.ago, created_at: 2.days.ago)
     elsewhere = counted_visit(users(:bob), restaurants(:nouveau), moderated: false)
 
     get admin_visits_path
-    assert_select "#pending_visits_restaurant_#{@restaurant.id} li", 2
-    assert_select "#new_restaurant_#{@restaurant.id} form[action=?][data-turbo-confirm=?] input[name=pending_visits][value=?]",
-      reject_admin_restaurant_path(@restaurant), "Refuser aussi 2 visites en attente (alice et bob) ?", [ @visit.id, other.id ].sort.join(",")
+    article = "article#moderation_visit_#{@visit.id}"
+    assert_select "#{article} #pending_visits_restaurant_#{@restaurant.id} li", 2
+    assert_select "#{article} #new_restaurant_#{@restaurant.id} form[action=?][data-turbo-confirm=?] input[name=pending_visits][value=?]",
+      reject_admin_restaurant_path(@restaurant), "Refuser aussi 2 visites en attente (alice) ?", [ @visit.id, other.id ].sort.join(",")
     assert_difference -> { ModerationAction.count }, 3 do
       patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits", pending_visits: [ @visit.id, other.id ].sort.join(",") }
     end
@@ -125,9 +126,45 @@ class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
     assert_select "article#moderation_visit_#{elsewhere.id}"
   end
 
+  test "refuser le restaurant laisse en attente les visites des autres comptes, à déplacer" do
+    bob = counted_visit(users(:bob), @restaurant, moderated: false)
+    diane = counted_visit(users(:diane), @restaurant, moderated: false)
+    get admin_visits_path
+    list = "#pending_visits_restaurant_#{@restaurant.id}"
+    assert_select "#{list} li", /alice.*refusée si tu refuses le restaurant/m
+    assert_select "#{list} li", /bob.*reste en attente si tu refuses le restaurant/m
+    assert_select "#new_restaurant_#{@restaurant.id} form[action=?][data-turbo-confirm=?]", reject_admin_restaurant_path(@restaurant),
+      "Refuser aussi la visite en attente de alice ? 2 visites en attente d'autres personnes (bob et diane) le resteront, à déplacer."
+
+    assert_difference -> { ModerationAction.count }, 2 do
+      patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, from: "visits", pending_visits: [ @visit, bob, diane ].map(&:id).sort.join(",") }
+    end
+    assert_match(/restent en attente/, flash[:notice])
+    assert_equal [ :rejected, :rejected, :pending, :pending ], [ @restaurant, @visit, bob, diane ].map { |record| record.reload.status }
+
+    # Dans la file des visites : une par une, ou toutes ensemble.
+    get admin_visits_path
+    article = "article#moderation_visit_#{bob.id}"
+    assert_select "#{article} .rejected-restaurant", /Déplace-la vers le bon restaurant/
+    assert_select "#{article} a.move-link[href=?]", move_admin_visit_path(bob)
+    assert_select "#{article} a.merge-link[href=?]", merge_admin_restaurant_path(@restaurant, from: "visits"), "Déplacer toutes les visites de ce restaurant…"
+
+    good = restaurants(:nouveau)
+    patch merge_admin_restaurant_path(@restaurant), params: { restaurant_id: good.id, version: @restaurant.review_version, from: "visits" }
+    assert_redirected_to admin_visits_path
+    assert_equal [ [ good, :pending ] ] * 2, [ bob, diane ].map { |visit| visit.reload; [ visit.restaurant, visit.status ] }
+  end
+
+  test "restaurant sans auteur connu : aucune visite n'est refusée avec lui" do
+    guest = guest_visit("love", @restaurant.tap { |restaurant| restaurant.update!(moderated: true) }, moderated: false)
+    @restaurant.update!(moderated: false, user: nil)
+    patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, pending_visits: [ @visit, guest ].map(&:id).sort.join(",") }
+    assert_equal [ :rejected, :pending, :pending ], [ @restaurant, @visit, guest ].map { |record| record.reload.status }
+  end
+
   test "depuis la file des restaurants aussi ; sans visite en attente, le message habituel" do
     get admin_restaurants_path
-    assert_select "#pending_visits_restaurant_#{@restaurant.id}", /1 visite en attente dans ce restaurant, qu'un refus emporterait/
+    assert_select "#pending_visits_restaurant_#{@restaurant.id}", /1 visite en attente dans ce restaurant/
     assert_select "#restaurant_#{@restaurant.id} form[action=?][data-turbo-confirm=?]", reject_admin_restaurant_path(@restaurant), "Refuser aussi la visite en attente de alice ?"
     patch reject_admin_restaurant_path(@restaurant), params: { version: @restaurant.review_version, pending_visits: @visit.id.to_s }
     assert_redirected_to admin_restaurants_path
@@ -167,14 +204,14 @@ class Admin::VisitWithNewRestaurantTest < ActionDispatch::IntegrationTest
     @visit.update!(rejected_at: nil) # renvoyée en modération après le refus du restaurant
     get admin_visits_path
     article = "article#moderation_visit_#{@visit.id}"
-    assert_select "#{article} .rejected-restaurant", "Restaurant refusé : cette visite ne peut pas être approuvée."
+    assert_select "#{article} .rejected-restaurant", "Restaurant refusé : cette visite ne peut pas être approuvée. Déplace-la vers le bon restaurant."
     assert_select "#{article} form[action=?]", approve_admin_visit_path(@visit), count: 0
     assert_select "#{article} form[action=?] button", reject_admin_visit_path(@visit), "Refuser"
 
     [ {}, { restaurant_version: @restaurant.review_version } ].each do |extra|
       patch approve_admin_visit_path(@visit), params: { version: @visit.review_version, **extra }
       assert_redirected_to admin_visits_path
-      assert_equal "Restaurant refusé : cette visite ne peut pas être approuvée.", flash[:alert]
+      assert_equal "Restaurant refusé : cette visite ne peut pas être approuvée. Déplace-la vers le bon restaurant.", flash[:alert]
     end
     assert_equal [ :pending, :rejected ], [ @visit.reload.status, @restaurant.reload.status ]
     assert_not_includes Visit.published, @visit

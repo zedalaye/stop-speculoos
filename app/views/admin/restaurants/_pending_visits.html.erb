@@ -1,10 +1,10 @@
-<%# Pour les admins : les visites en attente d'un restaurant, qu'un refus emporterait. %>
+<%# Pour les admins : les visites en attente d'un restaurant, et ce qu'un refus en ferait. %>
 <% if visits.any? %>
   <div id="<%= dom_id(restaurant, :pending_visits) %>" class="text-sm">
     <p class="font-bold text-amber-900"><%= t("admin.restaurants.pending_visits", count: visits.size) %></p>
     <ul class="list-disc pl-5">
       <% visits.each do |visit| %>
-        <li><%= link_to t("visits.by_on", username: admin_visit_author(visit), date: l(visit.created_at.to_date, format: :visit)), visit, class: "font-medium text-indigo-600 hover:text-indigo-500" %></li>
+        <li><%= link_to t("visits.by_on", username: admin_visit_author(visit), date: l(visit.created_at.to_date, format: :visit)), visit, class: "font-medium text-indigo-600 hover:text-indigo-500" %> : <%= t("admin.restaurants.if_rejected.#{visit.by_restaurant_author? ? "refused" : "kept"}") %></li>
       <% end %>
     </ul>
   </div>

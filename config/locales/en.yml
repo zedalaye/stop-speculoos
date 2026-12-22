@@ -260,6 +260,9 @@ en:
       pending: "Pending moderation"
       approved: "Approved"
       rejected: "Rejected"
+    unread_name:
+      pending: "Restaurant pending approval"
+      rejected: "Unpublished restaurant"
 
   # Home gallery
   gallery:
@@ -707,7 +710,7 @@ en:
         done: "Visit approved."
         done_with_restaurant: "Visit and restaurant approved."
       new_restaurant: "New restaurant, submitted with this visit"
-      rejected_restaurant: "Restaurant rejected: this visit cannot be approved."
+      rejected_restaurant: "Restaurant rejected: this visit cannot be approved. Move it to the right restaurant."
       reject:
         button: "Reject"
         done: "Visit rejected."
@@ -755,18 +758,26 @@ en:
         button: "Reject"
         done: "Restaurant rejected."
         done_with_visits: "Restaurant rejected, with its pending visits."
+        done_with_kept_visits: "Restaurant rejected. Visits by other people are still pending there: move them from the visits queue."
         confirm:
           one: "Also reject the pending visit by %{authors}?"
           other: "Also reject %{count} pending visits (%{authors})?"
+        confirm_kept:
+          one: "The pending visit by someone else (%{authors}) will stay pending, to be moved."
+          other: "%{count} pending visits by other people (%{authors}) will stay pending, to be moved."
       not_rejected: "This restaurant is no longer rejected."
       visits_changed: "The pending visits of this restaurant changed since the page was displayed: review them before rejecting."
       pending_visits:
-        one: "1 pending visit in this restaurant, which a rejection would also reject:"
-        other: "%{count} pending visits in this restaurant, which a rejection would also reject:"
+        one: "1 pending visit in this restaurant:"
+        other: "%{count} pending visits in this restaurant:"
+      if_rejected:
+        refused: "rejected if you reject the restaurant"
+        kept: "stays pending if you reject the restaurant, to be moved"
       restore:
         done: "Restaurant back in the queue."
       merge:
         link: "Merge with restaurant…"
+        move_all: "Move all visits of this restaurant…"
         title: "Merge a duplicate restaurant"
         explanation:
           zero: "No visit to move: this restaurant will be deleted."

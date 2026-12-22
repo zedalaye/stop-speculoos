@@ -92,6 +92,12 @@ class Restaurant < ApplicationRecord
     (user_id.present? && user_id == user.id) || (google_place_id.present? && google_place_id == self.google_place_id)
   end
 
+  # Le nom et l'adresse peuvent être montrés à ce compte (nil : sans compte) : publiés, les
+  # siens, ou pour un admin. Mêmes règles que visible_to.
+  def readable_by?(user)
+    published? || (user.present? && (user.admin? || user_id == user.id))
+  end
+
   # Deux restaurants au même nom, à moins de cette distance, sont peut-être un doublon.
   DUPLICATE_DISTANCE = 150 # mètres
   EARTH_RADIUS = 6_371_000 # mètres

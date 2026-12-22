@@ -329,7 +329,7 @@ class NewVisitRestaurantTest < ActionDispatch::IntegrationTest
 
     # En attente chez Alice : Bob, qui a choisi ce lieu, peut s'y rattacher (SharedPlaceTest).
     post restaurant_place_path, params: { google_place_id: "ChIJ_en_attente", latitude: "43.604", longitude: "1.444" }
-    assert_equal({ "name" => "Le Pas Encore", "address" => pending.address, "url" => new_restaurant_visit_path(pending) }, response.parsed_body)
+    assert_equal({ "url" => new_restaurant_visit_path(pending) }, response.parsed_body)
     [ "", "inconnu" ].each do |id|
       post restaurant_place_path, params: { google_place_id: id, latitude: "43.604", longitude: "1.444" }
       assert_response :not_found, id

@@ -139,10 +139,10 @@ class Visit < ApplicationRecord
     moderated? && restaurant.moderated?
   end
 
-  # Pour les admins : les visites en attente de ces restaurants, avec leur auteur, celles qu'un
-  # refus du restaurant emporterait. Identifiant de restaurant => visites, par identifiant.
+  # Pour les admins : les visites en attente de ces restaurants, avec leur auteur. Identifiant de
+  # restaurant => visites, par identifiant.
   def self.pending_by_restaurant(restaurant_ids)
-    pending_moderation.where(restaurant_id: restaurant_ids).includes(:user).order(:id).group_by(&:restaurant_id)
+    pending_moderation.where(restaurant_id: restaurant_ids).includes(:user, :restaurant).order(:id).group_by(&:restaurant_id)
   end
 
   # Pour les admins seulement : visites d'autres comptes qui ont une photo identique (même
@@ -213,7 +213,12 @@ class Visit < ApplicationRecord
 
   # Restaurant proposé par l'auteur de la visite, en attente : valider la visite le valide aussi.
   def with_new_restaurant?
-    restaurant.status == :pending && restaurant.user_id.present? && restaurant.user_id == user_id
+    restaurant.status == :pending && by_restaurant_author?
+  end
+
+  # Le même compte a ajouté le restaurant et la visite : refuser l'un refuse l'autre, en attente.
+  def by_restaurant_author?
+    restaurant.user_id.present? && restaurant.user_id == user_id
   end
 
   # Avec un restaurant nouveau, la visite prend deux places dans la file.
