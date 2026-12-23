@@ -100,7 +100,7 @@ class ErrorTrackingTest < ActiveSupport::TestCase
       end
       PagesController.define_method(:legal_notice) do
         Visit.where(comment: ENV.fetch("MARKER_NOTE")).to_a
-        User.where("email = '#{ENV.fetch("MARKER_EMAIL")}@example.com' AND id > 4242").to_a
+        User.where("email = '#{ENV.fetch("MARKER_EMAIL")}@example.com' AND id > #{ENV.fetch("MARKER_SQL_NUMBER")}").to_a
         Rails.cache.read("limite:#{ENV.fetch("MARKER_PROXY_IP")}")
         Rails.logger.warn("[photos] envoi impossible pour #{ENV.fetch("MARKER_EMAIL")}@example.com")
         Rails.logger.warn("Texte libre : #{ENV.fetch("MARKER_NOTE")}")
@@ -163,6 +163,9 @@ class ErrorTrackingTest < ActiveSupport::TestCase
   RUBY
 
   setup do
+    # REVISION est à la racine, commune aux processus parallèles : un test de ce fichier à la fois.
+    @lock = File.open(Rails.root.join("tmp/error_tracking_test.lock"), "w")
+    @lock.flock(File::LOCK_EX)
     # Comme en production, où Hatchbox écrit le commit déployé : le décompte des sessions en a besoin.
     @revision = Rails.root.join("REVISION")
     @revision = nil if @revision.exist?
@@ -181,6 +184,7 @@ class ErrorTrackingTest < ActiveSupport::TestCase
     @server.close
     @accept.join
     @connections.each(&:close)
+    @lock.close
   end
 
   test "erreurs, traces, journaux et sessions partent, sans donnée personnelle" do
@@ -195,7 +199,7 @@ class ErrorTrackingTest < ActiveSupport::TestCase
 
     everything = results["all"].join.downcase
     markers.each { |name, value| assert_not_includes everything, value.downcase, "#{name} a été envoyé" }
-    assert_no_match(/4242|c{32}|example\.com\/\?/, everything)
+    assert_no_match(/c{32}|example\.com\/\?/, everything)
 
     items = results["all"].flat_map { |envelope| items(envelope) }
     assert_equal %w[event log sessions transaction], items.map(&:first).uniq.sort
@@ -317,11 +321,13 @@ class ErrorTrackingTest < ActiveSupport::TestCase
   end
 
   # La note, le nom de l'adresse et le mot de passe sont faits de lettres seules : seules les
-  # règles de masquage, et non leur forme de jeton, peuvent les retenir.
+  # règles de masquage, et non leur forme de jeton, peuvent les retenir. Le nombre cité dans une
+  # requête SQL est assez long pour ne pas se trouver par hasard dans un identifiant ou une date.
   def random_markers
     word = -> { Array.new(9) { ("a".."z").to_a.sample }.join }
     tokens = %w[QUERY BODY COOKIE AGENT REFERER AUTHORIZATION REQUEST_ID BAGGAGE PATH ARGUMENT].to_h { |name| [ name, "zz#{SecureRandom.hex(8)}" ] }
     tokens.merge("EMAIL" => word.(), "PASSWORD" => "#{word.()}#{word.()}", "NOTE" => "#{word.()} #{word.()}",
+      "SQL_NUMBER" => rand((10**23)...(10**24)).to_s,
       "CLIENT_IP" => "203.0.113.#{rand(1..254)}", "PROXY_IP" => "198.51.100.#{rand(1..254)}")
   end
 
